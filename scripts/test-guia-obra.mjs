@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+const js=fs.readFileSync("dist/assets/calculadoras.js","utf8");
+const cases=[
+["pisos",{l:5,w:4,p:10,c:2},["20 m² de área","22 m² com perdas","11 caixas inteiras"]],
+["tijolos",{l:5,h:2.8,a:2,bw:19,bh:19,j:1,p:10},["12 m² de parede líquida","25 tijolos por m² sem perdas","330 tijolos estimados"]],
+["tinta",{a:40,d:2,r:10,p:10,c:3.6},["8,8 litros estimados","3 embalagens inteiras"]],
+["concreto",{l:5,w:4,h:10,p:5},["2 m³ de volume geométrico","2,1 m³ com margem"]],
+["argamassa",{a:20,r:5,p:10,c:20},["110 kg estimados","6 sacos inteiros"]]
+];
+function run(slug,values,valid=true){
+ const el=()=>({textContent:"",children:[],append(...x){this.children.push(...x)}});
+ const out=el(),quote={href:""},handlers={};
+ const form={dataset:{calc:slug},querySelector(s){return s===".obra-result"?out:quote},reportValidity(){return valid},addEventListener(k,f){handlers[k]=f}};
+ const document={querySelectorAll(){return [form]},createElement:el};
+ vm.runInNewContext(js,{document,FormData:class{constructor(){return Object.entries(values)}}});
+ return {out,quote,handlers,rows:out.children.map(p=>p.children.map(x=>typeof x==="string"?x:x.textContent).join(""))};
+}
+for(const [slug,values,expected] of cases){
+ const result=run(slug,values);assert.deepEqual(result.rows,expected,slug);assert.ok(result.quote.href.startsWith("https://wa.me/5527999259494?text="));assert.ok(decodeURIComponent(result.quote.href).includes(expected.at(-1)));result.handlers.input();assert.equal(result.quote.href,"https://wa.me/5527999259494");
+ const html=fs.readFileSync("dist/calculadoras/"+slug+"/index.html","utf8");assert.equal((html.match(/<h1\b/g)||[]).length,1);assert.ok(html.includes('data-calc="'+slug+'"'));assert.ok(html.includes('https://narcisomaterial.com.br/calculadoras/'+slug+'/'));
+}
+assert.match(run("tijolos",{l:1,h:1,a:2,bw:19,bh:19,j:1,p:10}).out.textContent,/aberturas/);
+assert.equal(run("pisos",{l:5,w:4,p:10,c:0},false).quote.href,"https://wa.me/5527999259494");
+const sitemap=fs.readFileSync("dist/sitemap.xml","utf8");
+for(const slug of ["reforma-casa-brasil-vila-velha","area-gourmet-simples-e-barata","proteger-casa-chuvas-verao-vila-velha","churrasqueira-pre-moldada-ou-tijolos","infiltracao-na-parede","manta-liquida-ou-asfaltica","reforma-com-10-mil-reais","como-planejar-reforma-2027"]){assert.ok(fs.existsSync("dist/blog/"+slug+"/index.html"));assert.ok(sitemap.includes("https://narcisomaterial.com.br/blog/"+slug+"/"));}
+console.log("Guia da Obra: 5 calculadoras, casos inválidos, CTAs, 8 artigos e sitemap validados.");

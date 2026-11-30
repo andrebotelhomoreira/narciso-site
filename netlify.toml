@@ -1,6 +1,6 @@
 # Narciso Material de Construção — site estático sem build
 [build]
-  command = "node scripts/build-blog.mjs"
+  command = "node scripts/build-blog.mjs && node scripts/test-guia-obra.mjs"
   publish = "dist"
 
 # Consolidate HTTP/HTTPS and www variants on the official HTTPS apex host.
