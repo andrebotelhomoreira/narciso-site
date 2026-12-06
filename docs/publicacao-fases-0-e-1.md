@@ -35,3 +35,24 @@ node scripts/estado-site.mjs https://narcisomaterial.com.br tests/producao-agora
 ## Como comparar o site no ar com um registro
 
 O registro guarda o hash de cada página. Uma página com hash diferente mudou; os campos `title`, `canonical`, `robots` e `ogImage` mostram se a mudança afetou o SEO.
+
+## Publicação (2026-12-06)
+
+- Revisão de segurança final do Codex: primeiro bloqueou, com dois P1 e um P2. O P2 foi corrigido: subtítulos do CMS reutilizavam ids do template (commit `995f20b`). Os dois P1 (texto do pedido na URL do `wa.me` e resíduos de dados em UTMs) foram reavaliados com a comparação com a produção anterior: não eram regressões, e o PR reduz a exposição nos dois casos. Veredito final: **APROVADO**.
+- PR #12 mesclado na `main` com commit de merge `ec08508`. A Netlify publicou em produção cerca de 20 s depois, o que confirma a `main` como branch de produção.
+- Rollback pelo Git: `git revert -m 1 ec08508`.
+
+### Validação no site oficial depois da publicação
+
+| Verificação | Resultado |
+|---|---|
+| Conteúdo | 36/36 arquivos (33 páginas, sitemap, robots.txt e 404) idênticos ao build da `main` que passou nos testes (412 verificações de SEO, 0 diferenças) |
+| Indexação | Sem `X-Robots-Tag`; `index,follow,max-image-preview:large` em todas as páginas e `noindex,follow` só na 404 |
+| Canonicals | Todos apontam para a própria URL em `https://narcisomaterial.com.br` |
+| 404 | Endereço inexistente responde 404 com a página personalizada |
+| Cabeçalhos | `nosniff`, `Referrer-Policy`, `X-Frame-Options` e cache de 1 h em `/assets/` |
+| Formulários | 4 formulários com e sem JavaScript: uma abertura do WhatsApp com a mensagem correta, nenhum dado na URL do site e layout sem problemas em 5 larguras e 2 temas |
+| GA4 (teste controlado, requisições ao Google bloqueadas, nada enviado) | gtag `G-QGH5GMDCHL` carregado; `quote_form_start` (interaction) e `quote_request` (intent) na fila; `whatsapp_click` (click); 404 registrada como `/404/`; nome e telefone colocados de propósito na URL de teste foram descartados |
+| Desempenho (Slow 4G, CPU 4x, mediana de 5) | Artigo "Reforma com R$ 10 mil": 16,8 s / 2.699 KB → 2,2 s / 247 KB; `/blog/`: 3.404 → 573 KB; `/materiais/`: 988 → 653 KB; Vale Encantado: 937 → 512 KB; home: 2,1 s |
+
+O estado depois da publicação está registrado em `tests/producao-depois-fase-1.json`.
