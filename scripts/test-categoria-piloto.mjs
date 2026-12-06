@@ -92,19 +92,45 @@ const places = new Set(['topo', 'produto', 'secao', 'barra_mobile', 'formulario'
 for (const m of html.matchAll(/data-cta="([^"]*)"/g)) check(places.has(m[1]), 'data-cta fora da lista: ' + m[1]);
 for (const m of html.matchAll(/data-cta-item="([^"]*)"/g)) check(/^[a-z]{3,20}(_[a-z]{2,20}){0,3}$/.test(m[1]), 'data-cta-item inválido: ' + m[1]);
 check(/<body[^>]*data-page-category="construcao_alvenaria"/.test(html), 'categoria da página ausente no <body>');
-const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
-const bar = html.slice(html.indexOf('class="mobile-cta"'));
-const ctaBlocks = [...(main + bar).matchAll(/data-cta="[^"]*"[^>]*>([\s\S]*?)<\/(div|form)>/g)].map(m => m[1]).join(' ');
-const waInContent = (main.match(/href="https:\/\/wa\.me[^"]*"/g) ?? []).length + (bar.match(/href="https:\/\/wa\.me[^"]*"/g) ?? []).length;
-const waWithPlace = (ctaBlocks.match(/href="https:\/\/wa\.me[^"]*"/g) ?? []).length;
-check(waInContent > 0 && waInContent === waWithPlace, `WhatsApp sem posição declarada: ${waInContent - waWithPlace} de ${waInContent}`);
+// Cada link de WhatsApp do <main> e da barra fixa precisa ter o próprio ancestral [data-cta] (como closest() no navegador).
+const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr', 'path', 'use', 'circle', 'rect', 'line', 'polyline', 'polygon']);
+const stack = [];
+const waLinks = [];
+const body = html.replace(/<script[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, '');
+for (const m of body.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>/g)) {
+  const [, closing, tag, attrs, selfClose] = m;
+  const name = tag.toLowerCase();
+  if (closing) { const i = stack.map(e => e.name).lastIndexOf(name); if (i !== -1) stack.length = i; continue; }
+  const el = { name, cta: (attrs.match(/\sdata-cta="([^"]*)"/) || [])[1], cls: (attrs.match(/\sclass="([^"]*)"/) || [])[1] || '' };
+  const href = (attrs.match(/\shref="([^"]*)"/) || [])[1] || '';
+  if (name === 'a' && /^https:\/\/wa\.me\//.test(href)) {
+    const chain = [...stack, el];
+    const inScope = chain.some(e => e.name === 'main' || /\bmobile-cta\b/.test(e.cls));
+    if (inScope) waLinks.push({ href, place: [...chain].reverse().find(e => e.cta)?.cta });
+  }
+  if (!selfClose && !voidTags.has(name)) stack.push(el);
+}
+const unplaced = waLinks.filter(l => !places.has(l.place));
+check(waLinks.length >= 10 && unplaced.length === 0, `WhatsApp sem posição declarada: ${unplaced.length} de ${waLinks.length}`);
+check(waLinks.filter(l => l.place === 'barra_mobile').length === 1, 'a barra fixa deve ter exatamente um WhatsApp com data-cta="barra_mobile"');
 check(/<div[^>]*class="mobile-cta"[^>]*data-cta="barra_mobile"/.test(html), 'barra fixa sem data-cta="barra_mobile"');
 
 // Formulário: só a lista leva "name" (abre o WhatsApp sem JavaScript); os demais campos nunca vão para a URL.
 const form = (html.match(/<form[^>]*id="alv-quote-form"[\s\S]*?<\/form>/) ?? [''])[0];
 check(/action="https:\/\/wa\.me\/5527999259494"/.test(form) && /method="get"/.test(form), 'formulário sem envio ao WhatsApp da loja');
 check((form.match(/\sname="/g) ?? []).length === 1 && /<textarea[^>]*name="text"/.test(form), 'somente a lista pode ter name="text"');
-for (const id of ['alv-material', 'alv-stage', 'alv-items', 'alv-district']) check(new RegExp('<label for="' + id + '"').test(form), 'campo sem rótulo: ' + id);
+for (const id of ['alv-material', 'alv-stage', 'alv-items', 'alv-district']) {
+  check(new RegExp('<label for="' + id + '"').test(form), 'campo sem rótulo: ' + id);
+  check(new RegExp('<(input|select|textarea)[^>]*\\sid="' + id + '"').test(form), 'rótulo sem campo correspondente: ' + id);
+}
+for (const m of form.matchAll(/<label for="([^"]+)"/g)) check(new RegExp('<(input|select|textarea)[^>]*\\sid="' + m[1] + '"').test(form), 'rótulo aponta para campo inexistente: ' + m[1]);
+check(/<textarea[^>]*id="alv-items"[^>]*aria-describedby="[^"]*\balv-form-error\b/.test(form) && /<p[^>]*id="alv-form-error"[^>]*role="alert"[^>]*hidden/.test(form), 'mensagem de erro da lista ausente ou não associada ao campo');
+
+// Contrato com os scripts: ids que home.js (busca) e site.js (menu, tema, ano) exigem, e âncoras usadas como destino.
+for (const id of ['siteSearch', 'searchInput', 'searchPanel', 'searchResults', 'searchStatus', 'menuButton', 'mainNav', 'themeButton', 'currentYear', 'orcamento', 'calcular', 'conteudo']) {
+  check(new RegExp('\\sid="' + id + '"').test(html), 'id exigido pelos scripts ausente: #' + id);
+}
+check(/<script[^>]*src="\/assets\/site\.js[^"]*"[^>]*defer/.test(html) && /<script[^>]*src="\/assets\/home\.js[^"]*"[^>]*defer/.test(html), 'site.js e home.js precisam ser carregados com defer');
 
 // Nada de preço, avaliação, horário, estoque garantido ou nova condição comercial.
 const visible = norm(html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' '));
@@ -112,7 +138,12 @@ for (const [re, why] of [[/R\$\s?\d/, 'preço'], [/avalia(ção|ções)|estrelas
   [/pronta entrega|em estoque|estoque garantido|sempre disponível/i, 'estoque'], [/frete grátis|entrega grátis|parcel|cartão|pix|boleto|desconto/i, 'condição comercial']]) {
   check(!re.test(visible), 'promessa não confirmada (' + why + '): ' + (visible.match(re) ?? [''])[0]);
 }
-check((visible.match(/frete/gi) ?? []).length <= 2, 'menção a frete ampliada (permitidas: o texto antigo e o link do rodapé)');
+// Entrega: só a frase autorizada, exatamente uma vez; nenhuma outra menção a frete ou entrega sem custo.
+const freightSentence = 'A entrega não tem cobrança de frete nos bairros atendidos; informe o bairro da obra para verificar cobertura e prazo.';
+check(visible.split(freightSentence).length - 1 === 1, 'a frase autorizada sobre entrega deve aparecer exatamente uma vez');
+const outside = visible.split(freightSentence).join(' ');
+const newDelivery = /frete|entreg[^.;]{0,40}(sem custo|grát|gratuit|garantid|mesmo dia|rápid|toda Vila Velha|todos os bairros)/i;
+check(!newDelivery.test(outside), 'menção nova a frete ou entrega: ' + (outside.match(new RegExp('.{0,40}(' + newDelivery.source + ').{0,40}', 'i')) ?? [''])[0]);
 
 if (errors.length) {
   for (const e of errors) console.error('- ' + e);

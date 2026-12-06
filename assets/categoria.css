@@ -92,6 +92,10 @@ html[data-theme="dark"] .cx-tip-n{background:#2d3592}
 .cx-quote-direct .btn svg{width:20px;height:20px}
 .cx-quote .quote-form h3{font-size:34px}
 .cx-field-hint{display:block;margin-top:6px;font-size:11.5px;color:#5b6277}
+/* Bordas dos campos com 3:1 sobre o cartão branco (WCAG 1.4.11); o cartão é branco nos dois temas */
+.cx-quote .field :is(input,select,textarea){border-color:#7b8194}
+.cx-quote .field :is(input,select,textarea)[aria-invalid="true"]{border-color:#b32020}
+.cx-field-error{margin:8px 0 0;color:#b32020;font-size:13px;font-weight:700}
 
 /* Ofertas e outras categorias */
 .cx-page .hx-offers p a{color:var(--hx-accent);font-weight:650;text-decoration:underline;text-underline-offset:3px}
@@ -105,6 +109,8 @@ html[data-theme="dark"] .cx-tip-n{background:#2d3592}
 @media(max-width:860px){
   .cx-tips{grid-template-columns:minmax(0,1fr)}
 }
+/* A barra fixa do celular não pode cobrir o elemento focado: reserva a altura dela na rolagem */
+@media(max-width:700px){html:has(body.cx-page){scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}}
 @media(max-width:700px){
   .cx-hero h1{font-size:clamp(40px,11.5vw,56px)}
   .cx-subcats{grid-template-columns:minmax(0,1fr);gap:12px}

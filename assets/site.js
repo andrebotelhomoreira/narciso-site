@@ -31,8 +31,23 @@
       menuButton.setAttribute('aria-label',isOpen ? 'Fechar menu' : 'Abrir menu');
     });
     if(mainNav) mainNav.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
-    document.addEventListener('keydown', (event) => {if(event.key === 'Escape') closeMenu();});
+    document.addEventListener('keydown', (event) => {
+      if(event.key !== 'Escape') return;
+      const wasOpen = mainNav && mainNav.classList.contains('open');
+      const focusInside = mainNav && mainNav.contains(document.activeElement);
+      closeMenu();
+      if(wasOpen && focusInside && menuButton) menuButton.focus();
+    });
     document.addEventListener('click', (event) => {if(mainNav && menuButton && !mainNav.contains(event.target) && !menuButton.contains(event.target))closeMenu();});
+    // Páginas de categoria: o elemento focado pelo teclado nunca fica escondido atrás da barra fixa do celular
+    // (o navegador não rola quando o elemento já está parcialmente visível).
+    const ctaBar = document.querySelector && document.querySelector('.cx-page .mobile-cta');
+    if (ctaBar) document.addEventListener('focusin', (event) => {
+      const el = event.target;
+      if (!el || !el.getBoundingClientRect || ctaBar.contains(el) || getComputedStyle(ctaBar).display === 'none') return;
+      const overlap = el.getBoundingClientRect().bottom - ctaBar.getBoundingClientRect().top;
+      if (overlap > 0) window.scrollBy({top: overlap + 12, behavior: 'instant'});
+    });
     // Um toque numa categoria preenche automaticamente o orçamento.
     document.querySelectorAll('[data-category]').forEach(card => card.addEventListener('click', () => {
       const value=card.getAttribute('data-category');
@@ -116,20 +131,23 @@
   })();
 
   // Origem do pedido de orçamento (fase 3). Os valores vêm de atributos escritos no HTML do site, nunca do visitante,
-  // e só saem se estiverem nas listas abaixo: categoria da página (data-page-category no <body>), posição do botão
-  // (data-cta no próprio link ou num elemento que o contém) e item fixo do cartão (data-cta-item).
+  // e só saem se estiverem nas listas fechadas abaixo: categoria da página (data-page-category no <body>), posição do
+  // botão (data-cta no próprio link ou num elemento que o contém) e item fixo do cartão (data-cta-item).
+  // Valor fora da lista é descartado. Nova categoria ou novo item: acrescentar aqui e no teste.
   // Clique no WhatsApp continua sendo só intenção (lead_stage), nunca venda confirmada.
-  const ctaPlaces = /^(topo|produto|secao|barra_mobile|formulario)$/;
-  const slug = /^[a-z]{3,20}(_[a-z]{2,20}){0,3}$/;
+  const pageCategories = ['construcao_alvenaria'];
+  const ctaPlaces = ['topo', 'produto', 'secao', 'barra_mobile', 'formulario'];
+  const ctaItems = ['cimento', 'areia', 'brita', 'blocos_tijolos', 'argamassas', 'outros_insumos', 'cimento_nassau', 'argamassa_aciii'];
+  const allowed = (list, val) => typeof val === 'string' && list.indexOf(val) !== -1;
   const ctaOrigin = el => {
     const out = {};
     const category = document.body && document.body.dataset ? document.body.dataset.pageCategory : '';
-    if (slug.test(category || '')) out.page_category = category;
+    if (allowed(pageCategories, category)) out.page_category = category;
     const box = el && el.closest ? el.closest('[data-cta]') : null;
     const place = box && box.dataset ? box.dataset.cta : '';
-    if (ctaPlaces.test(place || '')) {
+    if (allowed(ctaPlaces, place)) {
       out.cta_location = place;
-      if (slug.test(box.dataset.ctaItem || '')) out.cta_item = box.dataset.ctaItem;
+      if (allowed(ctaItems, box.dataset.ctaItem)) out.cta_item = box.dataset.ctaItem;
     }
     return out;
   };
@@ -169,6 +187,7 @@
     const forms = {
       quoteForm: {
         category: 'productCategory',
+        categories: ['Materiais para construção em geral', 'Materiais básicos e alvenaria', 'Ferramentas', 'Pisos e revestimentos', 'Hidráulica', 'Tintas e pintura', 'Elétrica e cabos'],
         message: () => [
           'Olá! Gostaria de solicitar um orçamento na Narciso Material de Construção.',
           value('personName') && 'Meu nome: ' + value('personName'),
@@ -179,6 +198,7 @@
       },
       'pt-quote-form': {
         category: 'pt-item',
+        categories: ['Tinta emborrachada Carfort 18L', 'Tintas para paredes internas', 'Tintas para fachadas', 'Acessórios de pintura', 'Outros materiais para pintura'],
         message: () => [
           'Olá! Vim pela página de tintas da Narciso em Vila Velha e gostaria de consultar um orçamento.',
           'Produto: ' + value('pt-item'),
@@ -189,6 +209,7 @@
       },
       hydQuoteForm: {
         category: 'hydProduct',
+        categories: ['Caixa de gordura Fortlev', 'Tubos e conexões', 'Acessórios hidráulicos', 'Outros materiais para instalação'],
         valid: () => {
           if (value('hydItems').length >= 3) return true;
           document.getElementById('hydItems').focus();
@@ -204,10 +225,14 @@
       },
       'alv-quote-form': {
         category: 'alv-material',
+        categories: ['Lista completa da obra', 'Cimento', 'Areia', 'Brita', 'Blocos e tijolos', 'Argamassas'],
         valid: () => {
-          if (value('alv-items').length >= 3) return true;
-          document.getElementById('alv-items').focus();
-          return false;
+          const items = document.getElementById('alv-items');
+          const ok = value('alv-items').length >= 3;
+          document.getElementById('alv-form-error').hidden = ok;
+          if (ok) items.removeAttribute('aria-invalid');
+          else { items.setAttribute('aria-invalid', 'true'); items.focus(); }
+          return ok;
         },
         message: () => [
           'Olá! Vim pela página de cimento, areia, brita e alvenaria da Narciso em Vila Velha e gostaria de um orçamento.',
@@ -220,6 +245,7 @@
       },
       've-quote-form': {
         category: 've-type',
+        categories: ['Materiais para obra ou reforma', 'Ferramentas', 'Pisos e revestimentos', 'Hidráulica', 'Tintas e pintura', 'Materiais elétricos'],
         valid: () => {
           const items = document.getElementById('ve-items');
           const ok = Boolean(value('ve-items'));
@@ -244,7 +270,7 @@
       if (!form) return;
       let started = false;
       let opening = false;
-      if (id === 've-quote-form') form.noValidate = true; // usa a mensagem de erro própria da página
+      if (id === 've-quote-form' || id === 'alv-quote-form') form.noValidate = true; // usam a mensagem de erro própria da página
       form.addEventListener('input', () => {
         if (started) return;
         started = true;
@@ -259,18 +285,21 @@
         // Duplo toque não gera dois eventos nem duas navegações.
         opening = true;
         setTimeout(() => { opening = false; }, 3000);
-        // quote_category vem de uma lista fixa de opções, nunca de texto digitado.
-        track('quote_request', {form_id: id, quote_category: document.getElementById(config.category).value, lead_stage: 'intent', ...ctaOrigin(form)});
+        // quote_category vem da lista fechada do formulário, nunca de texto digitado; fora da lista vira "outro".
+        const chosen = document.getElementById(config.category).value;
+        track('quote_request', {form_id: id, quote_category: allowed(config.categories, chosen) ? chosen : 'outro', lead_stage: 'intent', ...ctaOrigin(form)});
         // Abre a conversa na aba atual; evita bloqueio de pop-up ou abas duplicadas.
         window.location.assign(url);
       });
     });
 
-    const veItems = document.getElementById('ve-items');
-    if (veItems) veItems.addEventListener('input', () => {
-      if (!veItems.value.trim()) return;
-      veItems.removeAttribute('aria-invalid');
-      document.getElementById('ve-form-error').hidden = true;
+    [['ve-items', 've-form-error', 1], ['alv-items', 'alv-form-error', 3]].forEach(([field, error, min]) => {
+      const items = document.getElementById(field);
+      if (items) items.addEventListener('input', () => {
+        if (items.value.trim().length < min) return;
+        items.removeAttribute('aria-invalid');
+        document.getElementById(error).hidden = true;
+      });
     });
   })();
 })();

@@ -32,7 +32,7 @@ const cases=[
   expected:"Olá! Vim pela página de tintas da Narciso em Vila Velha e gostaria de consultar um orçamento.\n\nProduto: Tintas para fachadas\n\nÁrea aproximada: 45 m²\n\nDetalhes: "+LIST+"\n\nPodem confirmar preço, opções e disponibilidade?"},
  {form:"hydQuoteForm",category:"Tubos e conexões",fields:{hydProduct:"Tubos e conexões",hydSpecs:"50 mm",hydItems:LIST},
   expected:"Olá! Vim pela página de materiais hidráulicos da Narciso em Vila Velha e gostaria de um orçamento.\n\nCategoria: Tubos e conexões\n\nMedidas/especificações: 50 mm\n\nLista: "+LIST+"\n\nPodem confirmar preço e disponibilidade?"},
- {form:"alv-quote-form",category:"Blocos e tijolos",pageCategory:"construcao_alvenaria",formCta:"formulario",fields:{"alv-material":"Blocos e tijolos","alv-stage":"Levantamento de paredes","alv-items":LIST,"alv-district":"Cobilândia"},
+ {form:"alv-quote-form",category:"Blocos e tijolos",pageCategory:"construcao_alvenaria",formCta:"formulario",fields:{"alv-material":"Blocos e tijolos","alv-stage":"Levantamento de paredes","alv-items":LIST,"alv-district":"Cobilândia","alv-form-error":""},
   expected:"Olá! Vim pela página de cimento, areia, brita e alvenaria da Narciso em Vila Velha e gostaria de um orçamento.\n\nMaterial principal: Blocos e tijolos\n\nEtapa da obra: Levantamento de paredes\n\nLista: "+LIST+"\n\nBairro da obra: Cobilândia\n\nPodem confirmar preço e disponibilidade?"},
  {form:"ve-quote-form",category:"Ferramentas",fields:{"ve-name":NAME,"ve-type":"Ferramentas","ve-items":LIST,"ve-form-error":""},
   expected:"Olá! Vim pela página de material de construção no Vale Encantado da Narciso.\n\nGostaria de consultar um orçamento para minha obra/reforma.\n\nMeu nome: "+NAME+"\n\nCategoria: Ferramentas\n\nMateriais:\n"+LIST+"\n\nPodem confirmar preço, disponibilidade e se meu bairro está na área de entrega sem frete?"}
@@ -65,6 +65,21 @@ for(const [i,opens] of [[0,1],[1,1],[2,0],[3,0],[4,0]]){
  const c=cases[i],p=page({...c,fields:Object.fromEntries(Object.keys(c.fields).map(k=>[k,"  "]))});
  p.fire(c.form,"submit");
  assert.equal(p.opened.length,opens,c.form);assert.equal(p.events().length,opens,c.form);
+ if(c.form==="alv-quote-form"){assert.equal(p.els["alv-form-error"].hidden,false,"alvenaria: mensagem de erro visível");assert.equal(p.els["alv-items"].attrs["aria-invalid"],"true");assert.ok(p.els["alv-items"].focused);
+  p.els["alv-items"].value="areia";for(const h of p.els["alv-items"].handlers.input||[])h({});assert.equal(p.els["alv-form-error"].hidden,true,"alvenaria: erro some ao corrigir");}
+}
+// quote_category só sai da lista fechada do formulário; opção alterada no HTML vira "outro".
+for(const c of cases){
+ const fields={...c.fields};const key=Object.keys(fields).find(k=>fields[k]===c.category);fields[key]="Fulana 27999990000";
+ const p=page({...c,fields});p.fire(c.form,"submit");
+ assert.equal(p.events()[0][2].quote_category,"outro",c.form+": categoria fora da lista");
+}
+// As listas de site.js são as mesmas opções dos <select> das páginas (evita divergência silenciosa).
+for(const [file,form,select] of [["index.html","quoteForm","productCategory"],["materiais/tintas/index.html","pt-quote-form","pt-item"],["materiais/hidraulica/index.html","hydQuoteForm","hydProduct"],["materiais/construcao-alvenaria/index.html","alv-quote-form","alv-material"],["material-construcao-vale-encantado/index.html","ve-quote-form","ve-type"]]){
+ const html=fs.readFileSync(new URL("../"+file,import.meta.url),"utf8");
+ const opts=[...html.match(new RegExp('<select[^>]*id="'+select+'"[^>]*>([\\s\\S]*?)</select>'))[1].matchAll(/<option([^>]*)>([^<]*)<\/option>/g)].map(m=>(m[1].match(/value="([^"]*)"/)||[,m[2].trim()])[1]);
+ const list=js.match(new RegExp("category: '"+select+"',\\s*categories: \\[([^\\]]*)\\]"))[1].match(/'[^']*'/g).map(v=>v.slice(1,-1));
+ assert.deepEqual(list,opts,form+": lista de site.js diferente das opções de "+file);
 }
 // Cliques: um evento por clique; pedido inválido ou link comum não gera evento.
 {
@@ -85,6 +100,8 @@ for(const [i,opens] of [[0,1],[1,1],[2,0],[3,0],[4,0]]){
  const ev=p.events().map(e=>[e[2].page_category,e[2].cta_location,e[2].cta_item]);
  assert.deepEqual(ev,[["construcao_alvenaria","topo",undefined],["construcao_alvenaria","produto","cimento_nassau"],["construcao_alvenaria","barra_mobile",undefined],["construcao_alvenaria","secao",undefined],["construcao_alvenaria",undefined,undefined],["construcao_alvenaria",undefined,undefined]]);
  assert.ok(!/Fulana|27999/.test(JSON.stringify(p.calls())));
+ for(const pc of ["nome_sobrenome","materiais_hidraulica"]){const q=page({pageCategory:pc});q.click(NUMBER,{dataset:{cta:"produto",ctaItem:"nome_sobrenome"}});
+  assert.deepEqual([q.events()[0][2].page_category,q.events()[0][2].cta_location,q.events()[0][2].cta_item],[undefined,"produto",undefined],"valor com formato válido mas fora da lista: "+pc);}
  const bad=page({pageCategory:"fulana@mail.com"});bad.click(NUMBER,{dataset:{cta:"topo"}});
  assert.equal(bad.events()[0][2].page_category,undefined);assert.equal(bad.events()[0][2].cta_location,"topo");
  const old=page({});old.click(NUMBER);
