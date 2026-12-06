@@ -121,6 +121,17 @@
     if (!link) return;
     let target;
     try { target = new URL(link.href, window.location.href); } catch (e) { return; }
+    // Navegação entre conteúdos (home): o tipo vem de uma lista fixa (data-track) e o item_id é o destino do próprio
+    // link, uma rota do site ou uma âncora desta página. Nunca leva texto digitado nem parâmetros da URL.
+    const kind = (link.dataset || {}).track;
+    if (/^(category|stage|calculator|guide|offer|search_result)$/.test(kind || '') && target.origin === window.location.origin) {
+      const samePage = target.pathname === window.location.pathname && target.hash;
+      const item = samePage ? target.hash.slice(1) : target.pathname;
+      // Só rotas editoriais conhecidas e âncoras fixas da home; qualquer outro destino não gera evento.
+      const route = /^\/(materiais|calculadoras|blog|ofertas)\/([a-z0-9-]{1,80}\/)?$|^\/(churrasqueiras-vila-velha|material-construcao-vale-encantado|material-de-construcao-perto-de-mim)\/$/;
+      const anchor = /^(produtos|etapas|orcamento|calculadoras|ofertas|guias|sobre|materiais-vila-velha|duvidas|contato)$/;
+      if (samePage ? anchor.test(item) : route.test(item)) track('select_content', {content_type: kind, item_id: item});
+    }
     const host = target.hostname.toLowerCase();
     if (host === 'wa.me' || host === 'api.whatsapp.com' || host === 'web.whatsapp.com') {
       track('whatsapp_click', {link_host: host, lead_stage: 'click'});
