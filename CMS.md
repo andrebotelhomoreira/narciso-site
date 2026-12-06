@@ -20,7 +20,7 @@
 - **Meta description:** resumo descritivo para mecanismos de busca (aprox. 140–160 caracteres).
 - **Resumo:** aparece no cartão do blog.
 - **Categoria editorial:** organização do conteúdo.
-- **Capa:** escolha imagem real e apropriada; ideal WebP otimizada (boa compressão) com texto alternativo descritivo.
+- **Capa:** escolha imagem real e apropriada, em WebP, PNG ou JPEG, com texto alternativo descritivo. O gerador lê as dimensões reais e serve versões menores de arquivos pesados pelo Image CDN da Netlify. Mesmo assim, prefira arquivos de até 300 KB.
 - **Conteúdo:** editor visual/Markdown, com títulos H2/H3, listas, negrito, links e imagens. Um H1 já é gerado automaticamente; não coloque outro no corpo.
 
 Ao salvar, o Pages CMS grava JSON no GitHub. O Netlify executa `node scripts/build-blog.mjs`, publica a página estática e atualiza automaticamente a listagem `/blog/` e `/sitemap.xml`. O deploy precisa terminar com estado **ready**.
@@ -51,7 +51,8 @@ Não inventar preços, estoque, frete, horários, avaliações, áreas atendidas
 ## Segurança operacional e testes
 
 - `dist/` é gerado pelo Netlify; não editar nem commitar.
-- O gerador falha se houver slug inválido, imagem inexistente, artigo duplicando uma URL já ocupada, SEO obrigatório ausente ou HTML de referência removido.
+- O gerador falha se houver slug inválido, data inexistente no calendário, imagem inexistente (capa ou texto), artigo duplicando uma URL já ocupada, SEO obrigatório ausente ou HTML de referência removido.
+- No fim do build, `scripts/lib/site-audit.mjs` confere todas as páginas, inclusive artigos novos: título, descrição, canonical, H1, dados estruturados, sitemap, links internos, imagens e formulários. **Erros** interrompem a publicação e aparecem no log do deploy com o nome da página. **Avisos** (título longo, imagem pesada) não interrompem.
 - Em caso de erro no build, Netlify deve manter a última publicação funcional. Corrija o artigo antes de tentar novamente.
 - Teste periódico: conferir Home, /blog/, artigos anteriores, /materiais/tintas/, CSS e scripts compartilhados, sitemap e botões do WhatsApp.
 - O CMS publica por commits no GitHub; use o histórico para reverter alterações.

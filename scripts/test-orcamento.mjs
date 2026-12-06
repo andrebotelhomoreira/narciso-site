@@ -1,0 +1,89 @@
+// Testa assets/site.js sem navegador e sem rede: mensagens, privacidade, eventos e duplicidade.
+// Uso: node scripts/test-orcamento.mjs
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const js=fs.readFileSync(new URL("../assets/site.js",import.meta.url),"utf8");
+const NUMBER="https://wa.me/5527999259494";
+
+function page({fields={},form,host="localhost",search="",referrer="",pathname="/pagina/",is404=false,gtag}){
+ const make=(id,value="")=>({id,value,hidden:true,focused:false,attrs:{},handlers:{},classList:{add(){},remove(){},toggle(){}},
+  addEventListener(k,f){(this.handlers[k]??=[]).push(f)},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},focus(){this.focused=true},querySelectorAll:()=>[]});
+ const els={};
+ for(const [id,v] of Object.entries(fields))els[id]=make(id,v);
+ if(form)els[form]=make(form);
+ const doc=make("document"),scripts=[],opened=[],timers=[];
+ const window={dataLayer:undefined,gtag,matchMedia:()=>({matches:true}),location:{hostname:host,origin:"https://"+host,search,pathname,href:"https://"+host+pathname+search,assign:u=>opened.push(u)}};
+ const document=Object.assign(doc,{documentElement:{classList:{add(){}},dataset:{},hasAttribute:n=>n==="data-404"&&is404},title:"Título",referrer,getElementById:id=>els[id]||null,querySelectorAll:()=>[],createElement:()=>({}),head:{appendChild:s=>scripts.push(s.src)}});
+ vm.runInNewContext(js,{window,document,URL,URLSearchParams,Date,Intl,encodeURIComponent,localStorage:{getItem:()=>null,setItem(){}},setTimeout:f=>timers.push(f)});
+ const calls=()=>Array.from(window.dataLayer,a=>Array.from(a));
+ return {els,opened,scripts,timers,calls,events:()=>calls().filter(a=>a[0]==="event"),config:()=>calls().find(a=>a[0]==="config")[2],
+  fire:(id,type,defaultPrevented=false)=>{let prevented=false;for(const f of els[id].handlers[type]||[])f({target:els[id],defaultPrevented,preventDefault(){prevented=true}});return prevented},
+  click:href=>{const link={href};for(const f of doc.handlers.click)f({target:{closest:()=>link}})}};
+}
+const text=u=>{assert.ok(u.startsWith(NUMBER+"?text="),u);return decodeURIComponent(u.slice((NUMBER+"?text=").length))};
+
+const NAME="Fulana Ação & Cia",LIST="2 sacos de cimento\n1 rolo #3 + 50% extra";
+const cases=[
+ {form:"quoteForm",category:"Hidráulica",fields:{personName:NAME,productCategory:"Hidráulica",itemsList:LIST},
+  expected:"Olá! Gostaria de solicitar um orçamento na Narciso Material de Construção.\n\nMeu nome: "+NAME+"\n\nCategoria: Hidráulica\n\nMateriais que procuro:\n"+LIST+"\n\nPodem me informar valores e disponibilidade?"},
+ {form:"pt-quote-form",category:"Tintas para fachadas",fields:{"pt-item":"Tintas para fachadas","pt-area":"45","pt-comment":LIST},
+  expected:"Olá! Vim pela página de tintas da Narciso em Vila Velha e gostaria de consultar um orçamento.\n\nProduto: Tintas para fachadas\n\nÁrea aproximada: 45 m²\n\nDetalhes: "+LIST+"\n\nPodem confirmar preço, opções e disponibilidade?"},
+ {form:"hydQuoteForm",category:"Tubos e conexões",fields:{hydProduct:"Tubos e conexões",hydSpecs:"50 mm",hydItems:LIST},
+  expected:"Olá! Vim pela página de materiais hidráulicos da Narciso em Vila Velha e gostaria de um orçamento.\n\nCategoria: Tubos e conexões\n\nMedidas/especificações: 50 mm\n\nLista: "+LIST+"\n\nPodem confirmar preço e disponibilidade?"},
+ {form:"ve-quote-form",category:"Ferramentas",fields:{"ve-name":NAME,"ve-type":"Ferramentas","ve-items":LIST,"ve-form-error":""},
+  expected:"Olá! Vim pela página de material de construção no Vale Encantado da Narciso.\n\nGostaria de consultar um orçamento para minha obra/reforma.\n\nMeu nome: "+NAME+"\n\nCategoria: Ferramentas\n\nMateriais:\n"+LIST+"\n\nPodem confirmar preço, disponibilidade e se meu bairro está na área de entrega sem frete?"}
+];
+for(const c of cases){
+ const p=page(c);
+ p.fire(c.form,"input");p.fire(c.form,"input");
+ assert.equal(p.fire(c.form,"submit"),true,c.form+": envio nativo deve ser interceptado");
+ p.fire(c.form,"submit"); // duplo toque
+ assert.equal(p.opened.length,1,c.form+": uma única navegação");
+ assert.equal(text(p.opened[0]),c.expected,c.form+": mensagem preservada");
+ const ev=p.events();
+ assert.deepEqual(ev.map(e=>e[1]),["quote_form_start","quote_request"],c.form+": um evento por etapa");
+ assert.deepEqual(ev.map(e=>e[2].lead_stage),["interaction","intent"]);
+ assert.equal(ev[1][2].form_id,c.form);assert.equal(ev[1][2].quote_category,c.category);
+ const sent=JSON.stringify(p.calls());
+ for(const secret of ["Fulana","cimento","rolo","50 mm","5527999259494","\"45\""])assert.ok(!sent.includes(secret),c.form+": analytics não pode conter "+secret);
+ p.timers.forEach(f=>f());p.fire(c.form,"submit");
+ assert.equal(p.opened.length,2,c.form+": nova tentativa é possível depois do intervalo");
+}
+// Campos vazios: home e tintas abrem; hidráulica e Vale Encantado exigem a lista e não contam intenção.
+for(const [i,opens] of [[0,1],[1,1],[2,0],[3,0]]){
+ const c=cases[i],p=page({...c,fields:Object.fromEntries(Object.keys(c.fields).map(k=>[k,"  "]))});
+ p.fire(c.form,"submit");
+ assert.equal(p.opened.length,opens,c.form);assert.equal(p.events().length,opens,c.form);
+}
+// Cliques: um evento por clique; pedido inválido ou link comum não gera evento.
+{
+ const p=page({});
+ p.click(NUMBER+"?text=segredo");p.click("mailto:a@b.c");p.click("https://www.google.com/maps/dir/?api=1");p.click("https://narcisomaterial.com.br/blog/");
+ assert.deepEqual(p.events().map(e=>e[1]),["whatsapp_click","contact_click","click_directions"]);
+ assert.equal(p.events()[0][2].lead_stage,"click");assert.ok(!JSON.stringify(p.calls()).includes("segredo"));
+}
+// GA4 só carrega na produção; a URL enviada mantém campanha e descarta o resto.
+for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narcisomaterial.netlify.app",0],["narcisomaterial.com.br",1]])assert.equal(page({host}).scripts.length,n,host);
+{
+ const p=page({host:"narcisomaterial.com.br",search:"?nome=Fulana&items=cimento&utm_source=insta&utm_medium=fulana%40mail.com&utm_content=Maria%20Silva&utm_campaign=11987654321&utm_term=27-99925-9494&utm_extra=promo&utm_id=120210000000001&gclid=Cj0KCQiA_teste-123&fbclid=5527999259494",referrer:"https://narcisomaterial.com.br/blog/?name=Fulana"});
+ assert.equal(p.config().page_location,"https://narcisomaterial.com.br/pagina/?utm_source=insta&utm_id=120210000000001&gclid=Cj0KCQiA_teste-123");
+ // Telefone em utm_id (13 dígitos) e e-mail em ID de clique também são descartados.
+ assert.equal(page({host:"narcisomaterial.com.br",search:"?utm_id=5527999259494&gclid=fulana%40mail.com.br.xyz&utm_campaign=black-friday-2026"}).config().page_location,"https://narcisomaterial.com.br/pagina/?utm_campaign=black-friday-2026");
+ assert.equal(p.config().page_referrer,"https://narcisomaterial.com.br/");
+ const lost=page({is404:true,pathname:"/fulana@mail.com/",search:"?q=x",referrer:"https://exemplo.com/perfil/fulana@mail.com?x=1",form:"quoteForm",fields:cases[0].fields});
+ lost.click(NUMBER);
+ assert.equal(lost.config().page_location,"https://localhost/404/");assert.equal(lost.config().page_referrer,"https://exemplo.com/");
+ assert.ok(!/fulana/i.test(JSON.stringify(lost.calls())));
+ assert.equal(page({pathname:"/x%40y/"}).config().page_location,"https://localhost/");
+}
+// Falha do analytics não impede o pedido; página antiga em cache não gera pedido em dobro.
+{
+ const c=cases[0],broken=page({...c,gtag(){throw Error("bloqueado")}});
+ broken.fire(c.form,"submit");assert.equal(broken.opened.length,1);
+ const old=page(c);old.fire(c.form,"submit",true);assert.equal(old.opened.length,0);assert.equal(old.events().length,0);
+}
+// Nenhum evento da página se declara conversão confirmada.
+assert.ok(!/generate_lead|['"]purchase['"]|['"]conversion['"]/.test(js));
+console.log("Orçamento: 4 formulários, mensagens, privacidade, duplicidade, cliques e bloqueio do GA4 fora da produção validados.");

@@ -3,29 +3,67 @@
 // Não publica content/, arquivos internos ou artigos em rascunho.
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
+import {dimensions,imageSize} from "./lib/imagens.mjs";
+import {validateSite} from "./lib/site-audit.mjs";
 
 const ROOT=process.cwd(), OUT=path.join(ROOT,"dist"), ARTICLES=path.join(ROOT,"content/artigos");
 const BASE="https://narcisomaterial.com.br";
-const SKIP=new Set([".git",".github",".netlify",".gitignore",".pages.yml",".env","node_modules","dist","scripts","content","netlify.toml","DESIGN.md","README.md","package.json","package-lock.json"]);
+const SKIP=new Set([".git",".github",".netlify",".gitignore",".pages.yml",".env","node_modules","dist","scripts","content","tests","docs","netlify.toml","DESIGN.md","README.md","package.json","package-lock.json"]);
 const check=(ok,msg)=>{if(!ok)throw Error("Build Pages CMS: "+msg)};
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 const slugify=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-+|-+$/g,"");
 function safeLink(s){return /^(https?:\/\/[^\s]+|\/(?!\/)[^\s]*|#[a-z0-9_-]+)$/i.test(s)?s:""}
+// Datas como 2026-02-31 são "corrigidas" pelo JavaScript; aqui precisam existir no calendário.
+function validDate(s){
+ if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
+ const d=new Date(s+"T12:00:00Z");
+ return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===s;
+}
+const LOCAL_IMAGE=/^\/assets\/(?!.*\.\.)[a-zA-Z0-9/._-]+\.(webp|png|jpe?g)$/i;
+// Imagens do CMS: dimensões reais (sem saltos de layout) e, se o arquivo for pesado, variantes pelo
+// Image CDN da Netlify. Se o CDN falhar, o navegador volta ao arquivo original.
+function img(src,alt,sizes,attrs){
+ const {width,height,bytes}=imageSize(path.join(ROOT,src.slice(1)));
+ const tail=' alt="'+esc(alt)+'" width="'+width+'" height="'+height+'" '+attrs;
+ if(bytes<=60000)return '<img src="'+esc(src)+'"'+tail+'>';
+ const url=w=>"/.netlify/images?url="+encodeURIComponent(src)+"&amp;w="+w+"&amp;fm=webp&amp;q=75";
+ const widths=[420,720,960].filter(w=>w<width);widths.push(Math.min(width,1200));
+ return '<img src="'+url(Math.min(width,720))+'" srcset="'+[...new Set(widths)].map(w=>url(w)+" "+w+"w").join(", ")+'" sizes="'+sizes+'"'+tail+
+  ' onerror="this.onerror=null;this.removeAttribute(\'srcset\');this.src=\''+esc(src)+'\'">';
+}
+// Imagem dentro do texto: precisa existir. Formatos sem leitura de dimensões (GIF, SVG, AVIF) saem como antes.
+function bodyImage(src,alt){
+ if(src.startsWith("/")){
+  let file;try{file=path.resolve(ROOT,"."+decodeURIComponent(src.split(/[?#]/)[0]))}catch{file=""}
+  check(file.startsWith(path.join(ROOT,"assets")+path.sep)&&fs.existsSync(file),"imagem do texto não encontrada: "+src);
+  if(LOCAL_IMAGE.test(src)&&dimensions(file))return img(src,alt,"(max-width: 900px) 92vw, 760px",'loading="lazy" decoding="async"');
+ }
+ return '<img src="'+esc(src)+'" alt="'+esc(alt)+'" loading="lazy" decoding="async">';
+}
 function inline(s){
  const tokens=[];
  let raw=String(s).replace(/(!?)\[([^\]]+)\]\(([^)\s]+)\)/g,(_all,image,label,href)=>{
   const url=safeLink(href);
   if(!url)return label;
   const key="CMSLINK"+tokens.length+"TOKEN";
-  tokens.push(image?'<img src="'+esc(url)+'" alt="'+esc(label)+'" loading="lazy" decoding="async">':
+  tokens.push(image?bodyImage(url,label):
    '<a href="'+esc(url)+'"'+(/^https?:/.test(url)?' target="_blank" rel="noopener noreferrer"':"")+'>'+esc(label)+"</a>");
   return key;
  });
  raw=esc(raw).replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/__([^_]+)__/g,"<strong>$1</strong>").replace(/\*([^*\n]+)\*/g,"<em>$1</em>");
  return raw.replace(/CMSLINK(\d+)TOKEN/g,(_m,n)=>tokens[Number(n)]||"");
 }
+let TEMPLATE_IDS=null;
+function templateIds(){
+ if(!TEMPLATE_IDS)TEMPLATE_IDS=[...fs.readFileSync(path.join(ROOT,"blog/lista-de-materiais-para-reforma/index.html"),"utf8").matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+ return TEMPLATE_IDS;
+}
 function markdown(source){
- const result=[];let para=[],list=null,section=false;
+ // Reserva os ids do template (header, conteudo, orcamento...): um subtítulo "Header" vira "header-2", sem colidir.
+ const result=[],used=new Set(["conteudo","narciso-orcamento",...templateIds()]);let para=[],list=null,section=false;
+ // Dois subtítulos iguais não podem gerar o mesmo id (quebraria o índice do artigo).
+ const uid=t=>{const base=slugify(t)||"secao";let id=base,n=2;while(used.has(id))id=base+"-"+n++;used.add(id);return id};
  const flush=()=>{if(para.length)result.push("<p>"+inline(para.join(" "))+"</p>");para=[]};
  const endList=()=>{if(list)result.push("</"+list+">");list=null};
  const close=()=>{flush();endList();if(section)result.push("</section>");section=false};
@@ -34,7 +72,7 @@ function markdown(source){
   if(!line){flush();endList();continue}
   const h=line.match(/^(#{1,3})\s+(.+)$/);
   if(h){flush();endList();const level=h[1].length===3?3:2;
-   if(level===2){close();result.push('<section class="pst-section" id="'+esc(slugify(h[2])||"secao")+'">');section=true}
+   if(level===2){close();result.push('<section class="pst-section" id="'+esc(uid(h[2]))+'">');section=true}
    result.push("<h"+level+">"+inline(h[2])+"</h"+level+">");continue}
   const ul=line.match(/^[-*]\s+(.+)$/),ol=line.match(/^\d+[.)]\s+(.+)$/);
   if(ul||ol){flush();const type=ul?"ul":"ol";if(list&&list!==type)endList();if(!list){list=type;result.push("<"+type+">")}
@@ -53,7 +91,9 @@ function copy(source,target,depth=0){
   const src=path.join(source,item.name),dest=path.join(target,item.name);
   if(item.isDirectory()){fs.mkdirSync(dest,{recursive:true});copy(src,dest,depth+1)}
   else if(item.isFile()){
-   if(depth===0&&!/(\.html|\.xml|\.txt|\.ico|\.webmanifest|\.svg|\.webp|\.png|\.jpg|\.jpeg|^_redirects$|^_headers$)/i.test(item.name))continue;
+   // Só tipos publicáveis vão para o dist, em qualquer pasta (evita publicar backups ou arquivos avulsos).
+   const ok=depth===0?/(\.html|\.xml|\.txt|\.ico|\.webmanifest|\.svg|\.webp|\.png|\.jpg|\.jpeg)$|^_redirects$|^_headers$/i:/\.(html|xml|txt|ico|webmanifest|svg|webp|png|jpe?g|gif|avif|css|js|woff2?|pdf|mp4|webm)$/i;
+   if(!ok.test(item.name)){if(depth>0)console.warn("Arquivo não publicado (tipo não permitido): "+path.relative(ROOT,src));continue}
    fs.copyFileSync(src,dest);
   }
  }
@@ -72,7 +112,7 @@ function buildPage(post,slug){
  const main=[
  '<main id="conteudo">',
  '<nav class="pst-crumb" aria-label="Navegação estrutural"><div class="container"><a href="/">Início</a> / <a href="/blog/">Blog</a> / <span>'+esc(post.title)+"</span></div></nav>",
- '<section class="pst-hero"><div class="container"><div class="pst-hero-copy"><span class="pst-kicker">'+esc(category)+' · Vila Velha / ES</span><h1>'+esc(post.title)+'</h1><p class="pst-hero-lead">'+esc(post.excerpt||description)+'</p><div class="pst-byline"><span>Narciso Material de Construção</span><time datetime="'+esc(date)+'">'+esc(human)+'</time></div></div><figure class="pst-hero-photo"><img src="'+esc(cover)+'" alt="'+esc(post.cover_alt||post.title)+'" fetchpriority="high" decoding="async"><figcaption>'+esc(post.cover_alt||post.title)+'</figcaption></figure></div></section>',
+ '<section class="pst-hero"><div class="container"><div class="pst-hero-copy"><span class="pst-kicker">'+esc(category)+' · Vila Velha / ES</span><h1>'+esc(post.title)+'</h1><p class="pst-hero-lead">'+esc(post.excerpt||description)+'</p><div class="pst-byline"><span>Narciso Material de Construção</span><time datetime="'+esc(date)+'">'+esc(human)+'</time></div></div><figure class="pst-hero-photo">'+img(cover,post.cover_alt||post.title,"(max-width: 900px) 100vw, 50vw",'fetchpriority="high" decoding="async"')+'<figcaption>'+esc(post.cover_alt||post.title)+'</figcaption></figure></div></section>',
  '<div class="pst-main"><div class="container pst-layout"><article class="pst-article cms-article">'+body+
  '<section class="pst-section" id="narciso-orcamento"><h2>Consulte materiais na Narciso</h2><p>Nossa loja fica na Rua Barra Nova, 195, Vale Encantado, Vila Velha – ES. Envie sua lista com medidas e quantidades para consultar preços e disponibilidade.</p><p><a class="btn btn-orange" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Solicitar orçamento no WhatsApp</a></p></section></article>',
  '<aside class="pst-sidebar"><div class="pst-side-card"><img src="/assets/logo.webp" alt="Narciso" width="60" height="60" loading="lazy"><span>Vale Encantado · Vila Velha</span><h2>Vai reformar?</h2><p>Consulte os materiais e tire dúvidas com nossa equipe.</p><a class="btn btn-orange" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Pedir orçamento</a><p>Rua Barra Nova, 195 · Vila Velha</p></div>'+
@@ -81,11 +121,12 @@ function buildPage(post,slug){
  '</main>'
  ].join("\n");
  const ld={"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","@id":canonical+"#artigo","mainEntityOfPage":{"@type":"WebPage","@id":canonical},"headline":post.title,"description":description,"datePublished":date,"dateModified":date,"inLanguage":"pt-BR","author":{"@type":"Organization","name":"Narciso Material de Construção"},"publisher":{"@type":"Organization","name":"Narciso Material de Construção","url":BASE+"/"},"image":[BASE+cover]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":BASE+"/"},{"@type":"ListItem","position":2,"name":"Blog","item":BASE+"/blog/"},{"@type":"ListItem","position":3,"name":post.title,"item":canonical}]}]};
+ const size=imageSize(path.join(ROOT,cover.slice(1)));
  let html=template;
  html=replace(html,/<title>[\s\S]*?<\/title>/i,"<title>"+esc(post.meta_title)+"</title>","title");
  html=replace(html,/<meta name="description" content="[^"]*"\s*\/?>/i,'<meta name="description" content="'+esc(description)+'">',"description");
  html=replace(html,/<link rel="canonical" href="[^"]*"\s*\/?>/i,'<link rel="canonical" href="'+esc(canonical)+'">',"canonical");
- for(const [prop,value] of [["og:title",post.meta_title],["og:description",description],["og:url",canonical],["og:image",BASE+cover]]){
+ for(const [prop,value] of [["og:title",post.meta_title],["og:description",description],["og:url",canonical],["og:image",BASE+cover],["og:image:width",size.width],["og:image:height",size.height]]){
   html=replace(html,new RegExp('<meta property="'+prop+'" content="[^"]*"\\s*/?>',"i"),'<meta property="'+prop+'" content="'+esc(value)+'">',prop)
  }
  html=replace(html,/<meta property="article:published_time" content="[^"]*"\s*\/?>/i,'<meta property="article:published_time" content="'+esc(date)+'T12:00:00-03:00">',"date");
@@ -107,16 +148,19 @@ function listing(posts){
  const cards=posts.map(({data,slug})=>{
   const route="/blog/"+slug+"/",cover=data.cover||"/assets/furadeira.webp";
   const human=new Intl.DateTimeFormat("pt-BR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(data.date+"T12:00:00Z"));
-  return '<article class="hub-card hub-guide-card reveal"><a class="hub-card-media" href="'+esc(route)+'" aria-label="Ler '+esc(data.title)+'"><img src="'+esc(cover)+'" alt="'+esc(data.cover_alt||data.title)+'" loading="lazy" decoding="async"></a><div class="hub-card-body"><span class="eyebrow">'+esc(data.category||"Guia de obra")+'</span><h3>'+esc(data.title)+'</h3><p>'+esc(data.excerpt||data.description)+'</p><div class="hub-guide-date"><time datetime="'+esc(data.date)+'">'+esc(human)+'</time></div><a class="hub-card-link" href="'+esc(route)+'">Ler guia →</a></div></article>';
+  return '<article class="hub-card hub-guide-card reveal"><a class="hub-card-media" href="'+esc(route)+'" aria-label="Ler '+esc(data.title)+'">'+img(cover,data.cover_alt||data.title,"(max-width: 700px) 92vw, (max-width: 950px) 46vw, 390px",'loading="lazy" decoding="async"')+'</a><div class="hub-card-body"><span class="eyebrow">'+esc(data.category||"Guia de obra")+'</span><h3>'+esc(data.title)+'</h3><p>'+esc(data.excerpt||data.description)+'</p><div class="hub-guide-date"><time datetime="'+esc(data.date)+'">'+esc(human)+'</time></div><a class="hub-card-link" href="'+esc(route)+'">Ler guia →</a></div></article>';
  }).join("\n");
- html=html.replace(marker,marker+"\n"+cards);
+ html=html.replace(marker,()=>marker+"\n"+cards);
  const re=/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i,found=html.match(re);
  check(found,"Schema Blog não encontrado");
  const graph=JSON.parse(found[1]);
- if(graph.mainEntity&&Array.isArray(graph.mainEntity.itemListElement)){
+ // A lista fica no CollectionPage dentro de @graph; antes o gerador só olhava o topo e os artigos do CMS ficavam de fora.
+ const holder=[graph,...(Array.isArray(graph["@graph"])?graph["@graph"]:[])].find(n=>n&&n.mainEntity&&Array.isArray(n.mainEntity.itemListElement));
+ check(holder,"lista de artigos (ItemList) não encontrada no JSON-LD do blog");
+ if(holder){
   const newItems=posts.map(({data,slug})=>({"@type":"ListItem","item":{"@type":"Article","headline":data.title,"description":data.description,"url":BASE+"/blog/"+slug+"/","datePublished":data.date,"image":BASE+(data.cover||"/assets/furadeira.webp"),"author":{"@type":"Organization","name":"Narciso Material de Construção"}}}));
-  graph.mainEntity.itemListElement=[...newItems,...graph.mainEntity.itemListElement].map((x,i)=>({...x,position:i+1}));
-  html=html.replace(re,'<script type="application/ld+json">'+JSON.stringify(graph).replace(/</g,"\\u003c")+"</script>");
+  holder.mainEntity.itemListElement=[...newItems,...holder.mainEntity.itemListElement].map((x,i)=>({...x,position:i+1}));
+  html=html.replace(re,()=>'<script type="application/ld+json">'+JSON.stringify(graph).replace(/</g,"\\u003c")+"</script>");
  }
  fs.writeFileSync(file,html);
 }
@@ -130,13 +174,23 @@ function sitemap(posts){
  }
  fs.writeFileSync(file,xml.replace("</urlset>",added+"</urlset>"));
 }
+// CSS e JS ficam 1 h em cache no navegador. A versão no endereço (?v=) garante que cada página use o par certo.
+function versionAssets(dir=OUT,seen=new Map()){
+ const version=name=>{if(!seen.has(name))seen.set(name,crypto.createHash("sha256").update(fs.readFileSync(path.join(OUT,"assets",name))).digest("hex").slice(0,8));return seen.get(name)};
+ for(const item of fs.readdirSync(dir,{withFileTypes:true})){
+  const file=path.join(dir,item.name);
+  if(item.isDirectory())versionAssets(file,seen);
+  else if(item.name.endsWith(".html"))fs.writeFileSync(file,fs.readFileSync(file,"utf8").replace(/((?:src|href)="(?:\.\.\/|\/)*assets\/([\w-]+\.(?:js|css)))"/g,(_m,ref,name)=>ref+"?v="+version(name)+'"'));
+ }
+}
 function main(){
  check(fs.existsSync("index.html")&&fs.existsSync("sitemap.xml"),"Home ou sitemap não encontrados");
  fs.rmSync(OUT,{force:true,recursive:true});fs.mkdirSync(OUT,{recursive:true});copy(ROOT,OUT);
  const posts=[];
  if(fs.existsSync(ARTICLES))for(const name of fs.readdirSync(ARTICLES).sort()){
   if(!name.endsWith(".json"))continue;
-  const data=JSON.parse(fs.readFileSync(path.join(ARTICLES,name),"utf8"));
+  let data;
+  try{data=JSON.parse(fs.readFileSync(path.join(ARTICLES,name),"utf8"))}catch(e){throw Error("Build Pages CMS: JSON inválido em "+name+" ("+e.message+")")}
   if(data.published!==true)continue;
   const slug=name.slice(0,-5);
   check(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug),"slug inválido: "+name);
@@ -145,9 +199,9 @@ function main(){
   check(typeof data.meta_title==="string"&&data.meta_title.trim().length>=8,"título SEO ausente: "+name);
   check(typeof data.description==="string"&&data.description.trim().length>=50,"descrição curta: "+name);
   check(typeof data.body==="string"&&data.body.trim().length>=120,"texto curto: "+name);
-  check(/^\d{4}-\d{2}-\d{2}$/.test(data.date)&&!Number.isNaN(new Date(data.date).getTime()),"data inválida: "+name);
+  check(validDate(data.date),"data inválida: "+name);
   const cover=data.cover||"/assets/furadeira.webp";
-  check(/^\/assets\/[a-zA-Z0-9/_-]+\.(webp|png|jpg|jpeg)$/i.test(cover),"capa fora de /assets/: "+name);
+  check(LOCAL_IMAGE.test(cover),"capa fora de /assets/: "+name);
   check(fs.existsSync(path.join(ROOT,cover.slice(1))),"imagem da capa não encontrada: "+cover);
   const target=path.join(OUT,"blog",slug,"index.html");
   check(!fs.existsSync(target),"Não sobrescrever artigo antigo: "+slug);
@@ -155,10 +209,14 @@ function main(){
   fs.writeFileSync(target,buildPage(data,slug));posts.push({data,slug});
  }
  posts.sort((a,b)=>b.data.date.localeCompare(a.data.date));
- listing(posts);sitemap(posts);
+ listing(posts);sitemap(posts);versionAssets();
  check(fs.existsSync(path.join(OUT,"assets/site.css")),"CSS da Home ausente");
  check(fs.existsSync(path.join(OUT,"materiais/tintas/index.html")),"categoria existente ausente");
  check(!fs.existsSync(path.join(OUT,"content"))&&!fs.existsSync(path.join(OUT,".pages.yml")),"rascunhos/configuração publicados");
+ // O próprio build confere o resultado: se houver defeito real, a Netlify mantém a versão anterior no ar.
+ const {errors,warnings}=validateSite(OUT,{cmsArticles:posts});
+ for(const w of warnings)console.warn("Aviso: "+w);
+ check(!errors.length,"validação do site encontrou "+errors.length+" erro(s):\n - "+errors.join("\n - "));
  console.log("Narciso: site pronto para Netlify. Artigos CMS publicados: "+posts.length);
 }
 main();
