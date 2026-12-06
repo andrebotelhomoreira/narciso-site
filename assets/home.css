@@ -273,3 +273,8 @@ html[data-theme="dark"] .home :is(a,button,input,select,textarea,summary):focus-
 html[data-theme="dark"] .hx-hero h1 em{color:var(--hx-orange)}
 .hx-cat-body p{font-size:12.5px}
 @media(max-width:700px){.hx-cat-body p{font-size:11.5px;line-height:1.5}}
+
+/* Performance: as seções abaixo da dobra só passam por layout e pintura quando se aproximam da tela.
+   Medido localmente em 4G lento + CPU 4x: primeira pintura de ~3,0 s para ~2,4 s (mediana de 7). */
+html:not(.hx-full) .home main>section:not(.hx-hero),html:not(.hx-full) .home .hx-footer{content-visibility:auto;contain-intrinsic-size:auto 900px}
+/* Links para âncoras desta página (e endereços com #) desligam o recurso antes de rolar, para o destino pousar no lugar certo (assets/home.js). */

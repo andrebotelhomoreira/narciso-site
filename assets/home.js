@@ -3,6 +3,25 @@
 // Sem JavaScript, o botão "Buscar" leva para /materiais/ (todas as categorias).
 (() => {
   'use strict';
+  // As seções abaixo da dobra usam content-visibility (home.css). Antes de rolar até uma âncora, a página
+  // passa a ter layout completo (classe hx-full), senão o destino pousaria fora do lugar. Endereços que já chegam
+  // com # recebem a classe por um script de uma linha no <head> do index.html, antes da rolagem do navegador.
+  const full = () => document.documentElement.classList.add('hx-full');
+  // Endereço com #: depois que as fontes carregam, o texto muda de altura; reposiciona o destino se o visitante
+  // ainda não rolou a página por conta própria.
+  if (location.hash && document.fonts) {
+    let moved = false;
+    ['wheel', 'touchstart', 'keydown'].forEach(type => addEventListener(type, () => { moved = true; }, {once: true, passive: true}));
+    document.fonts.ready.then(() => {
+      let target = null;
+      try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
+      if (target && !moved) target.scrollIntoView();
+    });
+  }
+  document.addEventListener('click', event => {
+    const a = event.target.closest && event.target.closest('a[href^="#"], a[href^="/#"]');
+    if (a) full();
+  }, true);
   const form = document.getElementById('siteSearch');
   const input = document.getElementById('searchInput');
   const panel = document.getElementById('searchPanel');
