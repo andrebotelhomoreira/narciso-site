@@ -34,3 +34,83 @@ As seções estão listadas na ordem da página:
 11. Rodapé em quatro colunas, com todos os links anteriores mais as cinco calculadoras.
 
 Os títulos, os metadados, o canonical, o JSON-LD, o H1, todos os títulos de seção anteriores, todos os links internos e de WhatsApp anteriores e as âncoras públicas foram preservados. O teste `scripts/test-home-preservacao.mjs` verifica isso.
+
+## Melhorias de UX e conversão
+
+- **Orçamento mais perto.**
+  - Atalhos "Orçamento rápido" no hero preenchem a categoria do formulário.
+  - O formulário subiu e fica logo depois das etapas.
+  - Cada card de categoria tem "Pedir orçamento".
+  - A barra fixa do celular e o botão flutuante do WhatsApp foram mantidos.
+- **Busca no vocabulário do balcão:** "cano" leva a Hidráulica, "fio" a Elétrica, "argamassa" à calculadora e à categoria. Quando nada é encontrado, a busca oferece o orçamento, em vez de um beco sem saída.
+- **Navegação por etapa da obra:** cada etapa liga categoria, calculadora e guia, o que reforça os links internos entre conteúdo informativo e comercial.
+- **Vitrine com recorte padronizado:** cada card diz o que aparece na foto e lembra que é preciso consultar a disponibilidade.
+- **Acessibilidade:**
+  - foco visível com contraste de pelo menos 3:1 nos dois temas;
+  - alvos de toque de no mínimo 24 px;
+  - a busca funciona pelo teclado (setas e Esc) e anuncia o número de resultados para leitores de tela;
+  - movimento reduzido respeitado;
+  - impressão com todas as seções.
+
+## Medição (GA4)
+
+Os eventos da fase 1 foram preservados: `quote_form_start` (interaction), `quote_request` (intent) e `whatsapp_click` (click). O teste confirma que os novos links não os disparam.
+
+O evento novo é `select_content`, que mede navegação. Ele só existe em links com `data-track` e registra:
+
+| Parâmetro | Valores |
+|---|---|
+| `content_type` | `category`, `stage`, `calculator`, `guide`, `offer` ou `search_result` |
+| `item_id` | O destino do próprio link: uma rota do site ou uma âncora da página |
+
+O evento nunca leva texto digitado. Ele mede navegação, não intenção de compra.
+
+## Testes
+
+| Teste | Resultado |
+|---|---|
+| Build, Guia da Obra e Orçamento | Aprovados |
+| `test-home-preservacao.mjs` (novo) | Metadados, JSON-LD, H1, 18 títulos, 54 links internos, 7 links de WhatsApp e 9 âncoras de antes preservados |
+| `test-seo-regression.mjs` | 33 páginas, 412 verificações e 0 diferenças, com 5 mudanças aprovadas: 4 da home e 1 da fase 1 |
+| Navegador (prévia) | 26 verificações: busca, teclado, eventos sem texto digitado, eventos de conversão, 5 larguras (320 a 1440 px) nos 2 temas, rolagem horizontal, alvos de toque e funcionamento sem JavaScript |
+| Âncoras | `#orcamento`, `#etapas`, `#duvidas`, `#produtos` e `#contato` pousam logo abaixo do cabeçalho fixo, tanto por clique quanto por endereço com # |
+| Prévia comparada ao build | 36/36 arquivos idênticos; a 404 responde 404; as outras 32 páginas são iguais à produção, exceto pela versão do `site.js` |
+
+## Desempenho
+
+Medições do Deploy Preview e da produção, intercaladas, em 4G lento: 562 ms de latência, 1,44 Mbps e CPU 4x mais lenta no celular. São medianas de 7 carregamentos sem cache, com a barra de colaboração da Netlify bloqueada.
+
+| | Produção (antes) | Prévia (depois) |
+|---|---|---|
+| LCP no celular | 2,95 s (foto) | **2,38 s** (H1) |
+| CLS no celular | 0,004 | 0,000 |
+| LCP no desktop | 1,92 s | **1,67 s** |
+| CLS no desktop | 0,000 | 0,009 |
+| Peso da carga inicial | 601 KB | **380 KB** (celular) e 365 KB (desktop) |
+
+O que fez diferença:
+
+- **Foto do hero via Image CDN, com tamanhos responsivos:** 24 a 54 KB, contra os 81 KB do original.
+- **Preload só no desktop.** No celular a foto fica abaixo do texto.
+- **`content-visibility:auto` nas seções abaixo da dobra.** Na medição local, a primeira pintura caiu de ~3,0 s para ~2,4 s. O recurso é desligado antes de qualquer rolagem até uma âncora, e ao imprimir.
+
+## Revisão do Codex
+
+| Etapa | Veredito | Correções |
+|---|---|---|
+| Plano | 3 P1, 3 P2 e 1 P3 | Medição por um único caminho (`select_content` via `track()`). Churrasqueiras sem atalho de orçamento. Nenhum painel aninhado no cabeçalho. Teste de preservação por destinos, títulos e âncoras. A busca e as ofertas, que o Codex sugeriu adiar, ficaram porque foram pedidas, mas em versão compacta: ofertas sem preço e busca sem envio de dados |
+| Implementação, rodada 1 | 0 P1, 2 P2 e 5 P3 | Busca (status `aria-live`, setas, Esc, palavras de ligação, sem resultado leva ao orçamento). Contraste do foco. `item_id` derivado do destino. `sizes` do hero. Texto "Na foto" nos cards. Contraste do H1 |
+| Implementação, rodada 2 | **Aprovado com ressalvas** | Foco no tema claro, `sizes` entre 700 e 860 px, impressão, foto do card de alvenaria e rolagem manual durante o carregamento das fontes. Tudo foi corrigido e verificado no navegador |
+
+## Pendências: fotografias e informações comerciais
+
+Nenhuma destas informações foi inventada. Enquanto não forem confirmadas, a home não menciona nenhuma delas.
+
+1. **Fotos próprias da loja:** fachada, balcão, corredores, estoque de cimento e areia, equipe. Servem para a faixa de confiança, para o card de destaque e para "Venha visitar a loja". Especificação: produto ou ambiente real, luz uniforme, sem texto sobreposto, pelo menos 1200 px no lado maior.
+2. **Fotos de produto sem arte de anúncio.** As atuais (furadeira, Cortag, Fortlev, Carfort, Corfio, Nassau) são peças de divulgação com texto, o que pesa no recorte padronizado.
+3. **Horário de funcionamento:** confirmar para exibir no cabeçalho e no contato. A marcação `openingHours` no JSON-LD também depende disso.
+4. **Bairros atendidos pela entrega sem frete:** a lista permitiria ser específico em vez de dizer "consulte o seu".
+5. **Formas de pagamento e parcelamento.**
+6. **Ofertas vigentes:** a única campanha publicada (Black Friday, 27/11/2026) já terminou. Para mostrar ofertas na home, é preciso definir produtos, preços, validade e quem atualiza a informação.
+7. **Avaliações:** a home só leva ao perfil no Google Maps. Exibir nota ou depoimentos exige dados reais e autorização.
+8. **Marcas trabalhadas:** uma faixa de marcas depende de confirmação.
