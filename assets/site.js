@@ -38,19 +38,6 @@
       const value=card.getAttribute('data-category');
       if(category && Array.from(category.options).some(option=>option.value===value)) category.value=value;
     }));
-    document.getElementById('quoteForm')?.addEventListener('submit', event => {
-      event.preventDefault();
-      const name = document.getElementById('personName').value.trim();
-      const items = document.getElementById('itemsList').value.trim();
-      const lines = ['Olá! Gostaria de solicitar um orçamento na Narciso Material de Construção.'];
-      if(name) lines.push('Meu nome: ' + name);
-      lines.push('Categoria: ' + category.value);
-      if(items) lines.push('Materiais que procuro:\n' + items);
-      lines.push('Podem me informar valores e disponibilidade?');
-      const url = 'https://wa.me/5527999259494?text=' + encodeURIComponent(lines.join('\n\n'));
-      // Abre a conversa na aba atual; evita bloqueio de pop-up ou abas duplicadas.
-      window.location.assign(url);
-    });
     const yearNode=document.getElementById('currentYear');if(yearNode)yearNode.textContent=new Date().getFullYear();
     const reveals = document.querySelectorAll('.reveal');
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -62,50 +49,182 @@
     } else {reveals.forEach(el=>el.classList.add('visible'));}
   })();
 
-  // GA4 da Narciso: não envia texto de orçamento, telefone, query string ou dados pessoais.
-  (() => {
+(() => {
+  "use strict";
+  // Analytics: GA4 só na produção. Nunca envia nome, lista, medidas, telefone ou query string do visitante.
+  // Etapas (lead_stage): click = clicou num link; interaction = começou a preencher; intent = montou o pedido
+  // e o WhatsApp foi aberto. Venda ou mensagem recebida NÃO é medida aqui: só a loja pode confirmar.
+  const track = (() => {
     const measurementId = 'G-QGH5GMDCHL';
-    if (window.__narcisoGaInitialized) return;
-    window.__narcisoGaInitialized = true;
-
+    const isProduction = window.location.hostname === 'narcisomaterial.com.br';
     window.dataLayer = window.dataLayer || [];
-    function gtag(){window.dataLayer.push(arguments);}
-    window.gtag = window.gtag || gtag;
-    window.gtag('js', new Date());
-    window.gtag('config', measurementId, {send_page_view: true});
-
-    const tag = document.createElement('script');
-    tag.async = true;
-    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
-    document.head.appendChild(tag);
-
+    window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
     let referrerHost = 'direct';
     try { if (document.referrer) referrerHost = new URL(document.referrer).hostname || 'direct'; } catch (e) {}
-    const pageContext = () => ({
-      page_path: window.location.pathname,
-      page_title: document.title,
-      referrer_host: referrerHost,
-      interaction_source: 'website',
-      transport_type: 'beacon'
-    });
-    const sendEvent = (name, extra = {}) => window.gtag('event', name, {...pageContext(), ...extra});
 
-    document.addEventListener('click', event => {
-      const link = event.target.closest && event.target.closest('a[href]');
-      if (!link) return;
-      let target;
-      try { target = new URL(link.href, window.location.href); } catch (e) { return; }
-      const host = target.hostname.toLowerCase();
-      if (host === 'wa.me' || host === 'api.whatsapp.com' || host === 'web.whatsapp.com') {
-        sendEvent('whatsapp_click', {link_host: host});
-      } else if (target.protocol === 'tel:' || target.protocol === 'mailto:') {
-        sendEvent('contact_click', {contact_type: target.protocol.slice(0, -1)});
-      } else if (host === 'maps.google.com' || (host.endsWith('.google.com') && target.pathname.startsWith('/maps')) || host === 'maps.app.goo.gl' || host === 'waze.com' || host.endsWith('.waze.com')) {
-        sendEvent('click_directions', {link_host: host});
-      }
-    }, true);
+    // Só saem daqui: rotas do site, o domínio de quem indicou a visita (sem caminho), os 6 parâmetros utm padrão
+    // em formato de código (letras, números, - _ . |, sem espaços e com menos de 8 dígitos no total, para barrar
+    // telefones mesmo com separadores) e IDs de clique das plataformas (longos e com letras, nunca só números).
+    // utm_id aceita também IDs numéricos de campanha (15 a 20 dígitos, mais longos que qualquer telefone).
+    // E-mails, telefones, texto digitado e caminhos inexistentes (página 404) são descartados.
+    const clickId = /^(gclid|gbraid|wbraid|dclid|_gl|fbclid|msclkid|srsltid)$/;
+    const campaignKey = /^utm_(source|medium|campaign|content|term|id)$/;
+    const code = val => /^[a-z0-9_.|-]{1,80}$/i.test(val) && val.replace(/\D/g, '').length < 8;
+    const safePath = path => /^\/[a-z0-9/-]*(index\.html)?$/.test(path) ? path : '/';
+    const pagePath = document.documentElement.hasAttribute('data-404') ? '/404/' : safePath(window.location.pathname);
+    const pageLocation = () => {
+      const url = new URL(pagePath, window.location.origin);
+      new URLSearchParams(window.location.search).forEach((val, key) => {
+        const ok = clickId.test(key) ? /^[\w.~*-]{16,600}$/.test(val) && /[a-z]/i.test(val)
+          : key === 'utm_id' ? /^\d{15,20}$/.test(val) || code(val)
+          : campaignKey.test(key) && code(val);
+        if (ok) url.searchParams.set(key, val);
+      });
+      return url.href;
+    };
+    const pageReferrer = () => {
+      if (!document.referrer) return undefined;
+      const url = new URL(document.referrer);
+      return url.origin + '/';
+    };
 
-    document.addEventListener('submit', event => {
-      if (event.target && event.target.id === 'quoteForm') sendEvent('quote_request', {form_id: 'quoteForm'});
-    }, true);
+    if (!window.__narcisoGaInitialized) {
+      window.__narcisoGaInitialized = true;
+      try {
+        window.gtag('js', new Date());
+        window.gtag('config', measurementId, {send_page_view: true, page_location: pageLocation(), page_referrer: pageReferrer()});
+        if (isProduction) {
+          const tag = document.createElement('script');
+          tag.async = true;
+          tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
+          document.head.appendChild(tag);
+        }
+      } catch (e) { /* medir nunca pode impedir o pedido de orçamento */ }
+    }
+    return (name, extra = {}) => {
+      try {
+        window.gtag('event', name, {
+          page_path: pagePath,
+          page_title: document.title,
+          referrer_host: referrerHost,
+          interaction_source: 'website',
+          transport_type: 'beacon',
+          ...extra
+        });
+      } catch (e) { /* medir nunca pode impedir o pedido de orçamento */ }
+    };
   })();
+
+  // Cliques em WhatsApp, telefone, e-mail e rotas.
+  document.addEventListener('click', event => {
+    const link = event.target.closest && event.target.closest('a[href]');
+    if (!link) return;
+    let target;
+    try { target = new URL(link.href, window.location.href); } catch (e) { return; }
+    const host = target.hostname.toLowerCase();
+    if (host === 'wa.me' || host === 'api.whatsapp.com' || host === 'web.whatsapp.com') {
+      track('whatsapp_click', {link_host: host, lead_stage: 'click'});
+    } else if (target.protocol === 'tel:' || target.protocol === 'mailto:') {
+      track('contact_click', {contact_type: target.protocol.slice(0, -1)});
+    } else if (host === 'maps.google.com' || (host.endsWith('.google.com') && target.pathname.startsWith('/maps')) || host === 'maps.app.goo.gl' || host === 'waze.com' || host.endsWith('.waze.com')) {
+      track('click_directions', {link_host: host});
+    }
+  }, true);
+
+  // Formulários de orçamento: uma única implementação para as quatro páginas.
+  // Sem JavaScript, o próprio HTML abre o WhatsApp da loja (action) levando só a lista (name="text").
+  // Os demais campos não têm "name" de propósito: assim nunca vão parar na URL do site.
+  (() => {
+    const value = id => document.getElementById(id).value.trim();
+    const forms = {
+      quoteForm: {
+        category: 'productCategory',
+        message: () => [
+          'Olá! Gostaria de solicitar um orçamento na Narciso Material de Construção.',
+          value('personName') && 'Meu nome: ' + value('personName'),
+          'Categoria: ' + value('productCategory'),
+          value('itemsList') && 'Materiais que procuro:\n' + value('itemsList'),
+          'Podem me informar valores e disponibilidade?'
+        ]
+      },
+      'pt-quote-form': {
+        category: 'pt-item',
+        message: () => [
+          'Olá! Vim pela página de tintas da Narciso em Vila Velha e gostaria de consultar um orçamento.',
+          'Produto: ' + value('pt-item'),
+          value('pt-area') && 'Área aproximada: ' + value('pt-area') + ' m²',
+          value('pt-comment') && 'Detalhes: ' + value('pt-comment'),
+          'Podem confirmar preço, opções e disponibilidade?'
+        ]
+      },
+      hydQuoteForm: {
+        category: 'hydProduct',
+        valid: () => {
+          if (value('hydItems').length >= 3) return true;
+          document.getElementById('hydItems').focus();
+          return false;
+        },
+        message: () => [
+          'Olá! Vim pela página de materiais hidráulicos da Narciso em Vila Velha e gostaria de um orçamento.',
+          'Categoria: ' + value('hydProduct'),
+          value('hydSpecs') && 'Medidas/especificações: ' + value('hydSpecs'),
+          'Lista: ' + value('hydItems'),
+          'Podem confirmar preço e disponibilidade?'
+        ]
+      },
+      've-quote-form': {
+        category: 've-type',
+        valid: () => {
+          const items = document.getElementById('ve-items');
+          const ok = Boolean(value('ve-items'));
+          document.getElementById('ve-form-error').hidden = ok;
+          if (ok) items.removeAttribute('aria-invalid');
+          else { items.setAttribute('aria-invalid', 'true'); items.focus(); }
+          return ok;
+        },
+        message: () => [
+          'Olá! Vim pela página de material de construção no Vale Encantado da Narciso.',
+          'Gostaria de consultar um orçamento para minha obra/reforma.',
+          value('ve-name') && 'Meu nome: ' + value('ve-name'),
+          'Categoria: ' + value('ve-type'),
+          'Materiais:\n' + value('ve-items'),
+          'Podem confirmar preço, disponibilidade e se meu bairro está na área de entrega sem frete?'
+        ]
+      }
+    };
+
+    Object.entries(forms).forEach(([id, config]) => {
+      const form = document.getElementById(id);
+      if (!form) return;
+      let started = false;
+      let opening = false;
+      if (id === 've-quote-form') form.noValidate = true; // usa a mensagem de erro própria da página
+      form.addEventListener('input', () => {
+        if (started) return;
+        started = true;
+        track('quote_form_start', {form_id: id, lead_stage: 'interaction'});
+      });
+      form.addEventListener('submit', event => {
+        if (event.defaultPrevented) return; // página antiga em cache, com o script próprio dela
+        if (opening || (config.valid && !config.valid())) { event.preventDefault(); return; }
+        // A mensagem é montada antes de cancelar o envio nativo: se algo falhar, o HTML ainda abre o WhatsApp.
+        const url = 'https://wa.me/5527999259494?text=' + encodeURIComponent(config.message().filter(Boolean).join('\n\n'));
+        event.preventDefault();
+        // Duplo toque não gera dois eventos nem duas navegações.
+        opening = true;
+        setTimeout(() => { opening = false; }, 3000);
+        // quote_category vem de uma lista fixa de opções, nunca de texto digitado.
+        track('quote_request', {form_id: id, quote_category: document.getElementById(config.category).value, lead_stage: 'intent'});
+        // Abre a conversa na aba atual; evita bloqueio de pop-up ou abas duplicadas.
+        window.location.assign(url);
+      });
+    });
+
+    const veItems = document.getElementById('ve-items');
+    if (veItems) veItems.addEventListener('input', () => {
+      if (!veItems.value.trim()) return;
+      veItems.removeAttribute('aria-invalid');
+      document.getElementById('ve-form-error').hidden = true;
+    });
+  })();
+})();

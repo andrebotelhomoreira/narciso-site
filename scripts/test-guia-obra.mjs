@@ -24,5 +24,9 @@ for(const [slug,values,expected] of cases){
 assert.match(run("tijolos",{l:1,h:1,a:2,bw:19,bh:19,j:1,p:10}).out.textContent,/aberturas/);
 assert.equal(run("pisos",{l:5,w:4,p:10,c:0},false).quote.href,"https://wa.me/5527999259494");
 const sitemap=fs.readFileSync("dist/sitemap.xml","utf8");
-for(const slug of ["reforma-casa-brasil-vila-velha","area-gourmet-simples-e-barata","proteger-casa-chuvas-verao-vila-velha","churrasqueira-pre-moldada-ou-tijolos","infiltracao-na-parede","manta-liquida-ou-asfaltica","reforma-com-10-mil-reais","como-planejar-reforma-2027"]){assert.ok(fs.existsSync("dist/blog/"+slug+"/index.html"));assert.ok(sitemap.includes("https://narcisomaterial.com.br/blog/"+slug+"/"));}
-console.log("Guia da Obra: 5 calculadoras, casos inválidos, CTAs, 8 artigos e sitemap validados.");
+// Inventário editorial: cobre automaticamente qualquer artigo publicado pelo Pages CMS, hoje ou no futuro.
+const articles=fs.readdirSync("content/artigos").filter(f=>f.endsWith(".json")).map(f=>({slug:f.slice(0,-5),...JSON.parse(fs.readFileSync("content/artigos/"+f,"utf8"))}));
+const published=articles.filter(a=>a.published===true);
+for(const {slug} of published){assert.ok(fs.existsSync("dist/blog/"+slug+"/index.html"),slug);assert.ok(sitemap.includes("https://narcisomaterial.com.br/blog/"+slug+"/"),slug);}
+for(const {slug} of articles.filter(a=>a.published!==true))assert.ok(!fs.existsSync("dist/blog/"+slug+"/index.html"),"rascunho publicado: "+slug);
+console.log("Guia da Obra: 5 calculadoras, casos inválidos, CTAs, "+published.length+" artigos e sitemap validados.");
