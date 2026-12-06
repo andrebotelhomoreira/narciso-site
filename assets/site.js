@@ -127,7 +127,10 @@
     if (/^(category|stage|calculator|guide|offer|search_result)$/.test(kind || '') && target.origin === window.location.origin) {
       const samePage = target.pathname === window.location.pathname && target.hash;
       const item = samePage ? target.hash.slice(1) : target.pathname;
-      if (/^(\/[a-z0-9\/-]{0,80}|[a-z][a-z0-9-]{0,40})$/.test(item)) track('select_content', {content_type: kind, item_id: item});
+      // Só rotas editoriais conhecidas e âncoras fixas da home; qualquer outro destino não gera evento.
+      const route = /^\/(materiais|calculadoras|blog|ofertas)\/([a-z0-9-]{1,80}\/)?$|^\/(churrasqueiras-vila-velha|material-construcao-vale-encantado|material-de-construcao-perto-de-mim)\/$/;
+      const anchor = /^(produtos|etapas|orcamento|calculadoras|ofertas|guias|sobre|materiais-vila-velha|duvidas|contato)$/;
+      if (samePage ? anchor.test(item) : route.test(item)) track('select_content', {content_type: kind, item_id: item});
     }
     const host = target.hostname.toLowerCase();
     if (host === 'wa.me' || host === 'api.whatsapp.com' || host === 'web.whatsapp.com') {

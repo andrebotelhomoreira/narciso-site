@@ -93,7 +93,8 @@
           if (page.words.some(w => exact.has(t) ? w === t : w.startsWith(t))) { hits++; score += page.title.includes(t) ? 3 : 1; }
         }
         if (!hits) return null;
-        if (page.type === 'Categoria') score += 0.5;
+        // Termo de produto ("tijolos", "argamassa") abre primeiro a categoria; a calculadora vem logo depois.
+        if (page.type === 'Categoria') score += 2.5;
         return {page, score: score + hits * 10};
       })
       .filter(Boolean)

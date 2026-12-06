@@ -288,3 +288,19 @@ html:not(.hx-full) .home main>section:not(.hx-hero),html:not(.hx-full) .home .hx
   .home .reveal{opacity:1!important;transform:none!important;transition:none!important}
   .home .hx-catbar,.home .hx-search,.home .floating-wa,.home .mobile-cta{display:none!important}
 }
+
+/* Auditoria final do Codex (acessibilidade, WCAG 1.4.11 e 2.4.7), sem mudança de layout */
+/* Foco em anel duplo: contorno laranja escuro (5:1 ou mais em fundo claro) com halo branco (16:1 ou mais em fundo escuro).
+   Fica visível em qualquer fundo, inclusive no formulário branco do tema escuro. */
+.home :is(a,button,input,select,textarea,summary):focus-visible,
+html[data-theme="dark"] .home :is(a,button,input,select,textarea,summary):focus-visible,
+.home :is(.utility,.footer,.location-panel,.hx-cat-all,.hx-hero-tag) :focus-visible,.home .hx-cat-all:focus-visible,
+.home .hx-search input:focus{outline:3px solid #b3480d;outline-offset:0;box-shadow:0 0 0 6px #fff}
+/* Listas com rolagem: contorno interno (o halo externo seria cortado) */
+.home :is(.hx-search-results a,.hx-catbar a,.hx-chip):focus-visible{outline-offset:-3px;box-shadow:inset 0 0 0 6px #fff}
+html[data-theme="dark"] .home :is(.hx-search-results a,.hx-catbar a,.hx-chip):focus-visible{outline-color:#ffae79;box-shadow:none}
+/* Borda do campo de busca com 3:1 ou mais contra o fundo */
+.hx-search input{border-color:#7a8196}
+html[data-theme="dark"] .hx-search input{border-color:#8a91b8}
+/* Link "Pular para o conteúdo": texto branco sobre laranja de ação (4,9:1) */
+.home .skip-link{background:var(--hx-action)}
