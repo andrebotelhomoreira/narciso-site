@@ -1,0 +1,122 @@
+/* NARCISO CATEGORIAS 2027 — fase 3 (modelo de página de categoria, piloto em Construção e alvenaria).
+   Carregar depois de site.css e home.css: a página reaproveita o sistema visual da home (prefixo hx-: busca, faixa
+   de categorias, hero, faixa de confiança, cabeçalhos de seção, etapas, calculadoras, guias, ofertas e rodapé) sem
+   alterar a home. Aqui ficam:
+   1. as regras da home que dependem da classe .home, repetidas para .cx-page (manter em sincronia com home.css);
+   2. os componentes novos de categoria (prefixo cx-), reutilizáveis nas próximas categorias.
+   Ativação: <body class="cx-page" data-page-category="slug_da_categoria">. */
+
+/* 1. Tokens e cabeçalho da home, para páginas de categoria */
+.cx-page{
+  --hx-navy:#000062;--hx-deep:#050642;--hx-orange:#f26b1d;--hx-action:#bf4d10;--hx-accent:#b3480d;
+  --hx-ink:var(--ink);--hx-muted:var(--muted);--hx-line:var(--line);--hx-surface:var(--surface);--hx-soft:var(--paper);
+  --hx-title:var(--hx-navy);--hx-grid:rgba(0,0,98,.055);--hx-ease:cubic-bezier(.22,1,.36,1)
+}
+html[data-theme="dark"] .cx-page{--hx-title:#eef0ff;--hx-accent:#ffae79;--hx-grid:rgba(255,255,255,.045)}
+.cx-page h2{color:var(--hx-title)}
+.cx-page .header-inner{gap:20px}
+.cx-page .nav a{white-space:nowrap}
+@media(min-width:1101px){.cx-page .nav{gap:18px}.cx-page .nav a{font-size:12.5px}}
+@media(min-width:861px){.cx-page .nav a[href="/"],.cx-page .nav a[href="/#sobre"]{display:none}}
+@media(max-width:1320px) and (min-width:861px){.cx-page .nav a[href="/ofertas/"]{display:none}}
+@media(max-width:1100px) and (min-width:861px){.cx-page .nav a[href="/calculadoras/"]{display:none}}
+@media(max-width:860px){.cx-page .header-inner{flex-wrap:wrap;row-gap:0}}
+.cx-page .hx-catbar a[aria-current="page"]{color:var(--hx-ink);border-bottom-color:var(--hx-orange)}
+
+/* Foco em anel duplo e link de salto, como na home (auditoria da fase 2) */
+.cx-page :is(a,button,input,select,textarea,summary):focus-visible,
+html[data-theme="dark"] .cx-page :is(a,button,input,select,textarea,summary):focus-visible,
+.cx-page .hx-search input:focus{outline:3px solid #b3480d;outline-offset:0;box-shadow:0 0 0 6px #fff}
+.cx-page :is(.hx-search-results a,.hx-catbar a,.hx-chip):focus-visible{outline-offset:-3px;box-shadow:inset 0 0 0 6px #fff}
+html[data-theme="dark"] .cx-page :is(.hx-search-results a,.hx-catbar a,.hx-chip):focus-visible{outline-color:#ffae79;box-shadow:none}
+.cx-page .skip-link{background:var(--hx-action)}
+.cx-page main :is(.hx-hero-note a,.cx-showcase-note a,.hx-offers p a),.cx-page .cat-breadcrumb a{display:inline-flex;align-items:center;min-height:24px}
+
+/* 2. Componentes de categoria */
+.cx-section{background:var(--hx-surface)}
+.cx-section--soft{background:var(--hx-soft)}
+
+/* Hero: mesmo desenho da home, com H1 longo de categoria */
+.cx-hero h1{font-size:clamp(46px,5.2vw,80px);line-height:.9}
+.cx-hero .hx-hero-note a{color:var(--hx-ink)}
+.cx-hero .hx-hero-tag{top:28px;bottom:auto}
+
+/* Subcategorias: cartões com ícone, o que informar e ações de cotação e cálculo */
+.cx-subcats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cx-subcat{display:flex;flex-direction:column;gap:10px;padding:24px 22px 20px;background:var(--hx-surface);border:1px solid var(--hx-line);border-top:3px solid var(--hx-orange);scroll-margin-top:120px}
+.cx-subcat-icon{width:44px;height:44px;padding:9px;fill:none;stroke:var(--hx-title);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;background:var(--hx-soft);border:1px solid var(--hx-line)}
+.cx-subcat h3{margin:4px 0 0;font:800 30px/1 var(--heading);text-transform:uppercase;color:var(--hx-title)}
+.cx-subcat>p{margin:0;font-size:14px;line-height:1.65;color:var(--hx-muted)}
+.cx-subcat .cx-need{margin-top:auto;padding-top:12px;border-top:1px dashed var(--hx-line);font-size:12.5px;color:var(--hx-ink)}
+.cx-need span{display:block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--hx-accent);margin-bottom:2px}
+.cx-subcat-actions,.cx-product-actions{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.cx-quote-link,.cx-calc-link{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:13px;font-weight:750}
+.cx-quote-link{color:var(--hx-accent)}
+.cx-quote-link svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+.cx-quote-link:hover{text-decoration:underline;text-underline-offset:4px}
+.cx-calc-link{color:var(--hx-ink);text-decoration:underline;text-decoration-color:var(--hx-orange);text-underline-offset:4px}
+.cx-calc-link::before{content:"Calcular · ";font-weight:700;color:var(--hx-accent);white-space:pre}
+.cx-calc-link:hover{color:var(--hx-accent)}
+
+/* Vitrine: só produtos e marcas já divulgados pela loja, sem preço */
+.cx-showcase{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:20px 40px;margin-top:40px;padding:clamp(22px,3vw,34px);border:1px solid var(--hx-line);border-top:4px solid var(--hx-orange);background:var(--hx-soft)}
+.cx-showcase-head h3{margin:10px 0 10px;font:800 clamp(30px,3vw,42px)/1 var(--heading);text-transform:uppercase;color:var(--hx-title)}
+.cx-showcase-head p{margin:0;font-size:13.5px;line-height:1.7;color:var(--hx-muted)}
+.cx-showcase-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cx-product{display:flex;flex-direction:column;gap:6px;padding:18px 18px 10px;background:var(--hx-surface);border:1px solid var(--hx-line)}
+.cx-product-tag{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--hx-accent)}
+.cx-product h4{margin:0;font:800 26px/1 var(--heading);text-transform:uppercase;color:var(--hx-title)}
+.cx-product p{margin:0;font-size:13px;line-height:1.6;color:var(--hx-muted)}
+.cx-product-actions{margin-top:auto}
+.cx-showcase-note{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--hx-muted)}
+.cx-showcase-note a{color:var(--hx-accent);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+
+/* Etapas da obra (reaproveita .hx-steps da home) e nota técnica */
+.cx-stages .hx-step h3{font-size:26px}
+.cx-safety{max-width:850px;margin:28px 0 0;padding-left:14px;border-left:3px solid var(--hx-orange);font-size:13px;line-height:1.75;color:var(--hx-muted)}
+
+/* Antes de cotar: três passos numerados */
+.cx-tips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:tip}
+.cx-tips article{position:relative;padding:24px 22px;background:var(--hx-soft);border:1px solid var(--hx-line)}
+.cx-tip-n{display:inline-grid;place-items:center;width:34px;height:34px;margin-bottom:12px;background:var(--hx-deep);color:#fff;font:800 17px/1 var(--heading)}
+html[data-theme="dark"] .cx-tip-n{background:#2d3592}
+.cx-tips h3{margin:0 0 8px;font:800 24px/1 var(--heading);text-transform:uppercase;color:var(--hx-title)}
+.cx-tips p{margin:0;font-size:14px;line-height:1.65;color:var(--hx-muted)}
+
+/* Orçamento contextual (reaproveita .quote, .quote-grid e .quote-form de site.css) */
+.cx-quote{background:var(--hx-soft);border-top:1px solid var(--hx-line)}
+.cx-quote .quote-intro h2{font-size:clamp(44px,4.6vw,66px);line-height:.95;margin:14px 0 16px}
+.cx-quote .quote-intro>p{font-size:15px;line-height:1.75;color:var(--hx-muted)}
+.cx-quote-direct{margin-top:24px}
+.cx-quote-direct .btn{min-height:52px}
+.cx-quote-direct .btn svg{width:20px;height:20px}
+.cx-quote .quote-form h3{font-size:34px}
+.cx-field-hint{display:block;margin-top:6px;font-size:11.5px;color:#5b6277}
+
+/* Ofertas e outras categorias */
+.cx-page .hx-offers p a{color:var(--hx-accent);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.cx-related h2{font-size:clamp(38px,4vw,58px);margin:12px 0 22px}
+.cx-crosslinks{display:flex;flex-wrap:wrap;gap:8px}
+
+@media(max-width:1100px){
+  .cx-subcats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cx-showcase{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:860px){
+  .cx-tips{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px){
+  .cx-hero h1{font-size:clamp(40px,11.5vw,56px)}
+  .cx-subcats{grid-template-columns:minmax(0,1fr);gap:12px}
+  .cx-subcat{padding:20px 18px 14px}
+  .cx-subcat h3{font-size:26px}
+  .cx-showcase{margin-top:28px}
+  .cx-showcase-list{grid-template-columns:minmax(0,1fr)}
+  .cx-quote .quote-intro h2{font-size:clamp(40px,11vw,54px)}
+  .cx-quote .quote-form{padding:24px 20px}
+  .cx-quote-direct .btn{width:100%}
+  .cx-page .mobile-cta .btn{font-size:13px}
+}
+@media print{
+  .cx-page .hx-catbar,.cx-page .hx-search,.cx-page .mobile-cta{display:none!important}
+}

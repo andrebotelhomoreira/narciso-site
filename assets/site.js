@@ -115,6 +115,25 @@
     };
   })();
 
+  // Origem do pedido de orçamento (fase 3). Os valores vêm de atributos escritos no HTML do site, nunca do visitante,
+  // e só saem se estiverem nas listas abaixo: categoria da página (data-page-category no <body>), posição do botão
+  // (data-cta no próprio link ou num elemento que o contém) e item fixo do cartão (data-cta-item).
+  // Clique no WhatsApp continua sendo só intenção (lead_stage), nunca venda confirmada.
+  const ctaPlaces = /^(topo|produto|secao|barra_mobile|formulario)$/;
+  const slug = /^[a-z]{3,20}(_[a-z]{2,20}){0,3}$/;
+  const ctaOrigin = el => {
+    const out = {};
+    const category = document.body && document.body.dataset ? document.body.dataset.pageCategory : '';
+    if (slug.test(category || '')) out.page_category = category;
+    const box = el && el.closest ? el.closest('[data-cta]') : null;
+    const place = box && box.dataset ? box.dataset.cta : '';
+    if (ctaPlaces.test(place || '')) {
+      out.cta_location = place;
+      if (slug.test(box.dataset.ctaItem || '')) out.cta_item = box.dataset.ctaItem;
+    }
+    return out;
+  };
+
   // Cliques em WhatsApp, telefone, e-mail e rotas.
   document.addEventListener('click', event => {
     const link = event.target.closest && event.target.closest('a[href]');
@@ -134,7 +153,7 @@
     }
     const host = target.hostname.toLowerCase();
     if (host === 'wa.me' || host === 'api.whatsapp.com' || host === 'web.whatsapp.com') {
-      track('whatsapp_click', {link_host: host, lead_stage: 'click'});
+      track('whatsapp_click', {link_host: host, lead_stage: 'click', ...ctaOrigin(link)});
     } else if (target.protocol === 'tel:' || target.protocol === 'mailto:') {
       track('contact_click', {contact_type: target.protocol.slice(0, -1)});
     } else if (host === 'maps.google.com' || (host.endsWith('.google.com') && target.pathname.startsWith('/maps')) || host === 'maps.app.goo.gl' || host === 'waze.com' || host.endsWith('.waze.com')) {
@@ -142,7 +161,7 @@
     }
   }, true);
 
-  // Formulários de orçamento: uma única implementação para as quatro páginas.
+  // Formulários de orçamento: uma única implementação para as cinco páginas.
   // Sem JavaScript, o próprio HTML abre o WhatsApp da loja (action) levando só a lista (name="text").
   // Os demais campos não têm "name" de propósito: assim nunca vão parar na URL do site.
   (() => {
@@ -183,6 +202,22 @@
           'Podem confirmar preço e disponibilidade?'
         ]
       },
+      'alv-quote-form': {
+        category: 'alv-material',
+        valid: () => {
+          if (value('alv-items').length >= 3) return true;
+          document.getElementById('alv-items').focus();
+          return false;
+        },
+        message: () => [
+          'Olá! Vim pela página de cimento, areia, brita e alvenaria da Narciso em Vila Velha e gostaria de um orçamento.',
+          'Material principal: ' + value('alv-material'),
+          'Etapa da obra: ' + value('alv-stage'),
+          'Lista: ' + value('alv-items'),
+          value('alv-district') && 'Bairro da obra: ' + value('alv-district'),
+          'Podem confirmar preço e disponibilidade?'
+        ]
+      },
       've-quote-form': {
         category: 've-type',
         valid: () => {
@@ -213,7 +248,7 @@
       form.addEventListener('input', () => {
         if (started) return;
         started = true;
-        track('quote_form_start', {form_id: id, lead_stage: 'interaction'});
+        track('quote_form_start', {form_id: id, lead_stage: 'interaction', ...ctaOrigin(form)});
       });
       form.addEventListener('submit', event => {
         if (event.defaultPrevented) return; // página antiga em cache, com o script próprio dela
@@ -225,7 +260,7 @@
         opening = true;
         setTimeout(() => { opening = false; }, 3000);
         // quote_category vem de uma lista fixa de opções, nunca de texto digitado.
-        track('quote_request', {form_id: id, quote_category: document.getElementById(config.category).value, lead_stage: 'intent'});
+        track('quote_request', {form_id: id, quote_category: document.getElementById(config.category).value, lead_stage: 'intent', ...ctaOrigin(form)});
         // Abre a conversa na aba atual; evita bloqueio de pop-up ou abas duplicadas.
         window.location.assign(url);
       });

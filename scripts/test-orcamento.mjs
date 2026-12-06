@@ -7,20 +7,20 @@ import vm from "node:vm";
 const js=fs.readFileSync(new URL("../assets/site.js",import.meta.url),"utf8");
 const NUMBER="https://wa.me/5527999259494";
 
-function page({fields={},form,host="localhost",search="",referrer="",pathname="/pagina/",is404=false,gtag}){
+function page({fields={},form,host="localhost",search="",referrer="",pathname="/pagina/",is404=false,gtag,pageCategory,formCta}){
  const make=(id,value="")=>({id,value,hidden:true,focused:false,attrs:{},handlers:{},classList:{add(){},remove(){},toggle(){}},
   addEventListener(k,f){(this.handlers[k]??=[]).push(f)},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},focus(){this.focused=true},querySelectorAll:()=>[]});
  const els={};
  for(const [id,v] of Object.entries(fields))els[id]=make(id,v);
- if(form)els[form]=make(form);
+ if(form){els[form]=make(form);if(formCta)els[form].closest=()=>({dataset:{cta:formCta}});}
  const doc=make("document"),scripts=[],opened=[],timers=[];
  const window={dataLayer:undefined,gtag,matchMedia:()=>({matches:true}),location:{hostname:host,origin:"https://"+host,search,pathname,href:"https://"+host+pathname+search,assign:u=>opened.push(u)}};
- const document=Object.assign(doc,{documentElement:{classList:{add(){}},dataset:{},hasAttribute:n=>n==="data-404"&&is404},title:"Título",referrer,getElementById:id=>els[id]||null,querySelectorAll:()=>[],createElement:()=>({}),head:{appendChild:s=>scripts.push(s.src)}});
+ const document=Object.assign(doc,{body:pageCategory===undefined?undefined:{dataset:{pageCategory}},documentElement:{classList:{add(){}},dataset:{},hasAttribute:n=>n==="data-404"&&is404},title:"Título",referrer,getElementById:id=>els[id]||null,querySelectorAll:()=>[],createElement:()=>({}),head:{appendChild:s=>scripts.push(s.src)}});
  vm.runInNewContext(js,{window,document,URL,URLSearchParams,Date,Intl,encodeURIComponent,localStorage:{getItem:()=>null,setItem(){}},setTimeout:f=>timers.push(f)});
  const calls=()=>Array.from(window.dataLayer,a=>Array.from(a));
  return {els,opened,scripts,timers,calls,events:()=>calls().filter(a=>a[0]==="event"),config:()=>calls().find(a=>a[0]==="config")[2],
   fire:(id,type,defaultPrevented=false)=>{let prevented=false;for(const f of els[id].handlers[type]||[])f({target:els[id],defaultPrevented,preventDefault(){prevented=true}});return prevented},
-  click:href=>{const link={href};for(const f of doc.handlers.click)f({target:{closest:()=>link}})}};
+  click:(href,box)=>{const link={href,closest:()=>box||null};for(const f of doc.handlers.click)f({target:{closest:()=>link}})}};
 }
 const text=u=>{assert.ok(u.startsWith(NUMBER+"?text="),u);return decodeURIComponent(u.slice((NUMBER+"?text=").length))};
 
@@ -32,6 +32,8 @@ const cases=[
   expected:"Olá! Vim pela página de tintas da Narciso em Vila Velha e gostaria de consultar um orçamento.\n\nProduto: Tintas para fachadas\n\nÁrea aproximada: 45 m²\n\nDetalhes: "+LIST+"\n\nPodem confirmar preço, opções e disponibilidade?"},
  {form:"hydQuoteForm",category:"Tubos e conexões",fields:{hydProduct:"Tubos e conexões",hydSpecs:"50 mm",hydItems:LIST},
   expected:"Olá! Vim pela página de materiais hidráulicos da Narciso em Vila Velha e gostaria de um orçamento.\n\nCategoria: Tubos e conexões\n\nMedidas/especificações: 50 mm\n\nLista: "+LIST+"\n\nPodem confirmar preço e disponibilidade?"},
+ {form:"alv-quote-form",category:"Blocos e tijolos",pageCategory:"construcao_alvenaria",formCta:"formulario",fields:{"alv-material":"Blocos e tijolos","alv-stage":"Levantamento de paredes","alv-items":LIST,"alv-district":"Cobilândia"},
+  expected:"Olá! Vim pela página de cimento, areia, brita e alvenaria da Narciso em Vila Velha e gostaria de um orçamento.\n\nMaterial principal: Blocos e tijolos\n\nEtapa da obra: Levantamento de paredes\n\nLista: "+LIST+"\n\nBairro da obra: Cobilândia\n\nPodem confirmar preço e disponibilidade?"},
  {form:"ve-quote-form",category:"Ferramentas",fields:{"ve-name":NAME,"ve-type":"Ferramentas","ve-items":LIST,"ve-form-error":""},
   expected:"Olá! Vim pela página de material de construção no Vale Encantado da Narciso.\n\nGostaria de consultar um orçamento para minha obra/reforma.\n\nMeu nome: "+NAME+"\n\nCategoria: Ferramentas\n\nMateriais:\n"+LIST+"\n\nPodem confirmar preço, disponibilidade e se meu bairro está na área de entrega sem frete?"}
 ];
@@ -47,12 +49,19 @@ for(const c of cases){
  assert.deepEqual(ev.map(e=>e[2].lead_stage),["interaction","intent"]);
  assert.equal(ev[1][2].form_id,c.form);assert.equal(ev[1][2].quote_category,c.category);
  const sent=JSON.stringify(p.calls());
- for(const secret of ["Fulana","cimento","rolo","50 mm","5527999259494","\"45\""])assert.ok(!sent.includes(secret),c.form+": analytics não pode conter "+secret);
+ for(const secret of ["Fulana","cimento","rolo","50 mm","5527999259494","\"45\"","Cobilândia","Levantamento"])assert.ok(!sent.includes(secret),c.form+": analytics não pode conter "+secret);
  p.timers.forEach(f=>f());p.fire(c.form,"submit");
  assert.equal(p.opened.length,2,c.form+": nova tentativa é possível depois do intervalo");
 }
-// Campos vazios: home e tintas abrem; hidráulica e Vale Encantado exigem a lista e não contam intenção.
-for(const [i,opens] of [[0,1],[1,1],[2,0],[3,0]]){
+// Origem: só a página do piloto envia categoria e posição; as outras mantêm exatamente os parâmetros antigos.
+for(const c of cases){
+ const p=page(c);p.fire(c.form,"input");p.fire(c.form,"submit");
+ const keys=p.events().map(e=>Object.keys(e[2]).filter(k=>/^(page_category|cta_location|cta_item)$/.test(k)).sort().join(","));
+ assert.deepEqual(keys,c.pageCategory?["cta_location,page_category","cta_location,page_category"]:["",""],c.form+": parâmetros de origem");
+ if(c.pageCategory){assert.equal(p.events()[1][2].page_category,"construcao_alvenaria");assert.equal(p.events()[1][2].cta_location,"formulario");}
+}
+// Campos vazios: home e tintas abrem; hidráulica, alvenaria e Vale Encantado exigem a lista e não contam intenção.
+for(const [i,opens] of [[0,1],[1,1],[2,0],[3,0],[4,0]]){
  const c=cases[i],p=page({...c,fields:Object.fromEntries(Object.keys(c.fields).map(k=>[k,"  "]))});
  p.fire(c.form,"submit");
  assert.equal(p.opened.length,opens,c.form);assert.equal(p.events().length,opens,c.form);
@@ -63,6 +72,23 @@ for(const [i,opens] of [[0,1],[1,1],[2,0],[3,0]]){
  p.click(NUMBER+"?text=segredo");p.click("mailto:a@b.c");p.click("https://www.google.com/maps/dir/?api=1");p.click("https://narcisomaterial.com.br/blog/");
  assert.deepEqual(p.events().map(e=>e[1]),["whatsapp_click","contact_click","click_directions"]);
  assert.equal(p.events()[0][2].lead_stage,"click");assert.ok(!JSON.stringify(p.calls()).includes("segredo"));
+}
+// Origem dos cliques no WhatsApp: valores fixos e listados; qualquer outro valor é descartado.
+{
+ const p=page({pageCategory:"construcao_alvenaria"});
+ p.click(NUMBER+"?text=a",{dataset:{cta:"topo"}});
+ p.click(NUMBER+"?text=b",{dataset:{cta:"produto",ctaItem:"cimento_nassau"}});
+ p.click(NUMBER+"?text=c",{dataset:{cta:"barra_mobile"}});
+ p.click(NUMBER+"?text=d",{dataset:{cta:"secao",ctaItem:"Fulana 27999259494"}});
+ p.click(NUMBER+"?text=e",{dataset:{cta:"rodape-qualquer"}});
+ p.click(NUMBER);
+ const ev=p.events().map(e=>[e[2].page_category,e[2].cta_location,e[2].cta_item]);
+ assert.deepEqual(ev,[["construcao_alvenaria","topo",undefined],["construcao_alvenaria","produto","cimento_nassau"],["construcao_alvenaria","barra_mobile",undefined],["construcao_alvenaria","secao",undefined],["construcao_alvenaria",undefined,undefined],["construcao_alvenaria",undefined,undefined]]);
+ assert.ok(!/Fulana|27999/.test(JSON.stringify(p.calls())));
+ const bad=page({pageCategory:"fulana@mail.com"});bad.click(NUMBER,{dataset:{cta:"topo"}});
+ assert.equal(bad.events()[0][2].page_category,undefined);assert.equal(bad.events()[0][2].cta_location,"topo");
+ const old=page({});old.click(NUMBER);
+ assert.deepEqual(Object.keys(old.events()[0][2]).filter(k=>/page_category|cta_/.test(k)),[]);
 }
 // GA4 só carrega na produção; a URL enviada mantém campanha e descarta o resto.
 for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narcisomaterial.netlify.app",0],["narcisomaterial.com.br",1]])assert.equal(page({host}).scripts.length,n,host);
@@ -86,4 +112,4 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
 }
 // Nenhum evento da página se declara conversão confirmada.
 assert.ok(!/generate_lead|['"]purchase['"]|['"]conversion['"]/.test(js));
-console.log("Orçamento: 4 formulários, mensagens, privacidade, duplicidade, cliques e bloqueio do GA4 fora da produção validados.");
+console.log("Orçamento: 5 formulários, origem dos pedidos, mensagens, privacidade, duplicidade, cliques e bloqueio do GA4 fora da produção validados.");
