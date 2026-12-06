@@ -33,7 +33,7 @@
   const pages = [
     ['Cimento, areia, brita e alvenaria', '/materiais/construcao-alvenaria/', 'Categoria', 'cimento areia brita bloco blocos tijolo tijolos alvenaria pedra cal concreto massa obra base fundacao laje reboco'],
     ['Ferramentas', '/materiais/ferramentas/', 'Categoria', 'ferramenta furadeira parafusadeira martelo serra esmerilhadeira trena nivel chave broca disco pa enxada carrinho'],
-    ['Hidráulica', '/materiais/hidraulica/', 'Categoria', 'hidraulica cano canos tubo tubos conexao conexoes registro torneira caixa dagua agua esgoto pvc joelho luva caixa gordura ralo'],
+    ['Hidráulica', '/materiais/hidraulica/', 'Categoria', 'hidraulica cano canos tubo tubos conexao conexoes registro torneira caixa dagua agua esgoto pvc joelho luva caixa gordura ralo chuveiro vaso sanitario pia'],
     ['Materiais elétricos e cabos', '/materiais/eletrica/', 'Categoria', 'eletrica eletrico fio fios cabo cabos tomada interruptor disjuntor quadro lampada eletroduto conduite bitola'],
     ['Pisos e revestimentos', '/materiais/revestimentos/', 'Categoria', 'piso pisos revestimento revestimentos porcelanato ceramica azulejo rejunte argamassa colante nivelamento cunha espacador'],
     ['Tintas e pintura', '/materiais/tintas/', 'Categoria', 'tinta tintas pintura acrilica latex esmalte massa corrida selador rolo pincel textura impermeabilizante parede'],
@@ -66,19 +66,31 @@
   ];
   const accents = new RegExp('[' + String.fromCharCode(0x300) + '-' + String.fromCharCode(0x36f) + ']', 'g');
   const fold = s => s.normalize('NFD').replace(accents, '').toLowerCase();
-  const index = pages.map(([label, href, type, terms]) => ({label, href, type, words: fold(label + ' ' + terms).split(/[^a-z0-9]+/).filter(Boolean), title: fold(label)}));
+  // Plural e singular contam igual dos dois lados (busca e índice): "cimentos" acha "cimento", "disjuntores" acha
+  // "disjuntor", "conexões" acha "conexão".
+  const stem = w => {
+    if (w.length <= 3) return w;
+    if (/[oa]es$/.test(w)) return w.slice(0, -3) + 'ao';
+    if (/[rz]es$/.test(w)) return w.slice(0, -2);
+    if (/[^s]s$/.test(w)) return w.slice(0, -1);
+    return w;
+  };
+  const words = text => fold(text).split(/[^a-z0-9]+/).filter(Boolean).map(stem);
+  const index = pages.map(([label, href, type, terms]) => ({label, href, type, words: words(label + ' ' + terms), title: words(label).join(' ')}));
   // Palavras de ligação não pontuam ("bloco de vidro" não deve trazer tudo que contém "de").
   const stop = new Set(['de', 'da', 'do', 'das', 'dos', 'para', 'pra', 'com', 'em', 'no', 'na', 'um', 'uma', 'e', 'o', 'a', 'os', 'as', 'por', 'que', 'quero', 'preciso']);
 
   const search = query => {
-    const tokens = fold(query).split(/[^a-z0-9]+/).filter(t => t.length > 1 && !stop.has(t));
+    const tokens = fold(query).split(/[^a-z0-9]+/).filter(t => t.length > 1 && !stop.has(t)).map(stem);
     if (!tokens.length) return [];
+    // Termo curto que existe como palavra inteira ("cal", "pia") não puxa as palavras que só começam com ele ("calcular").
+    const exact = new Set(tokens.filter(t => t.length < 4 && index.some(page => page.words.includes(t))));
     return index
       .map(page => {
         let score = 0, hits = 0;
         for (const t of tokens) {
           // Palavras que não casam (ex.: marca ou medida) não eliminam a página; só não somam pontos.
-          if (page.words.some(w => w.startsWith(t))) { hits++; score += page.title.includes(t) ? 3 : 1; }
+          if (page.words.some(w => exact.has(t) ? w === t : w.startsWith(t))) { hits++; score += page.title.includes(t) ? 3 : 1; }
         }
         if (!hits) return null;
         if (page.type === 'Categoria') score += 0.5;
