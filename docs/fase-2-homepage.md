@@ -72,6 +72,7 @@ O evento nunca leva texto digitado. Ele mede navegação, não intenção de com
 | Build, Guia da Obra e Orçamento | Aprovados |
 | `test-home-preservacao.mjs` (novo) | Metadados, JSON-LD, H1, 18 títulos, 54 links internos, 7 links de WhatsApp e 9 âncoras de antes preservados |
 | `test-seo-regression.mjs` | 33 páginas, 412 verificações e 0 diferenças, com 5 mudanças aprovadas: 4 da home e 1 da fase 1 |
+| `test-home-busca.mjs` (novo) | 33 casos: sinônimos, plurais, acentos, maiúsculas, termos curtos, medidas e sem resultado |
 | Navegador (prévia) | 26 verificações: busca, teclado, eventos sem texto digitado, eventos de conversão, 5 larguras (320 a 1440 px) nos 2 temas, rolagem horizontal, alvos de toque e funcionamento sem JavaScript |
 | Âncoras | `#orcamento`, `#etapas`, `#duvidas`, `#produtos` e `#contato` pousam logo abaixo do cabeçalho fixo, tanto por clique quanto por endereço com # |
 | Prévia comparada ao build | 36/36 arquivos idênticos; a 404 responde 404; as outras 32 páginas são iguais à produção, exceto pela versão do `site.js` |
@@ -101,6 +102,22 @@ O que fez diferença:
 | Plano | 3 P1, 3 P2 e 1 P3 | Medição por um único caminho (`select_content` via `track()`). Churrasqueiras sem atalho de orçamento. Nenhum painel aninhado no cabeçalho. Teste de preservação por destinos, títulos e âncoras. A busca e as ofertas, que o Codex sugeriu adiar, ficaram porque foram pedidas, mas em versão compacta: ofertas sem preço e busca sem envio de dados |
 | Implementação, rodada 1 | 0 P1, 2 P2 e 5 P3 | Busca (status `aria-live`, setas, Esc, palavras de ligação, sem resultado leva ao orçamento). Contraste do foco. `item_id` derivado do destino. `sizes` do hero. Texto "Na foto" nos cards. Contraste do H1 |
 | Implementação, rodada 2 | **Aprovado com ressalvas** | Foco no tema claro, `sizes` entre 700 e 860 px, impressão, foto do card de alvenaria e rolagem manual durante o carregamento das fontes. Tudo foi corrigido e verificado no navegador |
+| Auditoria final, rodada 1 | **Aprovado com ressalvas** (0 P1, 3 P2, 2 P3) | P2 corrigidos: foco em anel duplo (contorno #b3480d com halo branco, 3:1 ou mais em qualquer fundo); borda da busca com 3,6:1 ou mais; link de salto com 4,9:1; busca com plural e singular equivalentes, termos curtos exatos e categoria antes da calculadora; `item_id` restrito a rotas editoriais e âncoras fixas |
+| Auditoria final, rodada 2 | **Aprovado com ressalvas não bloqueantes** (0 P1) | Números e unidades soltas ("10 mm") deixaram de pontuar na busca, e "guias" abre o índice geral. Ficaram como P3: a animação `.reveal` global, anterior à fase 2 (o texto está no HTML inicial), e o filtro de `item_id`, que valida o formato das rotas editoriais, sem uma lista de páginas existentes |
+
+### Modelos e níveis de raciocínio (conferidos nos registros locais)
+
+Os registros são `~/.codex/sessions/**/*.jsonl` (campo `turn_context`) e o histórico desta sessão do Claude Code.
+
+| Etapa | Agente | Modelo | Nível de raciocínio |
+|---|---|---|---|
+| Implementação e coordenação | Claude Code | Claude Opus 5.5 (`claude-opus-5-5`) | medium, registrado em todas as respostas da sessão |
+| Crítica do plano (08:37) | Codex CLI 0.174.0 | gpt-6.2-sol | Não informado na chamada; o padrão do modelo é **low** |
+| Implementação, rodada 1 (08:47) | Codex | gpt-6.2-sol | **high** |
+| Implementação, rodada 2 (09:38) | Codex | gpt-6.2-sol | Não informado; padrão **low** |
+| Auditoria final, rodadas 1 e 2 (18:26 e 18:34) | Codex | gpt-6.2-sol | **xhigh**, passado diretamente com `--effort xhigh` |
+
+O pedido de raciocínio elevado ia no texto da tarefa, e o agente intermediário do plugin só repassa o nível quando ele vem como parâmetro. Por isso duas revisões rodaram no padrão. A auditoria final foi chamada diretamente com o parâmetro, e o registro confirma o "xhigh".
 
 ## Pendências: fotografias e informações comerciais
 
@@ -114,3 +131,17 @@ Nenhuma destas informações foi inventada. Enquanto não forem confirmadas, a h
 6. **Ofertas vigentes:** a única campanha publicada (Black Friday, 27/11/2026) já terminou. Para mostrar ofertas na home, é preciso definir produtos, preços, validade e quem atualiza a informação.
 7. **Avaliações:** a home só leva ao perfil no Google Maps. Exibir nota ou depoimentos exige dados reais e autorização.
 8. **Marcas trabalhadas:** uma faixa de marcas depende de confirmação.
+
+## Indexabilidade
+
+O HTML servido contém todo o texto (cerca de 1.550 palavras) e todos os links, inclusive os das seções abaixo da dobra. A mesma resposta (200, 45.853 bytes) foi obtida com os agentes Googlebot, Bingbot e GPTBot. `content-visibility:auto` só adia o layout e a pintura; o conteúdo continua no DOM. Nada depende de JavaScript para existir no HTML. O painel de resultados da busca começa vazio e oculto, e as imagens dos cards são links duplicados com `aria-hidden`, porque o link em texto ao lado leva ao mesmo destino. `robots.txt`, `sitemap.xml` e `netlify.toml` não mudaram.
+
+## Rollback
+
+O estado da produção antes do merge está em `tests/producao-antes-fase-2.json`, com 38 endereços. Ele é idêntico ao registro feito depois da fase 1: não houve edições pelo CMS no intervalo.
+
+1. **Imediato, pelo painel da Netlify:** Deploys → último deploy de produção do commit `ec08508` → **Publish deploy**. O site volta sem novo build. Para que o próximo push não republique a home nova, faça também o passo 2.
+2. **Pelo Git:** na `main`, `git revert -m 1 <commit do merge>` e push. A Netlify gera e publica o build anterior.
+3. **Conferência:** `node scripts/estado-site.mjs https://narcisomaterial.com.br tests/producao-agora.json "Conferência"` e comparação dos hashes com `tests/producao-antes-fase-2.json`. Depois de um rollback pelo Git, só os arquivos com `?v=` podem ter um hash diferente.
+
+Não há service worker, redirects ou mudanças de cache. Duas coisas não voltam atrás: as variantes da foto já geradas pela Image CDN, que deixam de ser usadas, e os eventos `select_content` já enviados ao GA4.

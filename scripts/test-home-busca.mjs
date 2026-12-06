@@ -35,8 +35,12 @@ const cases = [
   ['furadeiras', '/materiais/ferramentas/'],
   ['fer', '/materiais/ferramentas/'],
   ['churrasqueiras', '/churrasqueiras-vila-velha/'],
+  ['guias', '/blog/'],
   ['infiltracao', '/blog/infiltracao-na-parede/'],
   ['parafuso', null],
+  ['parafuso 10 mm', null],
+  ['vergalhão 10 mm', null],
+  ['cano 25 mm', '/materiais/hidraulica/'],
   ['de', null],
   ['', null]
 ];

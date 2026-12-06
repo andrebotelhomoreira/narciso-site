@@ -78,10 +78,12 @@
   const words = text => fold(text).split(/[^a-z0-9]+/).filter(Boolean).map(stem);
   const index = pages.map(([label, href, type, terms]) => ({label, href, type, words: words(label + ' ' + terms), title: words(label).join(' ')}));
   // Palavras de ligação não pontuam ("bloco de vidro" não deve trazer tudo que contém "de").
+  const units = new Set(['mm', 'cm', 'kg', 'pol', 'un']);
   const stop = new Set(['de', 'da', 'do', 'das', 'dos', 'para', 'pra', 'com', 'em', 'no', 'na', 'um', 'uma', 'e', 'o', 'a', 'os', 'as', 'por', 'que', 'quero', 'preciso']);
 
   const search = query => {
-    const tokens = fold(query).split(/[^a-z0-9]+/).filter(t => t.length > 1 && !stop.has(t)).map(stem);
+    // Números e unidades soltas ("10", "mm") não pontuam: "parafuso 10 mm" não deve abrir o guia "reforma com R$ 10 mil".
+    const tokens = fold(query).split(/[^a-z0-9]+/).filter(t => t.length > 1 && !stop.has(t) && !/^\d+$/.test(t) && !units.has(t)).map(stem);
     if (!tokens.length) return [];
     // Termo curto que existe como palavra inteira ("cal", "pia") não puxa as palavras que só começam com ele ("calcular").
     const exact = new Set(tokens.filter(t => t.length < 4 && index.some(page => page.words.includes(t))));
@@ -95,6 +97,7 @@
         if (!hits) return null;
         // Termo de produto ("tijolos", "argamassa") abre primeiro a categoria; a calculadora vem logo depois.
         if (page.type === 'Categoria') score += 2.5;
+        if (/^Tod[oa]s /.test(page.label)) score += 0.1;   // empate: o índice geral ("Todos os guias") vem antes
         return {page, score: score + hits * 10};
       })
       .filter(Boolean)

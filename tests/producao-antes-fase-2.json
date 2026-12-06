@@ -1,0 +1,382 @@
+{
+ "label": "Produção antes da fase 2 (main ec08508)",
+ "capturedAt": "2026-12-06T21:34:59.191Z",
+ "base": "https://narcisomaterial.com.br",
+ "sitemapUrls": 33,
+ "headers": {
+  "x-robots-tag": null,
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-frame-options": "SAMEORIGIN",
+  "cache-control": "public,max-age=0,must-revalidate",
+  "content-type": "text/html; charset=UTF-8"
+ },
+ "assetCacheControl": "public,max-age=3600,must-revalidate",
+ "pages": {
+  "/": {
+   "status": 200,
+   "bytes": 31784,
+   "sha256": "ef9c361854982a04",
+   "title": "Material de Construção em Vila Velha | Narciso Vale Encantado",
+   "canonical": "https://narcisomaterial.com.br/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/materiais/": {
+   "status": 200,
+   "bytes": 23683,
+   "sha256": "84db75750efdf4ca",
+   "title": "Categorias de Materiais de Construção em Vila Velha | Narciso",
+   "canonical": "https://narcisomaterial.com.br/materiais/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/blog/": {
+   "status": 200,
+   "bytes": 39730,
+   "sha256": "bf45e41f065e67a6",
+   "title": "Guias de Construção e Reforma em Vila Velha | Narciso",
+   "canonical": "https://narcisomaterial.com.br/blog/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/materiais/construcao-alvenaria/": {
+   "status": 200,
+   "bytes": 18565,
+   "sha256": "780a716f87fc9f28",
+   "title": "Cimento, Areia, Brita e Alvenaria em Vila Velha | Narciso",
+   "canonical": "https://narcisomaterial.com.br/materiais/construcao-alvenaria/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/narciso-cimento-nassau-og.jpg",
+   "h1": 1
+  },
+  "/materiais/ferramentas/": {
+   "status": 200,
+   "bytes": 14519,
+   "sha256": "f4d81bbcb1aa49cd",
+   "title": "Ferramentas em Vila Velha | Narciso Material de Construção",
+   "canonical": "https://narcisomaterial.com.br/materiais/ferramentas/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/materiais/revestimentos/": {
+   "status": 200,
+   "bytes": 14516,
+   "sha256": "7fb0ca4b4b986f4a",
+   "title": "Pisos e Revestimentos em Vila Velha | Narciso",
+   "canonical": "https://narcisomaterial.com.br/materiais/revestimentos/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/materiais/hidraulica/": {
+   "status": 200,
+   "bytes": 29698,
+   "sha256": "379b2c1090274e8a",
+   "title": "Material Hidráulico em Vila Velha | Narciso",
+   "canonical": "https://narcisomaterial.com.br/materiais/hidraulica/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/materiais/tintas/": {
+   "status": 200,
+   "bytes": 24238,
+   "sha256": "c6722e473100b6b5",
+   "title": "Loja de Tintas em Vila Velha | Narciso Material de Construção",
+   "canonical": "https://narcisomaterial.com.br/materiais/tintas/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/materiais/eletrica/": {
+   "status": 200,
+   "bytes": 14460,
+   "sha256": "48335c69dec6a0ab",
+   "title": "Materiais Elétricos e Cabos em Vila Velha | Narciso",
+   "canonical": "https://narcisomaterial.com.br/materiais/eletrica/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/material-construcao-vale-encantado/": {
+   "status": 200,
+   "bytes": 28182,
+   "sha256": "ecd9e9f5bcee21cd",
+   "title": "Material de Construção no Vale Encantado | Narciso",
+   "canonical": "https://narcisomaterial.com.br/material-construcao-vale-encantado/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/blog/material-de-construcao-cobilandia/": {
+   "status": 200,
+   "bytes": 23989,
+   "sha256": "343c75d22a6b57f1",
+   "title": "Material de Construção em Cobilândia: Guia de Obra | Narciso",
+   "canonical": "https://narcisomaterial.com.br/blog/material-de-construcao-cobilandia/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/blog/lista-de-materiais-para-reforma/": {
+   "status": 200,
+   "bytes": 27060,
+   "sha256": "1bcb6ff16950e598",
+   "title": "Lista de Materiais para Reforma: Guia por Etapas | Narciso",
+   "canonical": "https://narcisomaterial.com.br/blog/lista-de-materiais-para-reforma/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/blog/vale-encantado-mercado-imobiliario-obras-vila-velha/": {
+   "status": 200,
+   "bytes": 26576,
+   "sha256": "320d413fb0107a18",
+   "title": "Vale Encantado em Vila Velha: Obras e Imóveis em 2026 | Narciso",
+   "canonical": "https://narcisomaterial.com.br/blog/vale-encantado-mercado-imobiliario-obras-vila-velha/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/material-de-construcao-perto-de-mim/": {
+   "status": 200,
+   "bytes": 28015,
+   "sha256": "fa7295022521e986",
+   "title": "Material de Construção Perto de Mim em Vila Velha | Narciso",
+   "canonical": "https://narcisomaterial.com.br/material-de-construcao-perto-de-mim/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/blog/onde-comprar-cimento-vila-velha/": {
+   "status": 200,
+   "bytes": 25438,
+   "sha256": "4ff66fe037ba2bb9",
+   "title": "Onde Comprar Cimento em Vila Velha? | Guia Narciso",
+   "canonical": "https://narcisomaterial.com.br/blog/onde-comprar-cimento-vila-velha/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/ofertas/": {
+   "status": 200,
+   "bytes": 19675,
+   "sha256": "c00e800cf7be0e36",
+   "title": "Ofertas de Material de Construção em Vila Velha | Narciso",
+   "canonical": "https://narcisomaterial.com.br/ofertas/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/ofertas/black-friday-2026/": {
+   "status": 200,
+   "bytes": 18609,
+   "sha256": "eeaa6c7467bc7be2",
+   "title": "Black Friday 2026: Preços de Materiais em Vila Velha | Narciso",
+   "canonical": "https://narcisomaterial.com.br/ofertas/black-friday-2026/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/churrasqueiras-vila-velha/": {
+   "status": 200,
+   "bytes": 19834,
+   "sha256": "b5ce56113e162998",
+   "title": "Churrasqueiras em Vila Velha – ES | Narciso",
+   "canonical": "https://narcisomaterial.com.br/churrasqueiras-vila-velha/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/churrasqueira-giratoria-narciso.webp",
+   "h1": 1
+  },
+  "/calculadoras/": {
+   "status": 200,
+   "bytes": 11524,
+   "sha256": "c792bfeb4f7298e7",
+   "title": "Calculadoras de materiais de construção | Narciso",
+   "canonical": "https://narcisomaterial.com.br/calculadoras/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/calculadoras/pisos/": {
+   "status": 200,
+   "bytes": 12826,
+   "sha256": "036930ad3832f992",
+   "title": "Calculadora de pisos por m² | Narciso",
+   "canonical": "https://narcisomaterial.com.br/calculadoras/pisos/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/calculadoras/tijolos/": {
+   "status": 200,
+   "bytes": 13483,
+   "sha256": "c7cd07c54f4c873c",
+   "title": "Calculadora de tijolos por metro quadrado | Narciso",
+   "canonical": "https://narcisomaterial.com.br/calculadoras/tijolos/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/calculadoras/tinta/": {
+   "status": 200,
+   "bytes": 13060,
+   "sha256": "1279a054e6a7c110",
+   "title": "Calculadora de tinta para paredes | Narciso",
+   "canonical": "https://narcisomaterial.com.br/calculadoras/tinta/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/calculadoras/concreto/": {
+   "status": 200,
+   "bytes": 12916,
+   "sha256": "565d2eb4cd8d212a",
+   "title": "Calculadora de volume de concreto | Narciso",
+   "canonical": "https://narcisomaterial.com.br/calculadoras/concreto/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/calculadoras/argamassa/": {
+   "status": 200,
+   "bytes": 12998,
+   "sha256": "2a4c130bf664ed48",
+   "title": "Calculadora de argamassa para pisos e revestimentos | Narciso",
+   "canonical": "https://narcisomaterial.com.br/calculadoras/argamassa/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/og-narciso.jpg",
+   "h1": 1
+  },
+  "/blog/area-gourmet-simples-e-barata/": {
+   "status": 200,
+   "bytes": 16085,
+   "sha256": "eb4e53d53650b153",
+   "title": "Área gourmet simples e barata: materiais e ideias | Narciso",
+   "canonical": "https://narcisomaterial.com.br/blog/area-gourmet-simples-e-barata/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/churrasqueira-bafo-narciso.webp",
+   "h1": 1
+  },
+  "/blog/churrasqueira-pre-moldada-ou-tijolos/": {
+   "status": 200,
+   "bytes": 15615,
+   "sha256": "017c73492f4df22e",
+   "title": "Churrasqueira pré-moldada ou de tijolos | Narciso",
+   "canonical": "https://narcisomaterial.com.br/blog/churrasqueira-pre-moldada-ou-tijolos/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/churrasqueira-pre-moldada-narciso.webp",
+   "h1": 1
+  },
+  "/blog/como-planejar-reforma-2027/": {
+   "status": 200,
+   "bytes": 15465,
+   "sha256": "4adbf574b6f6e915",
+   "title": "Planeje sua reforma em 2027: checklist | Narciso",
+   "canonical": "https://narcisomaterial.com.br/blog/como-planejar-reforma-2027/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/eletrica.webp",
+   "h1": 1
+  },
+  "/blog/infiltracao-na-parede/": {
+   "status": 200,
+   "bytes": 15836,
+   "sha256": "36da3b832abdd02d",
+   "title": "Infiltração na parede: causas e soluções | Narciso",
+   "canonical": "https://narcisomaterial.com.br/blog/infiltracao-na-parede/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/tintas.webp",
+   "h1": 1
+  },
+  "/blog/manta-liquida-ou-asfaltica/": {
+   "status": 200,
+   "bytes": 15876,
+   "sha256": "930b612559a9f363",
+   "title": "Manta líquida ou asfáltica: diferenças | Narciso",
+   "canonical": "https://narcisomaterial.com.br/blog/manta-liquida-ou-asfaltica/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/furadeira.webp",
+   "h1": 1
+  },
+  "/blog/proteger-casa-chuvas-verao-vila-velha/": {
+   "status": 200,
+   "bytes": 16575,
+   "sha256": "587845db622bd4af",
+   "title": "Chuvas de verão em Vila Velha: proteja sua casa | Narciso",
+   "canonical": "https://narcisomaterial.com.br/blog/proteger-casa-chuvas-verao-vila-velha/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/hidraulica.webp",
+   "h1": 1
+  },
+  "/blog/reforma-casa-brasil-vila-velha/": {
+   "status": 200,
+   "bytes": 16856,
+   "sha256": "7ccdcb41509b8613",
+   "title": "Reforma Casa Brasil em Vila Velha: guia de materiais",
+   "canonical": "https://narcisomaterial.com.br/blog/reforma-casa-brasil-vila-velha/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/nivelamento.webp",
+   "h1": 1
+  },
+  "/blog/reforma-com-10-mil-reais/": {
+   "status": 200,
+   "bytes": 15730,
+   "sha256": "547289ef549fdc9c",
+   "title": "Reforma com R$ 10 mil: como planejar | Narciso",
+   "canonical": "https://narcisomaterial.com.br/blog/reforma-com-10-mil-reais/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/narciso-cimento-nassau.webp",
+   "h1": 1
+  },
+  "/blog/como-organizar-lista-materiais-obra-vila-velha/": {
+   "status": 200,
+   "bytes": 15639,
+   "sha256": "a2f0e9bd1ddb3bca",
+   "title": "Lista de Materiais para Obra em Vila Velha | Narciso",
+   "canonical": "https://narcisomaterial.com.br/blog/como-organizar-lista-materiais-obra-vila-velha/",
+   "robots": "index,follow,max-image-preview:large",
+   "ogImage": "https://narcisomaterial.com.br/assets/furadeira.webp",
+   "h1": 1
+  },
+  "/sitemap.xml": {
+   "status": 200,
+   "bytes": 3570,
+   "sha256": "11e8ef6d58ed55ef"
+  },
+  "/robots.txt": {
+   "status": 200,
+   "bytes": 76,
+   "sha256": "7ae1369523861ecc"
+  },
+  "/assets/site.js": {
+   "status": 200,
+   "bytes": 12198,
+   "sha256": "7e00d457eae49993"
+  },
+  "/404.html": {
+   "status": 200,
+   "bytes": 8896,
+   "sha256": "0428aca2419ec1cd",
+   "title": "Página não encontrada | Narciso",
+   "canonical": null,
+   "robots": "noindex,follow",
+   "ogImage": null,
+   "h1": 1
+  },
+  "/nao-existe-teste/": {
+   "status": 404,
+   "bytes": 8896,
+   "sha256": "0428aca2419ec1cd",
+   "title": "Página não encontrada | Narciso",
+   "canonical": null,
+   "robots": "noindex,follow",
+   "ogImage": null,
+   "h1": 1
+  }
+ }
+}
