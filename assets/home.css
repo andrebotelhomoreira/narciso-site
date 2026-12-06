@@ -16,7 +16,7 @@ html[data-theme="dark"] .home{--hx-title:#eef0ff;--hx-accent:#ffae79;--hx-grid:r
 .hx-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:750;color:var(--hx-accent);text-underline-offset:5px}
 .hx-link svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .2s var(--hx-ease)}
 .hx-link:hover{text-decoration:underline}.hx-link:hover svg{transform:translateX(3px)}
-.home :is(.hx-link,.hx-chip,.hx-cat a,.hx-step a,.hx-calcs a,.hx-guide-list a,.hx-catbar a,.hx-cat-all,.hx-search-results a,.hx-stages-foot a):focus-visible{outline:3px solid #ff9a55;outline-offset:3px}
+.home :is(.hx-link,.hx-chip,.hx-cat a,.hx-step a,.hx-calcs a,.hx-guide-list a,.hx-catbar a,.hx-cat-all,.hx-search-results a,.hx-stages-foot a):focus-visible{outline:3px solid var(--hx-accent);outline-offset:3px}
 
 /* Cabeçalho: busca + faixa de categorias */
 .home .header-inner{gap:20px}
@@ -278,3 +278,13 @@ html[data-theme="dark"] .hx-hero h1 em{color:var(--hx-orange)}
    Medido localmente em 4G lento + CPU 4x: primeira pintura de ~3,0 s para ~2,4 s (mediana de 7). */
 html:not(.hx-full) .home main>section:not(.hx-hero),html:not(.hx-full) .home .hx-footer{content-visibility:auto;contain-intrinsic-size:auto 900px}
 /* Links para âncoras desta página (e endereços com #) desligam o recurso antes de rolar, para o destino pousar no lugar certo (assets/home.js). */
+
+/* Revisão Codex (rodada 2) */
+/* Até 860 px a foto do hero ocupa a largura útil (coerente com sizes="calc(100vw - 46px)") */
+@media(max-width:860px){.hx-hero-media{max-width:none}}
+/* Impressão: todas as seções visíveis, sem depender de rolagem */
+@media print{
+  .home main>section,.home .hx-footer{content-visibility:visible!important}
+  .home .reveal{opacity:1!important;transform:none!important;transition:none!important}
+  .home .hx-catbar,.home .hx-search,.home .floating-wa,.home .mobile-cta{display:none!important}
+}

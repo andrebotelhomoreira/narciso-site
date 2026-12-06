@@ -11,7 +11,7 @@
   // ainda não rolou a página por conta própria.
   if (location.hash && document.fonts) {
     let moved = false;
-    ['wheel', 'touchstart', 'keydown'].forEach(type => addEventListener(type, () => { moved = true; }, {once: true, passive: true}));
+    ['wheel', 'touchstart', 'keydown', 'pointerdown', 'mousedown'].forEach(type => addEventListener(type, () => { moved = true; }, {once: true, passive: true}));
     document.fonts.ready.then(() => {
       let target = null;
       try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
