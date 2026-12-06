@@ -121,6 +121,14 @@
     if (!link) return;
     let target;
     try { target = new URL(link.href, window.location.href); } catch (e) { return; }
+    // Navegação entre conteúdos (home): o tipo vem de uma lista fixa (data-track) e o item_id é o destino do próprio
+    // link, uma rota do site ou uma âncora desta página. Nunca leva texto digitado nem parâmetros da URL.
+    const kind = (link.dataset || {}).track;
+    if (/^(category|stage|calculator|guide|offer|search_result)$/.test(kind || '') && target.origin === window.location.origin) {
+      const samePage = target.pathname === window.location.pathname && target.hash;
+      const item = samePage ? target.hash.slice(1) : target.pathname;
+      if (/^(\/[a-z0-9\/-]{0,80}|[a-z][a-z0-9-]{0,40})$/.test(item)) track('select_content', {content_type: kind, item_id: item});
+    }
     const host = target.hostname.toLowerCase();
     if (host === 'wa.me' || host === 'api.whatsapp.com' || host === 'web.whatsapp.com') {
       track('whatsapp_click', {link_host: host, lead_stage: 'click'});

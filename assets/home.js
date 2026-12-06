@@ -1,0 +1,137 @@
+// Busca da home: filtra, no próprio navegador, uma lista fixa de páginas do site (categorias, calculadoras, guias).
+// O texto digitado não sai do navegador: o campo não tem "name", nada vai para a URL nem para o GA4.
+// Sem JavaScript, o botão "Buscar" leva para /materiais/ (todas as categorias).
+(() => {
+  'use strict';
+  const form = document.getElementById('siteSearch');
+  const input = document.getElementById('searchInput');
+  const panel = document.getElementById('searchPanel');
+  const list = document.getElementById('searchResults');
+  const status = document.getElementById('searchStatus');
+  if (!form || !input || !panel || !list || !status) return;
+
+  // [rótulo, endereço, tipo, termos e sinônimos usados no balcão]
+  const pages = [
+    ['Cimento, areia, brita e alvenaria', '/materiais/construcao-alvenaria/', 'Categoria', 'cimento areia brita bloco blocos tijolo tijolos alvenaria pedra cal concreto massa obra base fundacao laje reboco'],
+    ['Ferramentas', '/materiais/ferramentas/', 'Categoria', 'ferramenta furadeira parafusadeira martelo serra esmerilhadeira trena nivel chave broca disco pa enxada carrinho'],
+    ['Hidráulica', '/materiais/hidraulica/', 'Categoria', 'hidraulica cano canos tubo tubos conexao conexoes registro torneira caixa dagua agua esgoto pvc joelho luva caixa gordura ralo'],
+    ['Materiais elétricos e cabos', '/materiais/eletrica/', 'Categoria', 'eletrica eletrico fio fios cabo cabos tomada interruptor disjuntor quadro lampada eletroduto conduite bitola'],
+    ['Pisos e revestimentos', '/materiais/revestimentos/', 'Categoria', 'piso pisos revestimento revestimentos porcelanato ceramica azulejo rejunte argamassa colante nivelamento cunha espacador'],
+    ['Tintas e pintura', '/materiais/tintas/', 'Categoria', 'tinta tintas pintura acrilica latex esmalte massa corrida selador rolo pincel textura impermeabilizante parede'],
+    ['Churrasqueiras', '/churrasqueiras-vila-velha/', 'Categoria', 'churrasqueira churrasqueiras churrasco area gourmet lazer pre moldada giratoria bafo'],
+    ['Todas as categorias de materiais', '/materiais/', 'Categoria', 'materiais categorias todos produtos catalogo'],
+    ['Calculadora de concreto', '/calculadoras/concreto/', 'Calculadora', 'concreto volume m3 metro cubico laje viga sapata calcular'],
+    ['Calculadora de tijolos e blocos', '/calculadoras/tijolos/', 'Calculadora', 'tijolo tijolos bloco blocos parede m2 metro quadrado calcular quantos'],
+    ['Calculadora de argamassa', '/calculadoras/argamassa/', 'Calculadora', 'argamassa colante assentamento saco sacos kg calcular'],
+    ['Calculadora de pisos', '/calculadoras/pisos/', 'Calculadora', 'piso pisos porcelanato ceramica caixas area m2 calcular'],
+    ['Calculadora de tinta', '/calculadoras/tinta/', 'Calculadora', 'tinta litros demaos pintura parede rendimento calcular'],
+    ['Todas as calculadoras', '/calculadoras/', 'Calculadora', 'calculadora calculadoras calcular quantidade'],
+    ['Lista de materiais para reforma', '/blog/lista-de-materiais-para-reforma/', 'Guia', 'lista reforma etapas planejamento'],
+    ['Como organizar a lista de materiais da obra', '/blog/como-organizar-lista-materiais-obra-vila-velha/', 'Guia', 'lista orcamento obra organizar'],
+    ['Como planejar uma reforma com R$ 10 mil', '/blog/reforma-com-10-mil-reais/', 'Guia', 'reforma barata economizar 10 mil orcamento'],
+    ['Como planejar sua reforma para 2027', '/blog/como-planejar-reforma-2027/', 'Guia', 'reforma planejar 2027'],
+    ['Reforma Casa Brasil em Vila Velha', '/blog/reforma-casa-brasil-vila-velha/', 'Guia', 'reforma casa brasil programa credito'],
+    ['Infiltração na parede: causas e solução', '/blog/infiltracao-na-parede/', 'Guia', 'infiltracao umidade mofo parede impermeabilizacao vazamento'],
+    ['Manta líquida ou manta asfáltica', '/blog/manta-liquida-ou-asfaltica/', 'Guia', 'manta impermeabilizacao laje telhado asfaltica liquida'],
+    ['Proteger a casa das chuvas de verão', '/blog/proteger-casa-chuvas-verao-vila-velha/', 'Guia', 'chuva chuvas calha telhado goteira infiltracao'],
+    ['Onde comprar cimento em Vila Velha', '/blog/onde-comprar-cimento-vila-velha/', 'Guia', 'cimento comprar entrega frete'],
+    ['Área gourmet simples e barata', '/blog/area-gourmet-simples-e-barata/', 'Guia', 'area gourmet quintal churrasqueira lazer'],
+    ['Churrasqueira pré-moldada ou de tijolos', '/blog/churrasqueira-pre-moldada-ou-tijolos/', 'Guia', 'churrasqueira pre moldada tijolos'],
+    ['Guia de reforma em Cobilândia', '/blog/material-de-construcao-cobilandia/', 'Guia', 'cobilandia bairro reforma'],
+    ['Obras e imóveis no Vale Encantado', '/blog/vale-encantado-mercado-imobiliario-obras-vila-velha/', 'Guia', 'vale encantado imoveis obras bairro'],
+    ['Todos os guias de construção e reforma', '/blog/', 'Guia', 'guias blog dicas artigos'],
+    ['Ofertas e campanhas', '/ofertas/', 'Ofertas', 'oferta ofertas promocao promocoes desconto preco precos campanha black friday'],
+    ['Loja no Vale Encantado', '/material-construcao-vale-encantado/', 'Loja', 'loja endereco vale encantado visitar'],
+    ['Material de construção perto de mim', '/material-de-construcao-perto-de-mim/', 'Loja', 'perto proximo loja vila velha'],
+    ['Pedir orçamento pelo WhatsApp', '#orcamento', 'Orçamento', 'orcamento whatsapp pedido preco cotacao lista']
+  ];
+  const accents = new RegExp('[' + String.fromCharCode(0x300) + '-' + String.fromCharCode(0x36f) + ']', 'g');
+  const fold = s => s.normalize('NFD').replace(accents, '').toLowerCase();
+  const index = pages.map(([label, href, type, terms]) => ({label, href, type, words: fold(label + ' ' + terms).split(/[^a-z0-9]+/).filter(Boolean), title: fold(label)}));
+  // Palavras de ligação não pontuam ("bloco de vidro" não deve trazer tudo que contém "de").
+  const stop = new Set(['de', 'da', 'do', 'das', 'dos', 'para', 'pra', 'com', 'em', 'no', 'na', 'um', 'uma', 'e', 'o', 'a', 'os', 'as', 'por', 'que', 'quero', 'preciso']);
+
+  const search = query => {
+    const tokens = fold(query).split(/[^a-z0-9]+/).filter(t => t.length > 1 && !stop.has(t));
+    if (!tokens.length) return [];
+    return index
+      .map(page => {
+        let score = 0, hits = 0;
+        for (const t of tokens) {
+          // Palavras que não casam (ex.: marca ou medida) não eliminam a página; só não somam pontos.
+          if (page.words.some(w => w.startsWith(t))) { hits++; score += page.title.includes(t) ? 3 : 1; }
+        }
+        if (!hits) return null;
+        if (page.type === 'Categoria') score += 0.5;
+        return {page, score: score + hits * 10};
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 7)
+      .map(r => r.page);
+  };
+
+  const summary = document.getElementById('searchSummary');
+  let results = [];
+  const close = () => { panel.hidden = true; };
+  const item = (label, href, type, track) => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = href;
+    if (track) a.dataset.track = 'search_result';
+    a.textContent = label;
+    const small = document.createElement('small');
+    small.textContent = type;
+    a.appendChild(small);
+    li.appendChild(a);
+    list.appendChild(li);
+  };
+  const render = () => {
+    const q = input.value.trim();
+    list.textContent = '';
+    if (q.length < 2) { results = []; status.textContent = ''; close(); return; }
+    results = search(q);
+    results.forEach(page => item(page.label, page.href, page.type, true));
+    // Sem resultado: a saída é o orçamento, onde a equipe consulta o item para o visitante.
+    if (!results.length) item('Enviar minha lista no orçamento pelo WhatsApp', '#orcamento', 'Orçamento', false);
+    const text = results.length
+      ? results.length + (results.length === 1 ? ' resultado' : ' resultados')
+      : 'Nenhuma página encontrada para esse termo. A equipe pode consultar o item pelo orçamento.';
+    status.textContent = text;   // região aria-live sempre montada, fora do painel
+    if (summary) summary.textContent = text;
+    panel.hidden = false;
+  };
+  const firstLink = () => list.querySelector('a');
+
+  input.addEventListener('input', render);
+  // Ao voltar o foco pelo Esc, a lista continua fechada; clique, seta para baixo ou nova digitação reabre.
+  let dismissed = false;
+  input.addEventListener('focus', () => { if (!dismissed && input.value.trim().length >= 2) render(); dismissed = false; });
+  input.addEventListener('click', () => { if (panel.hidden && input.value.trim().length >= 2) render(); });
+  input.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' && input.value.trim().length >= 2) {
+      event.preventDefault();
+      if (panel.hidden) render();
+      if (firstLink()) firstLink().focus();
+    }
+    if (event.key === 'Escape') { close(); }
+  });
+  list.addEventListener('keydown', event => {
+    const links = [...list.querySelectorAll('a')];
+    const i = links.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown' && i < links.length - 1) { event.preventDefault(); links[i + 1].focus(); }
+    if (event.key === 'ArrowUp') { event.preventDefault(); (i > 0 ? links[i - 1] : input).focus(); }
+    if (event.key === 'Escape') { event.preventDefault(); close(); dismissed = true; input.focus(); }
+  });
+  list.addEventListener('click', close);
+  // Enter abre o primeiro link da lista (um resultado ou, sem resultado, o orçamento).
+  // Campo vazio: leva às categorias, o mesmo destino do HTML sem JavaScript.
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (input.value.trim().length < 2) { window.location.assign('/materiais/'); return; }
+    render();
+    firstLink().click();
+  });
+  document.addEventListener('click', event => { if (!form.contains(event.target)) close(); });
+  form.addEventListener('focusout', event => { if (!form.contains(event.relatedTarget)) setTimeout(() => { if (!form.contains(document.activeElement)) close(); }, 0); });
+})();
