@@ -54,8 +54,14 @@ function inline(s){
  raw=esc(raw).replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/__([^_]+)__/g,"<strong>$1</strong>").replace(/\*([^*\n]+)\*/g,"<em>$1</em>");
  return raw.replace(/CMSLINK(\d+)TOKEN/g,(_m,n)=>tokens[Number(n)]||"");
 }
+let TEMPLATE_IDS=null;
+function templateIds(){
+ if(!TEMPLATE_IDS)TEMPLATE_IDS=[...fs.readFileSync(path.join(ROOT,"blog/lista-de-materiais-para-reforma/index.html"),"utf8").matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+ return TEMPLATE_IDS;
+}
 function markdown(source){
- const result=[],used=new Set(["conteudo","narciso-orcamento"]);let para=[],list=null,section=false;
+ // Reserva os ids do template (header, conteudo, orcamento...): um subtítulo "Header" vira "header-2", sem colidir.
+ const result=[],used=new Set(["conteudo","narciso-orcamento",...templateIds()]);let para=[],list=null,section=false;
  // Dois subtítulos iguais não podem gerar o mesmo id (quebraria o índice do artigo).
  const uid=t=>{const base=slugify(t)||"secao";let id=base,n=2;while(used.has(id))id=base+"-"+n++;used.add(id);return id};
  const flush=()=>{if(para.length)result.push("<p>"+inline(para.join(" "))+"</p>");para=[]};
