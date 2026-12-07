@@ -115,7 +115,22 @@ Este PR elimina os três casos.
 - `test-orcamento`, com a privacidade ampliada e o verificador;
 - `test-seo-regression`.
 
-## 5. Riscos residuais
+## 5. Desempenho (uma verificação, como pedido)
+
+Medição intercalada, produção × Deploy Preview deste PR:
+- rede real com 4G lento, CPU 4× mais lenta, 390 px;
+- 5 carregamentos de cada, com o GA4 bloqueado nos dois lados.
+
+| Página | LCP mediano, produção | LCP mediano, preview | Carregamentos (preview) |
+|---|---|---|---|
+| Categoria Construção e alvenaria (página atual) | 2184 ms | 2196 ms | 2196, 2560, 2016, 2244, 2036 |
+| Home | 2016 ms | 2136 ms | 2232, 2052, 2136, 5056, 1976 |
+
+- **Peso:** cerca de 3 KB a mais ().
+- **Leitura:** na categoria, a diferença é desprezível. Na home, os carregamentos do preview (1976 a 2232 ms, mais um ponto fora da curva) se sobrepõem aos da produção (1968 a 2180 ms). Com 5 amostras, não é possível afirmar nem descartar uma diferença dessa ordem.
+- O  carrega com  e não muda HTML nem CSS.
+
+## 6. Riscos residuais
 
 - **Intervalo curto:** entre uma mudança de endereço feita por outro código e a próxima conferência. O site não faz esse tipo de mudança.
 - **Tag do Google:** uma mudança futura no painel pode religar recursos. Rodar `node scripts/verificar-ga4-painel.mjs` depois de qualquer mudança.
@@ -124,6 +139,6 @@ Este PR elimina os três casos.
   - campanhas novas precisam ser aprovadas antes (seção 4 da política);
   - tráfego pago removido não deve ser lido como crescimento orgânico.
 
-## 6. Reversão
+## 7. Reversão
 
 `git revert` do merge restaura o `assets/site.js` anterior. Não há mudança de HTML, CSS, URLs ou configuração da Netlify.
