@@ -32,6 +32,11 @@ html[data-theme="dark"] .cx-page :is(.hx-search-results a,.hx-catbar a,.hx-chip)
 .cx-page .skip-link{background:var(--hx-action)}
 .cx-page main :is(.hx-hero-note a,.cx-showcase-note a,.hx-offers p a),.cx-page .cat-breadcrumb a{display:inline-flex;align-items:center;min-height:24px}
 
+/* Seções abaixo da dobra renderizadas sob demanda, como na home (home.css). Endereços com # e cliques em âncoras
+   ativam o layout completo (classe hx-full: script de uma linha no <head> e home.js), para o destino não pousar fora do lugar. */
+html:not(.hx-full) .cx-page main>section:not(.cx-hero),html:not(.hx-full) .cx-page .hx-footer{content-visibility:auto;contain-intrinsic-size:auto 900px}
+@media print{.cx-page main>section,.cx-page .hx-footer{content-visibility:visible!important}}
+
 /* 2. Componentes de categoria */
 .cx-section{background:var(--hx-surface)}
 .cx-section--soft{background:var(--hx-soft)}
@@ -43,7 +48,7 @@ html[data-theme="dark"] .cx-page :is(.hx-search-results a,.hx-catbar a,.hx-chip)
 
 /* Subcategorias: cartões com ícone, o que informar e ações de cotação e cálculo */
 .cx-subcats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.cx-subcat{display:flex;flex-direction:column;gap:10px;padding:24px 22px 20px;background:var(--hx-surface);border:1px solid var(--hx-line);border-top:3px solid var(--hx-orange);scroll-margin-top:120px}
+.cx-subcat{display:flex;flex-direction:column;gap:10px;padding:24px 22px 20px;background:var(--hx-surface);border:1px solid var(--hx-line);border-top:3px solid var(--hx-orange)}
 .cx-subcat-icon{width:44px;height:44px;padding:9px;fill:none;stroke:var(--hx-title);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;background:var(--hx-soft);border:1px solid var(--hx-line)}
 .cx-subcat h3{margin:4px 0 0;font:800 30px/1 var(--heading);text-transform:uppercase;color:var(--hx-title)}
 .cx-subcat>p{margin:0;font-size:14px;line-height:1.65;color:var(--hx-muted)}

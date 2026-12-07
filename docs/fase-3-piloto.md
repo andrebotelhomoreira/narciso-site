@@ -51,11 +51,11 @@ A página segue a mesma ordem de leitura da home: escolher, calcular, cotar.
     - a organização da lista.
 12. **Rodapé da home** e **barra fixa no celular**, com "Calcular" e "Orçamento de alvenaria".
     - O link do rodapé para o guia do cimento diz só "Onde comprar cimento em Vila Velha". A frase de frete aparece uma única vez na página, no texto original.
-    - Ao navegar pelo teclado, o elemento focado nunca fica atrás da barra.
+    - Ao navegar pelo teclado, um elemento parcialmente coberto pela barra é trazido para cima dela, e o primeiro Tab ativa o layout completo. Verificado em navegador (360 e 390 px, 160 Tabs, sem nenhum elemento coberto depois da rolagem). Não foi testado em aparelho real com teclado físico.
 
 **Preservado e verificado por `scripts/test-categoria-piloto.mjs`:**
 - URL, title, description, robots, canonical, H1, Open Graph e Twitter;
-- os nós JSON-LD `CollectionPage` e `BreadcrumbList`, idênticos byte a byte;
+- os nós JSON-LD `CollectionPage` e `BreadcrumbList`, estruturalmente idênticos (o teste compara os objetos já interpretados);
 - os 18 títulos e os 34 destinos de links internos;
 - os 5 links de WhatsApp;
 - 22 blocos de texto anteriores.
@@ -137,7 +137,8 @@ Só depois de aprovação, categoria a categoria.
 
 - Os valores vêm do HTML do site e passam por **listas fechadas** em `site.js` (`pageCategories`, `ctaPlaces`, `ctaItems`). Qualquer outro valor é descartado, mesmo com formato válido. Uma nova categoria ou um novo item precisa ser acrescentado à lista e ao teste.
 - `quote_category` (todos os 5 formulários) também passa por uma lista fechada por formulário, igual às opções do `<select>`. O teste confere que lista e HTML são iguais. Um valor fora da lista vira `outro`.
-- **Nunca vão para o GA4:** texto digitado, lista, bairro, telefone ou conteúdo da mensagem. Isso é verificado em `test-orcamento.mjs` e no teste de navegador.
+- **Os campos do formulário nunca vão para o GA4:** texto digitado, lista, bairro, telefone e conteúdo da mensagem. Isso é verificado em `test-orcamento.mjs` e no teste de navegador.
+- **Limite anterior, não alterado nesta fase:** os parâmetros `utm_*` da URL entram em `page_location` quando têm formato de código (letras, números e `-_.|`, sem espaços e com menos de 8 dígitos). Um `utm_term=nome_sobrenome` escrito por quem montou o link passaria. A regra é da fase 0 e vale para o site inteiro. Fica registrada para revisão futura.
 - Clique no WhatsApp e envio do formulário são **intenção** (`lead_stage`), não venda nem orçamento recebido.
 - As outras páginas continuam enviando exatamente os mesmos parâmetros de antes.
 
@@ -158,8 +159,8 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 | `test-home-busca`, `test-home-preservacao`, `test-guia-obra` | A home e as calculadoras não mudaram |
 
 **Navegador**, local, com GA e WhatsApp bloqueados:
-- 13 botões de WhatsApp com a origem certa;
-- formulário vazio bloqueado, com foco na lista;
+- a 390 px, os 13 links de WhatsApp clicáveis (11 no conteúdo e na barra, com `data-cta`, mais o telefone do cabeçalho e o botão flutuante, sem posição) enviam `whatsapp_click` com `page_category` e, quando há, `cta_location` e `cta_item` corretos. A página tem 14 links de WhatsApp no HTML, contando o do rodapé;
+- formulário vazio ou só com espaços bloqueado, com mensagem de erro associada, `aria-invalid` e foco na lista;
 - formulário preenchido abre a mensagem certa, sem texto digitado nos eventos;
 - busca: resultados e fallback;
 - âncoras, barra fixa, foco visível e contraste acima de 4,5:1 nos componentes `cx-`, nos temas claro e escuro;

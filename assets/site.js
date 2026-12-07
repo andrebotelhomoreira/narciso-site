@@ -39,14 +39,30 @@
       if(wasOpen && focusInside && menuButton) menuButton.focus();
     });
     document.addEventListener('click', (event) => {if(mainNav && menuButton && !mainNav.contains(event.target) && !menuButton.contains(event.target))closeMenu();});
-    // Páginas de categoria: o elemento focado pelo teclado nunca fica escondido atrás da barra fixa do celular
-    // (o navegador não rola quando o elemento já está parcialmente visível).
+    // Páginas de categoria: foco de teclado (:focus-visible) parcialmente coberto pela barra fixa do celular é trazido
+    // para cima dela; o navegador não rola quando o elemento já está parcialmente visível. Só age depois da rolagem do
+    // próprio navegador, só se houver interseção com a barra e nunca em campos de texto com teclado virtual.
     const ctaBar = document.querySelector && document.querySelector('.cx-page .mobile-cta');
+    // Navegação por teclado: layout completo (desliga o content-visibility das seções, como home.js faz antes de
+    // âncoras), para a posição dos elementos não mudar depois que o foco chega neles.
+    if (ctaBar) document.addEventListener('keydown', (event) => {
+      if (event.key === 'Tab') document.documentElement.classList.add('hx-full');
+    });
     if (ctaBar) document.addEventListener('focusin', (event) => {
       const el = event.target;
-      if (!el || !el.getBoundingClientRect || ctaBar.contains(el) || getComputedStyle(ctaBar).display === 'none') return;
-      const overlap = el.getBoundingClientRect().bottom - ctaBar.getBoundingClientRect().top;
-      if (overlap > 0) window.scrollBy({top: overlap + 12, behavior: 'instant'});
+      if (!el || !el.getBoundingClientRect || ctaBar.contains(el)) return;
+      const typing = el.matches && el.matches('input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]),textarea,select');
+      if (typing && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+      // Fora da tela: o próprio navegador rola até ele (respeitando o scroll-padding-bottom de categoria.css).
+      const start = el.getBoundingClientRect();
+      if (start.top >= window.innerHeight || start.bottom <= 0) return;
+      requestAnimationFrame(() => {
+        if (document.activeElement !== el || !(el.matches && el.matches(':focus-visible')) || getComputedStyle(ctaBar).display === 'none') return;
+        const box = el.getBoundingClientRect();
+        const bar = ctaBar.getBoundingClientRect();
+        if (box.bottom <= bar.top || box.top >= bar.bottom) return;
+        window.scrollBy({top: Math.min(box.bottom - bar.top + 12, Math.max(box.top - 120, 0)), behavior: 'instant'});
+      });
     });
     // Um toque numa categoria preenche automaticamente o orçamento.
     document.querySelectorAll('[data-category]').forEach(card => card.addEventListener('click', () => {

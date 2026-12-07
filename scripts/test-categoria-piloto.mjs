@@ -90,7 +90,6 @@ else {
 // Origem dos botões: só valores da lista de site.js; todo WhatsApp do conteúdo e da barra fixa tem posição declarada.
 const places = new Set(['topo', 'produto', 'secao', 'barra_mobile', 'formulario']);
 for (const m of html.matchAll(/data-cta="([^"]*)"/g)) check(places.has(m[1]), 'data-cta fora da lista: ' + m[1]);
-for (const m of html.matchAll(/data-cta-item="([^"]*)"/g)) check(/^[a-z]{3,20}(_[a-z]{2,20}){0,3}$/.test(m[1]), 'data-cta-item inválido: ' + m[1]);
 check(/<body[^>]*data-page-category="construcao_alvenaria"/.test(html), 'categoria da página ausente no <body>');
 // Cada link de WhatsApp do <main> e da barra fixa precisa ter o próprio ancestral [data-cta] (como closest() no navegador).
 const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr', 'path', 'use', 'circle', 'rect', 'line', 'polyline', 'polygon']);
@@ -101,16 +100,30 @@ for (const m of body.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>/g)) {
   const [, closing, tag, attrs, selfClose] = m;
   const name = tag.toLowerCase();
   if (closing) { const i = stack.map(e => e.name).lastIndexOf(name); if (i !== -1) stack.length = i; continue; }
-  const el = { name, cta: (attrs.match(/\sdata-cta="([^"]*)"/) || [])[1], cls: (attrs.match(/\sclass="([^"]*)"/) || [])[1] || '' };
+  const el = { name, cta: (attrs.match(/\sdata-cta="([^"]*)"/) || [])[1], item: (attrs.match(/\sdata-cta-item="([^"]*)"/) || [])[1], cls: (attrs.match(/\sclass="([^"]*)"/) || [])[1] || '' };
   const href = (attrs.match(/\shref="([^"]*)"/) || [])[1] || '';
   if (name === 'a' && /^https:\/\/wa\.me\//.test(href)) {
     const chain = [...stack, el];
     const inScope = chain.some(e => e.name === 'main' || /\bmobile-cta\b/.test(e.cls));
-    if (inScope) waLinks.push({ href, place: [...chain].reverse().find(e => e.cta)?.cta });
+    // Posição esperada pela região da página: hero = topo, cartões = produto, bloco direto = secao, barra = barra_mobile.
+    const has = re => chain.some(e => re.test(e.cls));
+    const expected = has(/\bhx-hero\b/) ? 'topo' : has(/\b(cx-subcat|cx-product)\b/) ? 'produto' : has(/\bcx-quote-direct\b/) ? 'secao'
+      : has(/\bmobile-cta\b/) ? 'barra_mobile' : 'desconhecida';
+    const box = [...chain].reverse().find(e => e.cta);
+    if (inScope) waLinks.push({ href, place: box?.cta, item: box?.item, expected });
   }
   if (!selfClose && !voidTags.has(name)) stack.push(el);
 }
 const unplaced = waLinks.filter(l => !places.has(l.place));
+const siteJs = fs.readFileSync(new URL('../assets/site.js', import.meta.url), 'utf8');
+const jsList = name => ((siteJs.match(new RegExp('const ' + name + ' = \\[([^\\]]*)\\]')) || [, ''])[1].match(/'[^']*'/g) ?? []).map(v => v.slice(1, -1));
+const ctaItemsJs = jsList('ctaItems');
+for (const l of waLinks) {
+  check(l.place === l.expected, `WhatsApp com posição trocada: ${l.place} (esperado ${l.expected}) em ${decodeURIComponent(l.href).slice(25, 85)}`);
+  if (l.expected === 'produto') check(ctaItemsJs.includes(l.item), 'cta_item ausente ou fora da lista ctaItems de site.js: ' + l.item);
+  else check(!l.item, 'cta_item fora de cartão de produto: ' + l.item);
+}
+check(jsList('pageCategories').includes('construcao_alvenaria'), 'construcao_alvenaria fora da lista pageCategories de site.js');
 check(waLinks.length >= 10 && unplaced.length === 0, `WhatsApp sem posição declarada: ${unplaced.length} de ${waLinks.length}`);
 check(waLinks.filter(l => l.place === 'barra_mobile').length === 1, 'a barra fixa deve ter exatamente um WhatsApp com data-cta="barra_mobile"');
 check(/<div[^>]*class="mobile-cta"[^>]*data-cta="barra_mobile"/.test(html), 'barra fixa sem data-cta="barra_mobile"');
@@ -127,8 +140,12 @@ for (const m of form.matchAll(/<label for="([^"]+)"/g)) check(new RegExp('<(inpu
 check(/<textarea[^>]*id="alv-items"[^>]*aria-describedby="[^"]*\balv-form-error\b/.test(form) && /<p[^>]*id="alv-form-error"[^>]*role="alert"[^>]*hidden/.test(form), 'mensagem de erro da lista ausente ou não associada ao campo');
 
 // Contrato com os scripts: ids que home.js (busca) e site.js (menu, tema, ano) exigem, e âncoras usadas como destino.
+// Os ids são lidos das tags reais (sem scripts e comentários) e precisam ser únicos.
+const ids = [...body.matchAll(/<[a-zA-Z][^>]*?\sid="([^"]+)"/g)].map(m => m[1]);
+const dupIds = ids.filter((id, i) => ids.indexOf(id) !== i);
+check(dupIds.length === 0, 'id duplicado: ' + [...new Set(dupIds)].join(', '));
 for (const id of ['siteSearch', 'searchInput', 'searchPanel', 'searchResults', 'searchStatus', 'menuButton', 'mainNav', 'themeButton', 'currentYear', 'orcamento', 'calcular', 'conteudo']) {
-  check(new RegExp('\\sid="' + id + '"').test(html), 'id exigido pelos scripts ausente: #' + id);
+  check(ids.includes(id), 'id exigido pelos scripts ausente: #' + id);
 }
 check(/<script[^>]*src="\/assets\/site\.js[^"]*"[^>]*defer/.test(html) && /<script[^>]*src="\/assets\/home\.js[^"]*"[^>]*defer/.test(html), 'site.js e home.js precisam ser carregados com defer');
 
@@ -141,9 +158,14 @@ for (const [re, why] of [[/R\$\s?\d/, 'preço'], [/avalia(ção|ções)|estrelas
 // Entrega: só a frase autorizada, exatamente uma vez; nenhuma outra menção a frete ou entrega sem custo.
 const freightSentence = 'A entrega não tem cobrança de frete nos bairros atendidos; informe o bairro da obra para verificar cobertura e prazo.';
 check(visible.split(freightSentence).length - 1 === 1, 'a frase autorizada sobre entrega deve aparecer exatamente uma vez');
+// Qualquer termo de entrega, transporte ou gratuidade fora da frase autorizada precisa estar na lista abaixo
+// (hoje só "Calculadoras gratuitas" e "Estimativas gratuitas"). Texto novo com esses termos exige revisão e entrada aqui.
 const outside = visible.split(freightSentence).join(' ');
-const newDelivery = /frete|entreg[^.;]{0,40}(sem custo|grát|gratuit|garantid|mesmo dia|rápid|toda Vila Velha|todos os bairros)/i;
-check(!newDelivery.test(outside), 'menção nova a frete ou entrega: ' + (outside.match(new RegExp('.{0,40}(' + newDelivery.source + ').{0,40}', 'i')) ?? [''])[0]);
+const allowedNear = [/Calculadoras gratuitas/, /Estimativas gratuitas/];
+for (const m of outside.matchAll(/entreg|frete|transport|\blev(o|a|amos)\b|sem cobr|sem custo|grát|gratuit|cortesia|brinde|de graça/gi)) {
+  const near = outside.slice(Math.max(0, m.index - 40), m.index + 40);
+  check(allowedNear.some(re => re.test(near)), 'menção nova a entrega, transporte ou gratuidade: ' + near);
+}
 
 if (errors.length) {
   for (const e of errors) console.error('- ' + e);

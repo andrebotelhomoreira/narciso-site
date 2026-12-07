@@ -22,6 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>if(location.hash)document.documentElement.classList.add("hx-full")</script>
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="stylesheet" href="/assets/home.css">
 <link rel="stylesheet" href="/assets/categoria.css">
@@ -133,7 +134,7 @@
 <form aria-label="Preparar pedido de orçamento de materiais de alvenaria por WhatsApp" id="alv-quote-form" data-cta="formulario" action="https://wa.me/5527999259494" method="get">
 <div class="field"><label for="alv-material">Material principal</label><select id="alv-material"><option value="Lista completa da obra">Lista completa da obra</option><option value="Cimento">Cimento</option><option value="Areia">Areia</option><option value="Brita">Brita</option><option value="Blocos e tijolos">Blocos e tijolos</option><option value="Argamassas">Argamassas</option></select></div>
 <div class="field"><label for="alv-stage">Etapa da obra</label><select id="alv-stage"><option value="Ainda não sei">Ainda não sei</option><option value="Fundação e estrutura">Fundação e estrutura</option><option value="Levantamento de paredes">Levantamento de paredes</option><option value="Contrapiso e regularização">Contrapiso e regularização</option><option value="Reboco e acabamento">Reboco e acabamento</option></select></div>
-<div class="field"><label for="alv-items">Sua lista de materiais</label><textarea id="alv-items" maxlength="2500" minlength="3" name="text" placeholder="Ex.: 10 sacos de cimento, 2 m³ de areia, 500 blocos 14x19x39" required aria-describedby="alv-items-hint alv-form-error"></textarea><small class="cx-field-hint" id="alv-items-hint">Inclua quantidades e unidades (sacos, m³, peças).</small><p class="cx-field-error" id="alv-form-error" role="alert" hidden>Escreva os materiais da sua lista (pelo menos 3 letras) para montar o pedido.</p></div>
+<div class="field"><label for="alv-items">Sua lista de materiais</label><textarea id="alv-items" maxlength="2500" minlength="3" name="text" placeholder="Ex.: 10 sacos de cimento, 2 m³ de areia, 500 blocos 14x19x39" required aria-describedby="alv-items-hint alv-form-error"></textarea><small class="cx-field-hint" id="alv-items-hint">Inclua quantidades e unidades (sacos, m³, peças).</small><p class="cx-field-error" id="alv-form-error" role="alert" hidden>Escreva os materiais da sua lista para montar o pedido.</p></div>
 <div class="field"><label for="alv-district">Bairro da obra (opcional)</label><input autocomplete="off" id="alv-district" maxlength="60" type="text" placeholder="Ex.: Vale Encantado"></div>
 <button class="btn btn-orange" type="submit"><svg aria-hidden="true"><use href="#icon-wa"></use></svg> Abrir pedido no WhatsApp <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></button><p class="form-note">O WhatsApp abre com a mensagem pronta para você revisar e enviar. Este formulário não registra dados no site.</p>
 </form></div>

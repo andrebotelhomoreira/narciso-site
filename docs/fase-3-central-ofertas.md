@@ -15,7 +15,7 @@
 - Lista a Black Friday 2026 como campanha com data.
 
 **`/ofertas/black-friday-2026/`**
-- 8 cartões (`of-card`), cada um com preço (`of-price`) e status (`of-status`).
+- 8 cartões (`of-card`), cada um com preço (`of-price`), e um único aviso de status (`of-status`, `data-campaign-status`) para a campanha inteira.
 - Valores anunciados para 27/11/2026, hoje apresentados como históricos.
 - Dados estruturados `ItemList` com descrição textual, sem `Offer`.
 
@@ -64,8 +64,8 @@
 | `name` | texto | Obrigatório, como anunciado |
 | `brand` | texto | Opcional. Vazio quando o anúncio não informa: a página não deve inventar a marca |
 | `spec` | texto | Opcional: medida, embalagem ou tipo, como anunciado |
-| `unit` | texto | Obrigatório (saco 50 kg, m², unidade…) |
-| `price` | número | Obrigatório, maior que 0, com no máximo 2 casas decimais |
+| `unit` | texto | Opcional: a unidade **como anunciada** (saco 50 kg, m², unidade…). Vazia quando o anúncio não informa; nunca é deduzida |
+| `price` | número | Obrigatório, maior que 0, com no máximo 2 casas decimais. Item sem preço no anúncio não entra na campanha |
 | `payment` | texto | Opcional. Só quando o anúncio informa (por exemplo "à vista") |
 | `category` | lista fixa | Uma das rotas existentes de `/materiais/…`. É validado no build |
 | `image` / `image_alt` | mídia / texto | Opcionais. Se houver imagem, o texto alternativo é obrigatório |
@@ -94,7 +94,8 @@ O `scripts/build-blog.mjs` ganha uma etapa de ofertas, sem dependências novas.
    - **encerrada**: hoje > fim.
 4. **Testes no build:**
    - a página gerada a partir da Black Friday migrada é igual à atual em title, description, canonical, H1, JSON-LD e nos 8 registros, conferido pela baseline de SEO;
-   - uma campanha encerrada nunca tem `Offer` nem o selo "Válida até".
+   - uma campanha encerrada no momento do build nunca tem `Offer` nem selo de vigência.
+5. **HTML neutro quanto ao estado.** O HTML estático nunca afirma que a campanha está vigente. Ele mostra só as datas ("Valores anunciados para 27/11/2026" ou "Campanha de dd/mm a dd/mm"), e o CTA é neutro ("Consultar no WhatsApp"). Assim, uma página gerada antes do vencimento e aberta depois, inclusive sem JavaScript, continua correta. Selo e CTA de vigência só aparecem pela camada (b) do item 5, no navegador, conferindo a data.
 
 ## 5. Encerramento: três camadas
 
@@ -113,7 +114,7 @@ O `scripts/build-blog.mjs` ganha uma etapa de ofertas, sem dependências novas.
 **(c) Republicação no dia seguinte ao fim**, opcional e **não ativada**.
 - Exige um *build hook* da Netlify e um agendador: uma função agendada da Netlify ou uma ação agendada do GitHub.
 - É uma mudança de configuração de produção. **Só com autorização expressa.**
-- Sem ela, o HTML servido aos buscadores continua mostrando a campanha como vigente até o próximo build. As camadas (a) e (b) impedem que isso seja lido como preço atual.
+- Sem ela, o HTML servido aos buscadores continua com a campanha no bloco do build anterior até o próximo build. Como esse HTML não afirma vigência e só mostra datas (requisito 5 da seção 4), nada nele pode ser lido como preço atual depois do vencimento.
 
 ## 6. Visual
 
@@ -121,8 +122,8 @@ O visual reaproveita os componentes da home e da categoria piloto (`hx-`, `cx-`)
 
 | Estado | Preço | Selo | CTA |
 |---|---|---|---|
-| Vigente | Em destaque | "Válida até dd/mm" | "Pedir pelo WhatsApp" |
-| Próxima | Oculto até o início, se a loja preferir | "A partir de dd/mm" | "Avise-me pelo WhatsApp" |
+| Vigente (só no navegador, camada b) | Em destaque | "Válida até dd/mm" | "Pedir pelo WhatsApp" |
+| Próxima | Oculto até o início, se a loja preferir | "A partir de dd/mm" | "Consultar no WhatsApp". Não há aviso automático: a loja não confirmou esse atendimento |
 | Encerrada | Cinza, com o rótulo "Valor anunciado em dd/mm" | "Encerrada em dd/mm" | "Consultar preço atual" |
 
 - O estado nunca depende só da cor: o selo é sempre textual.
@@ -150,13 +151,13 @@ O visual reaproveita os componentes da home e da categoria piloto (`hx-`, `cx-`)
 
 - `/ofertas/`: `CollectionPage` e `ItemList`, com as campanhas.
 - `/ofertas/{slug}/`: `WebPage` e `ItemList`, com descrições datadas, como na Black Friday atual.
-- `Offer` com `priceValidUntil` só para campanha vigente com item claramente identificado, e só se a loja autorizar. Ao vencer, o próximo build remove o `Offer` e mantém o registro histórico.
+- `Offer` com `priceValidUntil`: **só se a camada (c) for autorizada.** Sem republicação no dia seguinte ao fim, o `Offer` ficaria no HTML depois do vencimento, então não é usado. Com a camada (c), vale só para campanha vigente, com item claramente identificado e autorização da loja. Ao vencer, o build seguinte remove o `Offer` e mantém o registro histórico.
 - Não usar `AggregateRating`, `Review` nem `availability` sem fonte.
 
 ## 9. Preservação de URLs e migração da Black Friday
 
 - `/ofertas/` e `/ofertas/black-friday-2026/` mantêm URL, title, description, canonical, H1 e conteúdo.
-- A Black Friday vira `content/ofertas/black-friday-2026.json`, com os 8 itens copiados literalmente do HTML atual. Em seguida:
+- A Black Friday vira `content/ofertas/black-friday-2026.json`, com os 8 itens copiados literalmente do HTML atual. O que o cartão não informa (unidade, marca, pagamento) fica vazio, sem dedução. Em seguida:
   - comparação automatizada do HTML gerado com o atual;
   - aprovação na baseline de SEO só para as diferenças de marcação.
 - Nenhuma campanha é apagada: encerrada vai para o histórico.
@@ -166,9 +167,8 @@ O visual reaproveita os componentes da home e da categoria piloto (`hx-`, `cx-`)
 
 1. Cadastrar, publicar e encerrar uma campanha de teste num Deploy Preview, sem tocar em HTML.
 2. Uma campanha com `end` no passado aparece como encerrada:
-   - no HTML gerado;
-   - no navegador sem JavaScript, pelo texto datado;
-   - no navegador com o relógio adiantado, pela camada (b).
+   - no HTML gerado depois do vencimento;
+   - numa página **gerada antes do vencimento e aberta depois**: sem JavaScript, só datas e CTA neutro, sem selo de vigência nem `Offer`; com JavaScript, encerrada pela camada (b), com o relógio adiantado no teste.
 3. A baseline de SEO das duas páginas atuais não muda sem aprovação explícita.
 4. Os testes de privacidade (`test-orcamento.mjs`) cobrem os parâmetros novos.
 5. Os temas claro e escuro, o foco visível e os alvos de 24 px seguem as regras das fases 2 e 3.
