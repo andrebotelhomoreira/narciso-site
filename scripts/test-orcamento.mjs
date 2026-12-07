@@ -7,18 +7,18 @@ import vm from "node:vm";
 const js=fs.readFileSync(new URL("../assets/site.js",import.meta.url),"utf8");
 const NUMBER="https://wa.me/5527999259494";
 
-function page({fields={},form,host="localhost",search="",referrer="",pathname="/pagina/",is404=false,gtag,pageCategory,formCta}){
+function page({fields={},form,host="localhost",search="",hash="",referrer="",pathname="/pagina/",is404=false,gtag,pageCategory,formCta,links=[]}){
  const make=(id,value="")=>({id,value,hidden:true,focused:false,attrs:{},handlers:{},classList:{add(){},remove(){},toggle(){}},
   addEventListener(k,f){(this.handlers[k]??=[]).push(f)},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},focus(){this.focused=true},querySelectorAll:()=>[]});
  const els={};
  for(const [id,v] of Object.entries(fields))els[id]=make(id,v);
  if(form){els[form]=make(form);if(formCta)els[form].closest=()=>({dataset:{cta:formCta}});}
- const doc=make("document"),scripts=[],opened=[],timers=[];
- const window={dataLayer:undefined,gtag,matchMedia:()=>({matches:true}),location:{hostname:host,origin:"https://"+host,search,pathname,href:"https://"+host+pathname+search,assign:u=>opened.push(u)}};
- const document=Object.assign(doc,{body:pageCategory===undefined?undefined:{dataset:{pageCategory}},documentElement:{classList:{add(){}},dataset:{},hasAttribute:n=>n==="data-404"&&is404},title:"Título",referrer,getElementById:id=>els[id]||null,querySelectorAll:()=>[],createElement:()=>({}),head:{appendChild:s=>scripts.push(s.src)}});
- vm.runInNewContext(js,{window,document,URL,URLSearchParams,Date,Intl,encodeURIComponent,localStorage:{getItem:()=>null,setItem(){}},setTimeout:f=>timers.push(f)});
+ const doc=make("document"),scripts=[],opened=[],timers=[],replaced=[],popups=[];
+ const window={dataLayer:undefined,gtag,matchMedia:()=>({matches:true}),open:(u,t,f)=>popups.push([u,t,f]),history:{state:null,replaceState:(st,t,u)=>replaced.push(u)},location:{hostname:host,origin:"https://"+host,search,hash,pathname,href:"https://"+host+pathname+search+hash,assign:u=>opened.push(u)}};
+ const document=Object.assign(doc,{body:pageCategory===undefined?undefined:{dataset:{pageCategory}},documentElement:{classList:{add(){}},dataset:{},hasAttribute:n=>n==="data-404"&&is404},title:"Título",referrer,getElementById:id=>els[id]||null,querySelectorAll:sel=>sel==="a[href]"?links:[],createElement:()=>({}),head:{appendChild:s=>scripts.push(s.src)}});
+ vm.runInNewContext(js,{window,document,URL,URLSearchParams,Date,Intl,encodeURIComponent,WeakMap,localStorage:{getItem:()=>null,setItem(){}},setTimeout:f=>timers.push(f)});
  const calls=()=>Array.from(window.dataLayer,a=>Array.from(a));
- return {els,opened,scripts,timers,calls,events:()=>calls().filter(a=>a[0]==="event"),config:()=>calls().find(a=>a[0]==="config")[2],
+ return {doc,els,opened,scripts,timers,replaced,popups,calls,events:()=>calls().filter(a=>a[0]==="event"),config:()=>calls().find(a=>a[0]==="config")[2],
   fire:(id,type,defaultPrevented=false)=>{let prevented=false;for(const f of els[id].handlers[type]||[])f({target:els[id],defaultPrevented,preventDefault(){prevented=true}});return prevented},
   click:(href,box)=>{const link={href,closest:()=>box||null};for(const f of doc.handlers.click)f({target:{closest:()=>link}})}};
 }
@@ -110,11 +110,62 @@ for(const [file,form,select] of [["index.html","quoteForm","productCategory"],["
 // GA4 só carrega na produção; a URL enviada mantém campanha e descarta o resto.
 for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narcisomaterial.netlify.app",0],["narcisomaterial.com.br",1]])assert.equal(page({host}).scripts.length,n,host);
 {
- const p=page({host:"narcisomaterial.com.br",search:"?nome=Fulana&items=cimento&utm_source=insta&utm_medium=fulana%40mail.com&utm_content=Maria%20Silva&utm_campaign=11987654321&utm_term=27-99925-9494&utm_extra=promo&utm_id=120210000000001&gclid=Cj0KCQiA_teste-123&fbclid=5527999259494",referrer:"https://narcisomaterial.com.br/blog/?name=Fulana"});
- assert.equal(p.config().page_location,"https://narcisomaterial.com.br/pagina/?utm_source=insta&utm_id=120210000000001&gclid=Cj0KCQiA_teste-123");
- // Telefone em utm_id (13 dígitos) e e-mail em ID de clique também são descartados.
- assert.equal(page({host:"narcisomaterial.com.br",search:"?utm_id=5527999259494&gclid=fulana%40mail.com.br.xyz&utm_campaign=black-friday-2026"}).config().page_location,"https://narcisomaterial.com.br/pagina/?utm_campaign=black-friday-2026");
+ // Política de campanha (listas fechadas). Base: página de produção, com valores realistas.
+ const loc=search=>page({host:"narcisomaterial.com.br",search}).config().page_location.replace("https://narcisomaterial.com.br/pagina/","");
+ const GCLID="Cj0KCQiA4L2BhCvARIsAO0a6aJ8kq3VnXrT7p9m-2Qe1Ywz8uFh_BxRsX4aAk1nEALw_wcB",FBCLID="IwAR2xY9kQz7_3bLr8mNpT4vW6cH1dJ0eF5gK",GBRAID="0AAAAADkdTq8xY2bLr8mNpT4vW6c";
+ // Caso da auditoria: texto livre com sublinhado em utm_term e utm_content não passa mais; origem e mídia aprovadas ficam.
+ assert.equal(loc("?utm_source=google&utm_medium=organic&utm_term=Maria_Silva&utm_content=Lista_de_Maria"),"?utm_source=google&utm_medium=organic");
+ // Maiúsculas: sai o valor da lista (o GA4 diferencia maiúsculas).
+ assert.equal(loc("?utm_source=Google&utm_medium=CPC"),"?utm_source=google&utm_medium=cpc");
+ // Campanha, conteúdo, termo e ID fora das listas (hoje vazias) são descartados, sem valor substituto.
+ assert.equal(loc("?utm_source=facebook&utm_medium=paid_social&utm_campaign=black-friday-2026&utm_content=video1&utm_term=cimento&utm_id=120210000000001"),"?utm_source=facebook&utm_medium=paid_social");
+ // Origem ou mídia fora da lista: nenhum utm passa (não se manda campanha "pela metade").
+ assert.equal(loc("?utm_source=insta&utm_medium=social"),"");assert.equal(loc("?utm_source=google&utm_medium=fulana%40mail.com"),"");
+ assert.equal(loc("?utm_medium=organic"),"");
+ // Telefone, e-mail e nome em qualquer parâmetro: descartados.
+ assert.equal(loc("?nome=Fulana&email=fulana%40mail.com&tel=27999259494&q=joana+silva&utm_extra=promo&utm_id=5527999259494"),"");
+ // IDs de clique reais (Google Ads, Meta) passam; os mesmos parâmetros com nome, telefone, e-mail ou só letras não passam.
+ assert.equal(loc("?gclid="+GCLID+"&fbclid="+FBCLID+"&gbraid="+GBRAID),"?gclid="+GCLID+"&fbclid="+FBCLID+"&gbraid="+GBRAID);
+ for(const v of ["27999259494","5527999259494000000000","fulana%40mail.com.br.xyz","MariaSilvaSouzaOliveiraSantos","Maria%20Silva%20Souza%201234","Ab27999259494xyzQRSTU","curto1"])assert.equal(loc("?gclid="+v),"","gclid recusado: "+v);
+ // O endereço da página também fica só com o aceito (antes de o gtag.js ler), preservando caminho e #.
+ const addr=page({host:"narcisomaterial.com.br",search:"?q=joana&utm_source=google&utm_medium=organic&utm_term=Maria_Silva&gclid="+GCLID,hash:"#orcamento"});
+ assert.deepEqual(addr.replaced,["/pagina/?utm_source=google&utm_medium=organic&gclid="+GCLID+"#orcamento"]);
+ assert.deepEqual(page({host:"narcisomaterial.com.br",search:"?nome=Fulana"}).replaced,["/pagina/"]);
+ assert.deepEqual(page({host:"narcisomaterial.com.br"}).replaced,[],"sem parâmetros, o endereço não é tocado");
+ // A política no código é a mesma do documento.
+ const doc=fs.readFileSync(new URL("../docs/politica-campanhas-ga4.md",import.meta.url),"utf8");
+ const policy=js.match(/const campaignPolicy = \{([\s\S]*?)\};/)[1];
+ for(const [,key,vals] of policy.matchAll(/(utm_\w+): \[([^\]]*)\]/g)){
+  const list=vals.split(",").map(v=>v.trim().replace(/'/g,"")).filter(Boolean);
+  const row=(doc.split("\n").find(l=>l.startsWith("| `"+key+"`"))||"");assert.ok(row,"documento sem a linha de "+key);
+  for(const v of list)assert.ok(row.includes("`"+v+"`"),"documento sem o valor "+key+"="+v);
+  const docVals=[...row.split("|")[2].matchAll(/`([^`]+)`/g)].map(m=>m[1]);assert.deepEqual(docVals,list,"documento e código diferentes em "+key);
+ }
+ // Dimensões personalizadas: os valores documentados são exatamente as listas do código.
+ for(const [param,name] of [["page_category","pageCategories"],["cta_location","ctaPlaces"],["cta_item","ctaItems"]]){
+  const list=[...js.match(new RegExp("const "+name+" = \\[([^\\]]*)\\]"))[1].matchAll(/'([^']+)'/g)].map(m=>m[1]);
+  const row=doc.split("\n").find(l=>l.startsWith("| `"+param+"`"))||"";
+  assert.deepEqual([...row.split("|")[2].matchAll(/`([^`]+)`/g)].map(m=>m[1]),list,"documento e código diferentes em "+param);
+ }
+ const p=page({host:"narcisomaterial.com.br",search:"?nome=Fulana",referrer:"https://narcisomaterial.com.br/blog/?name=Fulana"});
  assert.equal(p.config().page_referrer,"https://narcisomaterial.com.br/");
+ // Links de WhatsApp: com JavaScript o texto sai do href; o clique abre o endereço completo.
+ {
+  const mk=(href,target)=>({href,target,attrs:{href},setAttribute(k,v){this.attrs[k]=v;this.href=v},closest:()=>null});
+  const a=mk(NUMBER+"?text=Ol%C3%A1!%20Quero%20um%20or%C3%A7amento","_blank"),b=mk(NUMBER+"?text=Oi"),c=mk(NUMBER),d=mk("https://narcisomaterial.com.br/?x=1");
+  const w=page({links:[a,b,c,d]});
+  assert.equal(a.href,NUMBER);assert.equal(b.href,NUMBER);assert.equal(c.href,NUMBER);assert.equal(d.href,"https://narcisomaterial.com.br/?x=1");
+  const fire=(type,link,extra={})=>{let prevented=false;const ev={target:{closest:()=>link},button:0,defaultPrevented:false,preventDefault(){prevented=true},...extra};for(const f of w.doc.handlers[type]||[])f(ev);return prevented};
+  // Mesmo aba (sem target): navega para o endereço completo; nova aba (target=_blank, Ctrl, botão do meio): window.open.
+  assert.equal(fire("click",b),true);assert.deepEqual(w.opened,[NUMBER+"?text=Oi"]);
+  assert.equal(fire("click",a),true);assert.deepEqual(w.popups.at(-1),[NUMBER+"?text=Ol%C3%A1!%20Quero%20um%20or%C3%A7amento","_blank","noopener,noreferrer"]);
+  fire("click",b,{ctrlKey:true});assert.equal(w.popups.at(-1)[0],NUMBER+"?text=Oi");
+  assert.equal(fire("auxclick",b,{button:1}),true);assert.equal(w.popups.length,3);
+  // Link sem mensagem e clique já tratado por outro script: comportamento nativo.
+  assert.equal(fire("click",c),false);assert.equal(fire("click",b,{defaultPrevented:true}),false);
+  // O evento continua saindo, sem o texto.
+  const wa=w.events().filter(e=>e[1]==="whatsapp_click");assert.equal(wa.length,5);assert.ok(!/text=|Quero|Oi/.test(JSON.stringify(w.calls())));
+ }
  const lost=page({is404:true,pathname:"/fulana@mail.com/",search:"?q=x",referrer:"https://exemplo.com/perfil/fulana@mail.com?x=1",form:"quoteForm",fields:cases[0].fields});
  lost.click(NUMBER);
  assert.equal(lost.config().page_location,"https://localhost/404/");assert.equal(lost.config().page_referrer,"https://exemplo.com/");
