@@ -147,7 +147,27 @@ check(dupIds.length === 0, 'id duplicado: ' + [...new Set(dupIds)].join(', '));
 for (const id of ['siteSearch', 'searchInput', 'searchPanel', 'searchResults', 'searchStatus', 'menuButton', 'mainNav', 'themeButton', 'currentYear', 'orcamento', 'calcular', 'conteudo']) {
   check(ids.includes(id), 'id exigido pelos scripts ausente: #' + id);
 }
-check(/<script[^>]*src="\/assets\/site\.js[^"]*"[^>]*defer/.test(html) && /<script[^>]*src="\/assets\/home\.js[^"]*"[^>]*defer/.test(html), 'site.js e home.js precisam ser carregados com defer');
+// Tipo e função dos elementos de que os scripts dependem, e o caminho sem JavaScript.
+const tagWithId = (tag, id, extra = '') => new RegExp('<' + tag + '(?=[^>]*\\sid="' + id + '")' + extra + '[^>]*>').test(body);
+check(tagWithId('form', 'siteSearch', '(?=[^>]*\\saction="/materiais/")'), 'busca: #siteSearch precisa ser <form action="/materiais/"> (caminho sem JavaScript)');
+check(tagWithId('input', 'searchInput'), 'busca: #searchInput precisa ser <input>');
+check(tagWithId('button', 'menuButton') && tagWithId('nav', 'mainNav') && tagWithId('button', 'themeButton'), 'menu e tema: #menuButton e #themeButton <button>, #mainNav <nav>');
+check(tagWithId('form', 'alv-quote-form', '(?=[^>]*\\sdata-cta="formulario")'), 'formulário precisa declarar data-cta="formulario"');
+// Cada cartão leva o próprio item (não basta o item estar na lista de site.js).
+const cardItems = { cimento: 'cimento', areia: 'areia', brita: 'brita', blocos: 'blocos_tijolos', argamassas: 'argamassas', 'outros-insumos': 'outros_insumos' };
+for (const [id, item] of Object.entries(cardItems)) {
+  const card = (body.match(new RegExp('<article class="cx-subcat" id="' + id + '"[\\s\\S]*?</article>')) || [''])[0];
+  const found = [...card.matchAll(/data-cta-item="([^"]*)"/g)].map(m => m[1]);
+  check(found.length === 1 && found[0] === item, 'cartão #' + id + ' deve levar cta_item "' + item + '" (encontrado: ' + found.join(',') + ')');
+}
+const products = [...body.matchAll(/<li class="cx-product">([\s\S]*?)<\/li>/g)].map(m => [(m[1].match(/<h4>([^<]*)<\/h4>/) || [])[1], (m[1].match(/data-cta-item="([^"]*)"/) || [])[1]]);
+check(JSON.stringify(products) === JSON.stringify([['Cimento Nassau', 'cimento_nassau'], ['Argamassa ACIII', 'argamassa_aciii']]), 'vitrine: produtos e cta_item esperados (Cimento Nassau/cimento_nassau, Argamassa ACIII/argamassa_aciii): ' + JSON.stringify(products));
+// Imagem do hero: preload com o mesmo arquivo, candidatos e tamanhos do <img>.
+const preload = (html.match(/<link rel="preload" as="image"[^>]*>/) || [''])[0];
+const heroImg = (body.match(/<figure class="hx-hero-media"><img[^>]*>/) || [''])[0];
+const attr = (tag, a) => (tag.match(new RegExp('\\s' + a + '="([^"]*)"')) || [])[1];
+check(Boolean(preload) && attr(preload, 'imagesrcset') === attr(heroImg, 'srcset') && attr(preload, 'imagesizes') === attr(heroImg, 'sizes') && attr(preload, 'href') === attr(heroImg, 'src'), 'preload da imagem do hero ausente ou diferente do <img>');
+check(/<script[^>]*src="\/assets\/site\.js[^"]*"[^>]*defer/.test(html) &&/<script[^>]*src="\/assets\/home\.js[^"]*"[^>]*defer/.test(html), 'site.js e home.js precisam ser carregados com defer');
 
 // Nada de preço, avaliação, horário, estoque garantido ou nova condição comercial.
 const visible = norm(html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' '));
@@ -158,13 +178,13 @@ for (const [re, why] of [[/R\$\s?\d/, 'preço'], [/avalia(ção|ções)|estrelas
 // Entrega: só a frase autorizada, exatamente uma vez; nenhuma outra menção a frete ou entrega sem custo.
 const freightSentence = 'A entrega não tem cobrança de frete nos bairros atendidos; informe o bairro da obra para verificar cobertura e prazo.';
 check(visible.split(freightSentence).length - 1 === 1, 'a frase autorizada sobre entrega deve aparecer exatamente uma vez');
-// Qualquer termo de entrega, transporte ou gratuidade fora da frase autorizada precisa estar na lista abaixo
-// (hoje só "Calculadoras gratuitas" e "Estimativas gratuitas"). Texto novo com esses termos exige revisão e entrada aqui.
+// Qualquer termo de entrega, transporte ou gratuidade fora da frase autorizada falha. As exceções valem só para as
+// expressões exatas abaixo, retiradas do texto antes da busca. Texto novo com esses termos exige revisão e entrada aqui.
 const outside = visible.split(freightSentence).join(' ');
-const allowedNear = [/Calculadoras gratuitas/, /Estimativas gratuitas/];
-for (const m of outside.matchAll(/entreg|frete|transport|\blev(o|a|amos)\b|sem cobr|sem custo|grát|gratuit|cortesia|brinde|de graça/gi)) {
-  const near = outside.slice(Math.max(0, m.index - 40), m.index + 40);
-  check(allowedNear.some(re => re.test(near)), 'menção nova a entrega, transporte ou gratuidade: ' + near);
+const allowedPhrases = ['Calculadoras gratuitas', 'Estimativas gratuitas'];
+const rest = allowedPhrases.reduce((t, p) => t.split(p).join(' '), outside);
+for (const m of rest.matchAll(/entreg|frete|transport|\blev(o|a|amos)\b|sem cobr|sem custo|grát|gratuit|cortesia|brinde|de graça|imediat/gi)) {
+  check(false, 'menção nova a entrega, transporte ou gratuidade: ' + rest.slice(Math.max(0, m.index - 40), m.index + 40));
 }
 
 if (errors.length) {

@@ -4,6 +4,8 @@ Data: 06/12/2026. Branch: `fase-3-categorias`, criada a partir da `main` publica
 
 **Nenhum arquivo do site foi alterado nesta etapa.** Este documento fica em `docs/`, que o build não publica.
 
+**Atenção:** as observações abaixo descrevem o site **antes do piloto**. A alvenaria já mudou desde então; veja [fase-3-piloto.md](fase-3-piloto.md). Os modelos da seção 7, como vitrine com fotos e formulário pré-selecionado, são proposta, não descrição do que foi entregue.
+
 ## 1. Fontes e limites
 
 | Fonte | Situação |
@@ -122,7 +124,7 @@ Legenda: **[C]** comprovado no código ou no site publicado; **[H]** hipótese q
 - **Conteúdo [C]:** 538 palavras e 5 perguntas frequentes.
 - **Links [C]:**
   - recebe links de apenas **4 páginas**: home, materiais e 2 guias de área gourmet;
-  - não aparece no rodapé, que lista só as 6 categorias de `/materiais/`;
+  - não aparece no rodapé das páginas de categoria, que lista só as 6 categorias de `/materiais/`. O rodapé da home, desde a fase 2, já a inclui;
   - não liga para os 2 guias de churrasqueira que ligam para ela.
 - **Dados estruturados [C]:** `CollectionPage`, `ItemList` com os 3 modelos e `BreadcrumbList`.
 - **Sazonalidade [H]:** procura provavelmente maior no fim do ano e no verão.

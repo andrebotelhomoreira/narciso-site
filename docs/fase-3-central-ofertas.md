@@ -85,7 +85,7 @@ O `scripts/build-blog.mjs` ganha uma etapa de ofertas, sem dependências novas.
    - texto alternativo presente quando há imagem;
    - nenhum campo com URL externa fora da lista permitida.
 2. **Geração**:
-   - `/ofertas/` com três blocos: vigentes, próximas e histórico;
+   - `/ofertas/` com as campanhas ordenadas por data e títulos neutros ("Campanhas" e "Histórico"). A divisão em vigentes, próximas e encerradas e os selos são aplicados no navegador (camada b, seção 5), para que uma campanha vencida nunca fique sob um título estático de "vigentes";
    - `/ofertas/{slug}/` para cada campanha;
    - entradas no `sitemap.xml`. Uma campanha encerrada continua no sitemap, com `lastmod` do encerramento.
 3. **Estado calculado na data do build**, no fuso de São Paulo:
@@ -166,7 +166,7 @@ O visual reaproveita os componentes da home e da categoria piloto (`hx-`, `cx-`)
 ## 10. Critérios de aceite
 
 1. Cadastrar, publicar e encerrar uma campanha de teste num Deploy Preview, sem tocar em HTML.
-2. Uma campanha com `end` no passado aparece como encerrada:
+2. Uma campanha com `end` no passado aparece como encerrada (sem a camada c, que não está ativada):
    - no HTML gerado depois do vencimento;
    - numa página **gerada antes do vencimento e aberta depois**: sem JavaScript, só datas e CTA neutro, sem selo de vigência nem `Offer`; com JavaScript, encerrada pela camada (b), com o relógio adiantado no teste.
 3. A baseline de SEO das duas páginas atuais não muda sem aprovação explícita.

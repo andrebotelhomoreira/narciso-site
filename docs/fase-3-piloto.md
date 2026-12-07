@@ -51,7 +51,7 @@ A página segue a mesma ordem de leitura da home: escolher, calcular, cotar.
     - a organização da lista.
 12. **Rodapé da home** e **barra fixa no celular**, com "Calcular" e "Orçamento de alvenaria".
     - O link do rodapé para o guia do cimento diz só "Onde comprar cimento em Vila Velha". A frase de frete aparece uma única vez na página, no texto original.
-    - Ao navegar pelo teclado, um elemento parcialmente coberto pela barra é trazido para cima dela, e o primeiro Tab ativa o layout completo. Verificado em navegador (360 e 390 px, 160 Tabs, sem nenhum elemento coberto depois da rolagem). Não foi testado em aparelho real com teclado físico.
+    - Teclado: um elemento parcialmente coberto pela barra é trazido para cima dela, e o primeiro Tab ativa o layout completo. Verificado em navegador (360 e 390 px, 160 Tabs, nenhum elemento coberto depois da rolagem). **Limites:** em aparelho de toque com teclado físico, campos de texto ficam por conta da rolagem nativa (o ajuste não age neles para não brigar com o teclado virtual), e telas muito baixas não foram testadas. Também não foi testado em aparelho real.
 
 **Preservado e verificado por `scripts/test-categoria-piloto.mjs`:**
 - URL, title, description, robots, canonical, H1, Open Graph e Twitter;
@@ -106,7 +106,12 @@ O cabeçalho e o rodapé antigos foram trocados pelos da home. Todos os destinos
 
 Se um id da busca mudar, as sugestões param e o envio cai em `/materiais/`, perdendo o termo digitado. Por isso o teste falha antes de publicar.
 
-Ficam exclusivos da home e não se aplicam às categorias: `content-visibility` das seções (`hx-full`) e as animações de entrada.
+**Renderização sob demanda:** as seções abaixo da dobra usam `content-visibility:auto` (reserva de 900 px por bloco), como na home. O layout completo (classe `hx-full`) é ativado por:
+- um script de uma linha no `<head>`, quando o endereço tem `#`;
+- `home.js`, antes de cliques em âncoras;
+- `site.js`, no primeiro Tab (só nas páginas `.cx-page`).
+
+Na impressão, todas as seções aparecem, mas as respostas do FAQ fechadas continuam recolhidas. Mudança de `#` sem clique (por exemplo, voltar no histórico) não ativa o layout completo. As animações de entrada continuam exclusivas da home.
 
 **Manutenção:** a primeira parte de `categoria.css` repete, para `.cx-page`, as regras da home que dependem da classe `.home`: tokens, menu, foco e link de salto. **Se a home mudar essas regras, atualize os dois arquivos.**
 
@@ -127,7 +132,7 @@ Só depois de aprovação, categoria a categoria.
 - `select_content` (agora também com as calculadoras e os guias da categoria);
 - `contact_click` / `click_directions`.
 
-**Parâmetros novos**, enviados só a partir de páginas que declaram categoria e botões:
+**Parâmetros novos.** `page_category` vai em todo `whatsapp_click`, `quote_form_start` e `quote_request` de uma página com `data-page-category` (hoje só o piloto). `cta_location` e `cta_item` vão só quando o botão está dentro de um bloco com `data-cta`:
 
 | Parâmetro | Origem | Valores |
 |---|---|---|
@@ -159,21 +164,71 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 | `test-home-busca`, `test-home-preservacao`, `test-guia-obra` | A home e as calculadoras não mudaram |
 
 **Navegador**, local, com GA e WhatsApp bloqueados:
-- a 390 px, os 13 links de WhatsApp clicáveis (11 no conteúdo e na barra, com `data-cta`, mais o telefone do cabeçalho e o botão flutuante, sem posição) enviam `whatsapp_click` com `page_category` e, quando há, `cta_location` e `cta_item` corretos. A página tem 14 links de WhatsApp no HTML, contando o do rodapé;
+- a 390 px, 13 dos 14 links de WhatsApp clicados por script: os 11 do conteúdo e da barra (com `data-cta`), mais o telefone da faixa superior (oculto nessa largura) e o ícone do rodapé, sem posição. Todos enviam `whatsapp_click` com `page_category`, e os 11 também com `cta_location` e, nos cartões, `cta_item` corretos;
 - formulário vazio ou só com espaços bloqueado, com mensagem de erro associada, `aria-invalid` e foco na lista;
 - formulário preenchido abre a mensagem certa, sem texto digitado nos eventos;
 - busca: resultados e fallback;
 - âncoras, barra fixa, foco visível e contraste acima de 4,5:1 nos componentes `cx-`, nos temas claro e escuro;
 - fluxo categoria → tijolos, concreto e argamassa, com resultado.
 
-## 5. Modelos e revisão
+## 5. Mudanças que valem para todas as páginas
+
+`site.js` é compartilhado. Além do que é exclusivo das páginas `.cx-page`, mudam em todo o site:
+- **Menu do celular:**
+  - aberto pelo teclado, leva o foco ao primeiro link;
+  - fecha quando o foco sai dele, porque aberto cobriria o elemento focado abaixo do cabeçalho (WCAG 2.4.11);
+  - Esc devolve o foco ao botão.
+- **`quote_category`:** sai da lista fechada de cada formulário. Um valor fora dela vira `outro`, e os 22 valores atuais continuam iguais.
+
+## 6. Desempenho medido
+
+**Método:**
+- Chrome sem interface, com 4G lento emulado (562,5 ms de latência, 180 KB/s) e CPU 4× mais lenta.
+- Produção e Deploy Preview em ordem intercalada, na mesma rede e no mesmo momento.
+- Mediana de 5 a 7 cargas.
+- GA, WhatsApp e o script de colaboração da Netlify bloqueados. Esse script só existe no preview.
+- A home serve de controle: ela é igual nos dois ambientes.
+- Medido em 06/12/2026, versão `64862d9`. São medições de laboratório, não dados de usuários reais.
+
+| Página | Largura | Produção (LCP) | Preview (LCP) | Diferença | Transferido | CLS |
+|---|---|---|---|---|---|---|
+| Alvenaria | 390 px | 2216 ms (H1) | 2396 ms (H1) | +180 ms | 285 → 243 KB | 0 → 0 |
+| Alvenaria | 1440 px | 2376 ms (imagem) | 2612 ms (imagem) | +236 ms | 224 → 243 KB | 0 → 0 |
+| Home, controle | 390 px | 2220 ms | 2272 ms | +52 ms | igual | 0 |
+| Home, controle | 1440 px | 2432 ms | 2500 ms | +68 ms | igual | 0,009 |
+
+**Leitura dos números:**
+- A página nova tem mais conteúdo e carrega `home.css`, `categoria.css` e `home.js`.
+- No celular, transfere 15% menos dados que a antiga, porque a imagem do hero agora é escolhida pelo tamanho real.
+- O custo líquido, descontado o controle, é de cerca de 130 a 170 ms de LCP nessas condições extremas.
+- Antes do `content-visibility`, a diferença no celular era de cerca de 600 ms.
+
+## 7. Modelos e revisão
 
 - **Implementação:** Claude (Opus 5.5).
 - **Revisão independente:** Codex (gpt-6.2-sol). O nível de esforço foi conferido no log local de cada sessão (`~/.codex/sessions/.../rollout-*.jsonl`, campo `effort`).
 
-_Rodadas e achados: ver o relatório final do PR._
+| Etapa | Esforço (conferido no log) | Sessão | Resultado |
+|---|---|---|---|
+| Diagnóstico | high | 01a24da2 | Escolha do piloto |
+| Implementação, rodada 1 | high | 01a24dc4 | Reprovado, 7 achados, corrigidos em `c46ce19` |
+| Implementação, rodada 2 | high | 01a24dcc | Reprovado: rolagem do foco, testes e documentos. Corrigido em `64862d9` |
+| Auditoria final | xhigh | 01a24deb | Reprovado: 2 bloqueios (UTM e menu); veja a seção 8 |
 
-## 6. Reversão
+## 8. Pendências para decisão
+
+1. **Parâmetros UTM no GA4.** Esta regra é anterior, da fase 0, e vale para o site inteiro:
+   - `page_location` leva os `utm_*` da URL quando eles têm formato de código;
+   - um link montado com `utm_term=Maria_Silva` enviaria esse texto ao GA4.
+   - **Não foi alterado neste PR**, porque muda a medição de campanhas em todas as páginas.
+   - Opções:
+     - (a) aceitar só valores de uma lista de campanhas aprovadas;
+     - (b) enviar só `utm_source`, `utm_medium` e `utm_campaign` e descartar `utm_term` e `utm_content`;
+     - (c) manter como está e orientar quem cria os links.
+2. **Cabeçalho fixo.** O cabeçalho é `position:sticky`, mas não fica fixo em nenhuma página, nem na home publicada, porque `body{overflow-x:hidden}` anula o sticky. É anterior à fase 3 e não foi alterado.
+3. **Dimensões no GA4.** Registrar `page_category`, `cta_location` e `cta_item` (seção 3).
+
+## 9. Reversão
 
 - Toda a mudança está num único PR. `git revert` do merge restaura a página, `assets/construcao-alvenaria.css` e `site.js`.
 - `site.js` é compatível nos dois sentidos: sem `data-page-category` e `data-cta`, os eventos ficam idênticos aos de antes.

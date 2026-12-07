@@ -25,12 +25,21 @@
     });
     // Navegação mobile com estado ARIA e fechamento por Esc.
     function closeMenu(){if(!mainNav || !menuButton)return;mainNav.classList.remove('open');menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-label','Abrir menu');}
-    if(menuButton && mainNav) menuButton.addEventListener('click', () => {
+    if(menuButton && mainNav) menuButton.addEventListener('click', (event) => {
       const isOpen = mainNav.classList.toggle('open');
       menuButton.setAttribute('aria-expanded',String(isOpen));
       menuButton.setAttribute('aria-label',isOpen ? 'Fechar menu' : 'Abrir menu');
+      // Aberto pelo teclado (Enter/Espaço geram clique com detail 0): os links vêm antes do botão no HTML,
+      // então o foco vai para o primeiro link; Esc ou Tab para fora fecham e devolvem o fluxo normal.
+      if(isOpen && event && event.detail === 0){const first = mainNav.querySelector('a');if(first) first.focus();}
     });
     if(mainNav) mainNav.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+    // Foco que sai do menu aberto (Tab depois do botão ou do último link) fecha o menu: aberto, ele cobriria o
+    // elemento focado logo abaixo do cabeçalho (WCAG 2.4.11).
+    document.addEventListener('focusin', (event) => {
+      if(!mainNav || !menuButton || !mainNav.classList.contains('open')) return;
+      if(!mainNav.contains(event.target) && !menuButton.contains(event.target)) closeMenu();
+    });
     document.addEventListener('keydown', (event) => {
       if(event.key !== 'Escape') return;
       const wasOpen = mainNav && mainNav.classList.contains('open');
