@@ -196,6 +196,12 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
   assert.throws(()=>Object.defineProperty(r.doc,"referrer",{configurable:true,get:()=>"https://maria-silva.exemplo.com/"}),TypeError);
   assert.equal(r.doc.referrer,"","referência continua a controlada");
   r.click(NUMBER);assert.equal(r.events().length,1,"medição continua");assert.ok(!/maria|exemplo/i.test(JSON.stringify(r.calls())));
+  // Também quando o valor inicial já é o seguro (vazio ou origem fixa): a trava é aplicada do mesmo jeito.
+  for(const [ref,safe] of [["",""],["https://www.google.com/","https://www.google.com/"]]){
+   const z=page({host:"narcisomaterial.com.br",referrer:ref});
+   assert.throws(()=>Object.defineProperty(z.doc,"referrer",{configurable:true,get:()=>"https://maria-silva.exemplo.com/"}),TypeError,"referência inicial "+JSON.stringify(ref));
+   assert.equal(z.doc.referrer,safe);
+  }
   // Referência já travada por outro código antes do site: sem como controlar, sem GA4.
   const lk=page({...cases[0],host:"narcisomaterial.com.br",referrer:"https://maria-silva.exemplo.com/",lockReferrer:true});
   assert.equal(lk.scripts.length,0);assert.equal(lk.calls().length,0);assert.equal(lk.window["ga-disable-G-QGH5GMDCHL"],true);
@@ -387,6 +393,21 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
   assert.equal(est(t,"Regras de ativação",rules),"INCONCLUSIVO");assert.equal(est(t,"Ocultação do parâmetro",rules),"INCONCLUSIVO");assert.equal(est(t,"Cliques de saída",rules),"INCONCLUSIVO");}
  {const t=base();const preds=[{function:"_eq",arg0:["macro",0],arg1:"gtm.click"},{function:"_eq",arg0:["macro",0],arg1:"gtm.js"}];
   assert.equal(est(t,"Ocultação do parâmetro",undefined,preds),"INCONCLUSIVO","ativação só em clique não é ativação na carga");}
+ // Reproduções da revisão 01a25174: regra impossível (gtm.init E gtm.js ao mesmo tempo), add sem if, índice inexistente,
+ // cláusula extra. Nenhuma pode deixar a ocultação (nem nada) em OK.
+ {const t=mod(t=>{T("__ogt_1p_data_v2")(t).vtp_isEnabled=false});const ri=t.findIndex(x=>x.function==="__ccd_auto_redact");const others=t.map((_,i)=>i).filter(i=>i!==ri);
+  for(const [nome,rules] of [
+   ["if com duas condições",[[["if",0],["add",...others]],[["if",0,1],["add",ri]]]],
+   ["add sem if",[[["if",0],["add",...others]],[["add",ri]]]],
+   ["índice inexistente",[[["if",0],["add",...t.map((_,i)=>i),99]]]],
+   ["cláusula extra",[[["if",0],["add",...t.map((_,i)=>i)],["block",ri]]]],
+   ["if sem predicado",[[["if"],["add",...t.map((_,i)=>i)]]]]]){
+   const r=avaliar(gt(t,rules));
+   assert.equal(r.find(c=>c.nome.startsWith("Regras de ativação")).estado,"INCONCLUSIVO",nome);
+   assert.ok(!r.some(c=>c.estado==="OK"&&c.obrigatorio&&!/conhecidas|repetida|Destino/.test(c.nome)),nome+": nenhum OK");
+  }
+  // Mesma configuração com a regra no formato real: tudo OK (o teste acima não passa por acaso).
+  assert.deepEqual(avaliar(gt(t)).filter(c=>c.obrigatorio&&c.estado!=="OK").map(c=>c.nome),[]);}
  // Tag repetida ou desconhecida contamina o resultado: nenhum OK global.
  for(const t of [mod(t=>{t.push({function:"__gct",vtp_trackingId:"G-QGH5GMDCHL"})}),mod(t=>{t.push({function:"__ccd_em_outbound"})})]){
   const r=avaliar(gt(t));assert.ok(r.some(c=>c.estado==="INCONCLUSIVO"));

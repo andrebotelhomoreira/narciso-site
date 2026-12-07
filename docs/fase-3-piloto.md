@@ -346,7 +346,8 @@ O PR elimina os três casos.
 | Auditoria final | xhigh | 01a24deb | Reprovado: 2 bloqueios (UTM e menu). Menu corrigido em `17151e6`; UTM resolvido em `2e102be` (opção A) |
 | Auditoria final 2 | xhigh | 01a24eab | Reprovado: referência lida pelo `gtag.js`, texto do WhatsApp em cliques automáticos, IDs de clique e falha segura. Corrigido em `0964b05` |
 | Auditoria final 3 | xhigh | 01a2508e | Reprovado. Resolvidos: WhatsApp nativo, IDs de clique e `sizes`. Bloqueios: verificador com falso `OK` possível, 404 com o caminho visível à tag, endereço não revalidado depois da carga e falha anterior à limpeza desligando os formulários. Corrigidos em `ff11e1c` |
-| Revisão focada | xhigh | 01a25169 | Reprovado, sem riscos críticos. 404 resolvida. Restavam:<br>- o verificador, que ignorava as regras de ativação, aparava espaços como a tag não faz e aceitava tag repetida;<br>- o caminho alterado depois da carga e a referência redefinível;<br>- o `gtag` criado fora do bloco protegido;<br>- a pendência da tag (administrativa).<br>Os itens técnicos foram corrigidos no commit seguinte |
+| Revisão focada | xhigh | 01a25169 | Reprovado, sem riscos críticos. 404 resolvida. Restavam:<br>- o verificador, que ignorava as regras de ativação, aparava espaços como a tag não faz e aceitava tag repetida;<br>- o caminho alterado depois da carga e a referência redefinível;<br>- o `gtag` criado fora do bloco protegido;<br>- a pendência da tag (administrativa).<br>Os itens técnicos foram corrigidos em `0089cd0` |
+| Confirmação | xhigh | 01a25174 | Reprovado, sem riscos críticos. Fechados: o caminho alterado, a referência e o `gtag` isolado. Restava uma regra de ativação impossível (`if` com duas condições) aceita pelo verificador. Corrigida no commit seguinte, com a forma estrita das regras e a referência travada mesmo quando o valor já é seguro |
 
 ## 8. Condições para publicar e pendências
 

@@ -61,7 +61,13 @@ export function avaliar(js) {
   const preds = Array.isArray(data.resource.predicates) ? data.resource.predicates : [];
   const macros = Array.isArray(data.resource.macros) ? data.resource.macros : [];
   const loadPred = k => { const p = preds[k]; return Boolean(p && p.function === '_eq' && Array.isArray(p.arg0) && p.arg0[0] === 'macro' && macros[p.arg0[1]] && macros[p.arg0[1]].function === '__e' && (p.arg1 === 'gtm.init' || p.arg1 === 'gtm.js')); };
-  const rulesOk = Boolean(rules) && rules.every(rule => Array.isArray(rule) && rule.every(c => Array.isArray(c) && (c[0] === 'add' || (c[0] === 'if' && c.slice(1).every(loadPred)))));
+  // Forma estrita, a do arquivo publicado: cada regra = exatamente um ["if", k] com UM predicado de carga e um
+  // ["add", ...] com índices de tags existentes. Qualquer outra forma (if com várias condições, add sem if,
+  // índice inexistente, cláusulas extras) não é interpretada.
+  const validIdx = i => Number.isInteger(i) && i >= 0 && i < tags.length;
+  const rulesOk = Boolean(rules) && rules.every(rule => Array.isArray(rule) && rule.length === 2 &&
+    Array.isArray(rule[0]) && rule[0].length === 2 && rule[0][0] === 'if' && loadPred(rule[0][1]) &&
+    Array.isArray(rule[1]) && rule[1].length >= 2 && rule[1][0] === 'add' && rule[1].slice(1).every(validIdx));
   if (rulesOk) add('Regras de ativação reconhecidas', 'OK', (rules || []).length + ' regras, só por carga da página', '');
   else add('Regras de ativação reconhecidas', 'INCONCLUSIVO', 'regra ou condição em formato não reconhecido', 'conferir manualmente');
   // 'sim' = acrescentada por uma regra de carga; 'nao' = nenhuma regra a acrescenta; 'inconclusivo' = regras desconhecidas.

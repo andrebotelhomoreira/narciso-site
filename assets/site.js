@@ -261,10 +261,15 @@
       // A referência também: o gtag.js lê document.referrer por conta própria (mesmo com page_referrer vazio), então
       // a página passa a expor só o valor controlado acima. Se isso não puder ser garantido, não há medição.
       const safeReferrer = referrerOrigin || '';
+      let referrerLocked = false;
       const cleanReferrer = () => {
         try {
-          // Não configurável: nenhum outro script consegue trocar o valor depois (a tentativa falha).
-          if (document.referrer !== safeReferrer) Object.defineProperty(document, 'referrer', {configurable: false, get: () => safeReferrer});
+          // Travada sempre na primeira vez, mesmo quando o valor já é o seguro (vazio ou origem fixa): não configurável,
+          // nenhum outro script consegue trocá-la depois (a tentativa falha). Se outro código já a travou, sem medição.
+          if (!referrerLocked) {
+            Object.defineProperty(document, 'referrer', {configurable: false, get: () => safeReferrer});
+            referrerLocked = true;
+          }
           return document.referrer === safeReferrer;
         } catch (e) { return false; }
       };

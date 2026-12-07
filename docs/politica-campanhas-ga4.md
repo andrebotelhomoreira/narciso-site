@@ -175,7 +175,7 @@ Um fragmento digitado depois, como `#nome=...`, é retirado. Se a limpeza não s
 
 **Caminho:** só rotas no formato do site (letras minúsculas, números, `-` e `/`). Uma página aberta com caminho fora desse formato não é medida, porque o caminho ficaria visível à tag.
 
-**Referência travada:** o valor controlado de `document.referrer` é definido sem possibilidade de troca (`configurable: false`). Outro script que tente redefini-lo recebe erro. Se outro código já tiver travado o campo antes, o site não consegue controlá-lo, e não há GA4 naquela navegação.
+**Referência travada:** o valor controlado de `document.referrer` é definido sem possibilidade de troca (`configurable: false`), sempre, mesmo quando já é o valor seguro (vazio ou a origem fixa). Outro script que tente redefini-lo recebe erro. Se outro código já tiver travado o campo antes, o site não consegue controlá-lo, e não há GA4 naquela navegação.
 
 **Limite conhecido:** entre uma mudança de endereço feita por outro código e a próxima conferência existe um intervalo curto, até o próximo evento do navegador ou do site.
 - O site não faz mudanças desse tipo.
@@ -280,6 +280,8 @@ Feitas por quem administra a propriedade. **A publicação depende delas.** Nada
 - Cada linha lê um campo exato. Formato não reconhecido, tag desconhecida, tag repetida, regra de ativação desconhecida, destino adicional ou campo com tipo inesperado dão `INCONCLUSIVO` ou `PENDENTE`, nunca `OK`.
 - **Formato duvidoso contamina tudo:** se a leitura do arquivo não for confiável, nenhuma verificação fica `OK`.
 - **Ativação:** uma configuração só conta se a tag que a aplica é ativada por uma regra de carga da página (`gtm.init` ou `gtm.js`). Uma ocultação configurada numa tag que nenhuma regra ativa é `PENDENTE`.
+  - Só a forma do arquivo publicado é interpretada: cada regra com **um** `if` e **um** predicado de carga, mais um `add` com índices de tags existentes.
+  - Qualquer outra forma dá `INCONCLUSIVO`: `if` com várias condições (que podem ser impossíveis), `add` sem `if`, índice inexistente ou cláusula extra.
 - **Lista de parâmetros ocultados:** lida como a própria tag lê, dividida por vírgula, sem aparar espaços nem mudar maiúsculas.
   - `"nome, text"` **não** oculta `text`, porque o item é `" text"`.
   - No painel, os parâmetros devem ser cadastrados sem espaços.
@@ -318,7 +320,10 @@ A auditoria no navegador, com as requisições reais do GA4 interceptadas antes 
 **Método:**
 - Chrome sem interface, com o `gtag.js` verdadeiro carregado da rede.
 - As páginas são servidas do build local como se fossem `https://narcisomaterial.com.br`, pelo protocolo de depuração do Chrome.
-- Toda requisição ao Google (`google-analytics.com`, `googletagmanager.com`, `google.com/g/collect`, `doubleclick`) e ao WhatsApp é **capturada e cancelada antes de sair da máquina**, e o resultado é decodificado.
+- As requisições da página ao Google (`google-analytics.com`, `googletagmanager.com`, `google.com/g/collect`, `doubleclick`) e as navegações da aba principal ao WhatsApp são **capturadas e canceladas antes de sair da máquina**, e o resultado é decodificado.
+- **Exceções:**
+  - o download da biblioteca `gtag.js` e das fontes é liberado: é o que permite testar a biblioteca real, e não leva dados da visita;
+  - abas novas abertas por Ctrl+clique ou pelo botão do meio não passam pela interceptação. Elas só levam dados fictícios ao WhatsApp.
 - **Nenhum evento chegou à propriedade de produção.**
 - Cada requisição ao Google é procurada pelos termos dos dados fictícios, já decodificados.
 - Todas as chaves de todas as requisições também são listadas, para achar dados criptografados (`em`, `ec_mode`), que não contêm o texto original.
