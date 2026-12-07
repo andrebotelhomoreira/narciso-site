@@ -267,7 +267,7 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 | Diagnóstico | high | 01a24da2 | Escolha do piloto |
 | Implementação, rodada 1 | high | 01a24dc4 | Reprovado, 7 achados, corrigidos em `c46ce19` |
 | Implementação, rodada 2 | high | 01a24dcc | Reprovado: rolagem do foco, testes e documentos. Corrigido em `64862d9` |
-| Auditoria final | xhigh | 01a24deb | Reprovado: 2 bloqueios (UTM e menu). Corrigidos em `2e102be` (política de campanhas) e no menu (foco) |
+| Auditoria final | xhigh | 01a24deb | Reprovado: 2 bloqueios (UTM e menu). Menu corrigido em `17151e6`; UTM resolvido em `2e102be` (opção A) |
 
 ## 8. Pendências para decisão
 
