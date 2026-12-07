@@ -287,6 +287,7 @@ Feitas por quem administra a propriedade. **A publicação depende delas.** Nada
   - **Desativada:** `vtp_isEnabled=false`, **e** o modelo servido da tag (`__ogt_1p_data_v2`) tem como primeira instrução executável a saída antecipada `if (!isEnabled) { gtmOnSuccess(); return; }`. A detecção automática nem é lida, e por isso `vtp_isAutoEnabled` some do arquivo (versão 2). Sem essa saída comprovada, `vtp_isEnabled=false` sozinho dá `INCONCLUSIVO`.
     - O modelo é lido na estrutura do bloco `var data`, em `data.runtime`, onde a tag procura a função pelo nome. Nunca por busca de texto.
     - Modelo ausente de `data.runtime`, repetido ou só em outro campo do arquivo dá `INCONCLUSIVO`.
+    - `data.runtime` precisa ter só declarações de primeiro nível (funções `50` e módulos `52`), com nomes únicos, e o nome do modelo só pode aparecer na própria declaração. Qualquer instrução capaz de redefinir o modelo depois dá `INCONCLUSIVO`.
   - **Não carregada:** a tag `__ogt_1p_data_v2` inteira ausente, com todas as demais conhecidas.
   - Com `vtp_isEnabled=true`, é preciso `vtp_isAutoEnabled=false` (booleano). `true` dá `PENDENTE`, e campo ausente dá `INCONCLUSIVO`.
 - **Saída:** 0 = tudo OK; 1 = algo obrigatório pendente; 3 = nada pendente, mas algo inconclusivo; 2 = arquivo não baixado.

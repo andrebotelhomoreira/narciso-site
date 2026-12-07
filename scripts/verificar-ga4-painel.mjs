@@ -41,7 +41,16 @@ export function earlyExit(js) {
   const data = lerDados(js);
   const runtime = data && Array.isArray(data.runtime) ? data.runtime : null;
   if (!runtime) return 'data.runtime ausente ou ilegível';
-  const found = runtime.filter(x => Array.isArray(x) && x[1] === '__ogt_1p_data_v2');
+  // Forma do arquivo servido: data.runtime só com declarações de primeiro nível ([50, nome, ...] funções e
+  // [52, nome, ...] módulos), nomes de texto e únicos. Qualquer outra instrução (por exemplo, um bloco que execute
+  // uma segunda declaração do modelo e o substitua) não é interpretada. E o nome do modelo só pode aparecer uma
+  // vez em todo o runtime, na própria declaração: nenhuma outra parte pode reatribuí-lo.
+  const decl = x => Array.isArray(x) && (x[0] === 50 || x[0] === 52) && typeof x[1] === 'string';
+  if (!runtime.every(decl)) return 'data.runtime com instrução que não é declaração';
+  const names = runtime.map(x => x[1]);
+  if (new Set(names).size !== names.length) return 'data.runtime com nomes repetidos';
+  if (JSON.stringify(runtime).split('"__ogt_1p_data_v2"').length - 1 !== 1) return 'nome do modelo citado fora da declaração';
+  const found = runtime.filter(x => x[1] === '__ogt_1p_data_v2');
   if (!found.length) return 'modelo ausente de data.runtime';
   if (found.length > 1) return 'modelo repetido em data.runtime';
   const tpl = found[0];
