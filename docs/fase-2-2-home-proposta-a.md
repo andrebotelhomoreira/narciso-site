@@ -89,3 +89,31 @@ Verificação depois das correções:
   - `data-track` nos links novos;
   - controles ocultos sem JS.
 - Capturas em 1440, 1280, 1100, 768, 390 e 360 px, nos dois temas, sem rolagem horizontal.
+
+### Verificação do Codex (xhigh, sessão 01a25284)
+
+Resultado: **REPROVADO**.
+
+- Resolvidos: 4, 5, 6 e 7.
+- Parciais: 1, 2, 3, 8 e 9.
+- Achados novos: quatro.
+
+Correções:
+
+- **Menu × barra de orçamento:** o `inert` da barra passa a ser calculado num único ponto (`!visível || menu aberto`). O menu não restaura mais estados antigos.
+- **Troca de largura:** com o menu aberto, ao passar de 760 px (por exemplo, girando o aparelho), ele fecha pelo próprio botão do `site.js`. O foco vai para a busca, e a página deixa de ficar inerte.
+- **Foco da busca:** `:focus-visible` com contorno de 3 px, sem depender da cor da borda (o contraste da borda em foco era de 1,04:1 no tema escuro).
+- **Faixa de departamentos:**
+  - rola em qualquer largura acima de 1000 px quando falta espaço;
+  - o contorno de foco é desenhado por dentro, sem recorte;
+  - a máscara de esmaecimento some enquanto há foco na lista.
+- **Sem JavaScript:** o botão de tema também fica oculto. O acesso ao catálogo sem JS continua pelos links da própria faixa e pelo "Ver categorias" do topo.
+- **`sizes`** calculado a partir das larguras medidas no navegador:
+  - imagem principal: 275 px em 1001 px de largura, 385 px em 1280 e 414 px no máximo;
+  - cartões: 221 px em 1001, 290 px em 1280 e 306 px no máximo.
+
+Testes acrescentados e aprovados:
+
+- a barra fica inerte com o menu aberto e volta a ser operável ao fechar;
+- o menu fecha e a página é liberada ao alargar para 1280 px, com o foco indo para a busca;
+- contorno de foco da busca no tema escuro.

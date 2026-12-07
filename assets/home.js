@@ -174,23 +174,35 @@
 // Interface da home (Fase 2.2). Tema, menu, formulários e eventos continuam no site.js; aqui só a apresentação.
 (() => {
   'use strict';
+  // A barra de orçamento depende de dois estados (menu aberto e posição na página); syncBar os combina num só lugar.
+  let menuOpen = false;
+  let syncBar = () => {};
+
   // Menu do celular: o estado (classe "open") continua no site.js. Aqui, só o foco:
   // ao abrir, o foco vai para o menu e o fundo fica inerte; ao fechar, volta ao botão que o abriu.
   const menuButton = document.getElementById('menuButton');
   const menuClose = document.getElementById('menuClose');
   const mainNav = document.getElementById('mainNav');
   if (menuButton && mainNav) {
-    const background = [...document.body.children].filter(el => el !== mainNav && !el.classList.contains('scrim') && el.tagName !== 'SCRIPT' && !(el instanceof SVGElement));
-    let wasOpen = false;
+    // A barra de orçamento fica de fora: o inert dela é calculado só por syncBar.
+    const background = [...document.body.children].filter(el => el !== mainNav && !el.classList.contains('scrim') && !el.hasAttribute('data-mobile-bar') && el.tagName !== 'SCRIPT' && !(el instanceof SVGElement));
     new MutationObserver(() => {
       const open = mainNav.classList.contains('open');
-      if (open === wasOpen) return;
-      wasOpen = open;
-      // Guarda e restaura o estado anterior (a barra móvel pode já estar inerte).
-      background.forEach(el => { if (open) { el.dataset.wasInert = el.inert ? '1' : ''; el.inert = true; } else { el.inert = el.dataset.wasInert === '1'; delete el.dataset.wasInert; } });
-      if (open) (menuClose || mainNav.querySelector('a')).focus();
-      else if (mainNav.contains(document.activeElement) || document.activeElement === document.body) menuButton.focus({preventScroll: true});
+      if (open === menuOpen) return;
+      menuOpen = open;
+      background.forEach(el => { el.inert = open; });
+      syncBar();
+      if (open) { (menuClose || mainNav.querySelector('a')).focus(); return; }
+      if (mainNav.contains(document.activeElement) || document.activeElement === document.body) {
+        // No desktop o botão do menu está oculto: o foco vai para a busca, primeiro controle visível equivalente.
+        const target = menuButton.offsetParent !== null ? menuButton : document.getElementById('searchInput');
+        if (target) target.focus({preventScroll: true});
+      }
     }).observe(mainNav, {attributes: true, attributeFilter: ['class']});
+    // Girar o aparelho ou alargar a janela com o menu aberto: fecha pelo próprio site.js (mesmo botão).
+    const desktop = window.matchMedia('(min-width: 761px)');
+    const onBreakpoint = () => { if (desktop.matches && mainNav.classList.contains('open')) menuButton.click(); };
+    if (desktop.addEventListener) desktop.addEventListener('change', onBreakpoint); else desktop.addListener(onBreakpoint);
     if (menuClose) menuClose.addEventListener('click', () => {
       if (menuButton.getAttribute('aria-expanded') === 'true') menuButton.click();
     });
@@ -233,8 +245,9 @@
     const update = () => {
       const show = heroOut && !quoteIn && busy.size === 0;
       bar.classList.toggle('is-visible', show);
-      bar.inert = !show;
+      bar.inert = !show || menuOpen;
     };
+    syncBar = update;
     new IntersectionObserver(e => { heroOut = !e[0].isIntersecting; update(); }).observe(hero);
     new IntersectionObserver(e => { quoteIn = e[0].isIntersecting; update(); }, {threshold: 0.15}).observe(quote);
     const hide = new IntersectionObserver(entries => {

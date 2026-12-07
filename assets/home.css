@@ -469,11 +469,6 @@ p { margin: 0; }
   #produtos .sec-head p { display: block; }
   .cat-body p { display: block; font-size: 13.5px; }
 }
-/* 3. Faixa de departamentos rola antes de faltar espaço */
-@media (max-width: 1180px) {
-  .dept-links { overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; }
-  .dept-links::-webkit-scrollbar { display: none; }
-}
 /* 4. Painel ancorado na faixa inteira, mesmo dentro da linha */
 .dept { position: relative; }
 /* 2. Barra móvel recolhida: invisível também para teclado e leitores de tela */
@@ -483,3 +478,16 @@ p { margin: 0; }
 html:not(.js) .hd-menu, html:not(.js) .dept-all { visibility: hidden; }
 .menu-mobile { visibility: hidden; }
 .menu-mobile.open { visibility: visible; }
+
+/* Verificação Codex (01a25284) */
+/* Foco da busca visível nos dois temas (o contorno não depende da cor da borda) */
+.search input:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+/* Faixa de departamentos: rola sempre que faltar espaço, com folga para o contorno de foco e sem máscara durante o foco */
+@media (min-width: 1001px) {
+  .dept-links { overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; }
+  .dept-links::-webkit-scrollbar { display: none; }
+  .dept-links a:focus-visible { outline-offset: -3px; }
+}
+.dept-links:focus-within { -webkit-mask-image: none; mask-image: none; }
+/* Sem JavaScript, o botão de tema também não aparece (depende do site.js) */
+html:not(.js) #themeButton { visibility: hidden; }
