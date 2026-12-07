@@ -2,20 +2,29 @@
 
 **Situação:** em revisão no PR #14 (fase 3). Vale para o site inteiro, porque `assets/site.js` é carregado em todas as páginas.
 
-**Decisão do dono do site (opção A):** só passam ao GA4 valores de campanha previamente autorizados.
+**Decisões do dono do site:**
+- campanhas: opção A, só valores previamente autorizados;
+- IDs de clique publicitários: opção A, todos descartados por enquanto;
+- referência: só categorias controladas;
+- início do GA4: falha segura;
+- links de WhatsApp: funcionamento nativo completo, com a coleta automática de cliques e formulários desligada no painel.
 
-**Fonte única:** o objeto `campaignPolicy` em `assets/site.js`. A tabela da seção 2 precisa repetir exatamente as mesmas listas; o teste `scripts/test-orcamento.mjs` falha se código e documento divergirem.
+**Fonte única:** `assets/site.js` (`campaignPolicy`, `clickIds` e `referrerPolicy`). As tabelas das seções 2, 3 e 5 repetem exatamente essas listas. O teste `scripts/test-orcamento.mjs` falha se código e documento divergirem.
 
 ## 1. Regra
 
 1. **Nada é detectado ou adivinhado.** O site não tenta reconhecer nomes, telefones ou e-mails: ele aceita só valores de listas fechadas, e todo o resto é descartado.
-2. **Valor recusado some.** Ele nunca é trocado por outro valor, nem por uma campanha genérica ou fictícia.
+2. **Valor recusado some.** Ele nunca é trocado por outro valor, nem por uma campanha, origem ou sessão inventada.
 3. **Os `utm_*` valem em conjunto.** Sem `utm_source` **e** `utm_medium` aceitos, todos os `utm_*` daquela visita são descartados. Com os dois aceitos, cada um dos demais passa só se estiver na lista dele.
-4. **Maiúsculas e minúsculas:** a comparação ignora a diferença, e o valor enviado é o da lista, sempre em minúsculas. Assim "Google" e "google" não viram duas origens no relatório.
-5. **IDs de clique das plataformas** (seção 3) são gerados por elas e não podem ser listados. Passam só as chaves conhecidas, com formato de token: tamanho mínimo, apenas letras, números e `_ - . ~ *`, letras **e** números presentes, sem sequência de 8 dígitos ou mais.
+4. **Maiúsculas, codificação e repetição:**
+   - a comparação é feita depois de decodificar o valor (`%6F` vira `o`) e ignora maiúsculas;
+   - o valor enviado é o da lista, sempre em minúsculas;
+   - se o parâmetro aparece duas vezes, vale o primeiro;
+   - espaço, `+`, letras de outros alfabetos e qualquer caractere a mais derrubam o valor.
+5. **IDs de clique publicitários** (seção 3): todos descartados.
 6. **Onde a regra vale:**
    - no `page_location` enviado ao GA4;
-   - **no próprio endereço da página**, que é limpo com `history.replaceState` antes de o `gtag.js` carregar. Assim nenhum recurso automático do GA4 que leia o endereço (por exemplo, a busca no site) encontra parâmetros recusados. O caminho e o `#` não mudam.
+   - **no próprio endereço da página**, limpo com `history.replaceState` antes de o `gtag.js` carregar (seção 6).
 
 ## 2. Valores aceitos
 
@@ -28,19 +37,41 @@
 | `utm_term` |  | Vazio de propósito: termo de pesquisa é texto livre. No Google Ads, os termos chegam ao GA4 pela vinculação das contas, sem passar pela URL |
 | `utm_id` |  | IDs de campanha aprovados. Vazio. Um ID de campanha do Google Ads tem 10 a 11 dígitos, o mesmo tamanho de um celular com DDD, então não há como aceitar "qualquer número" com segurança |
 
-Qualquer parâmetro fora desta tabela e da seção 3 é descartado. Isso inclui `utm_` não padrão (`utm_extra`), `q`, `nome`, `email`, `tel` e qualquer outro.
+Qualquer parâmetro fora desta tabela é descartado. Isso inclui `utm_` não padrão (`utm_extra`), `q`, `nome`, `email`, `tel` e qualquer outro.
 
-## 3. IDs de clique aceitos
+## 3. IDs de clique publicitários: todos desativados
 
-| Parâmetro | Plataforma | Tamanho mínimo |
+Nenhum formato prova que o valor de um ID de clique não traz nome ou telefone. Um `gclid=Maria_Silva_27-90000-0000` tem cara de token. Por isso, enquanto o site não usar plataformas de anúncios, todos são descartados antes de o GA4 iniciar, do `page_location` e do endereço da página.
+
+| Parâmetro | Plataforma | Situação |
 |---|---|---|
-| `gclid`, `gbraid`, `wbraid`, `dclid` | Google Ads (marcação automática) | 20 |
-| `fbclid` | Meta (Facebook e Instagram) | 20 |
-| `msclkid` | Microsoft Ads | 16 |
-| `srsltid` | Google (resultados de produtos) | 20 |
-| `_gl` | Vinculador entre domínios do Google | 16 |
+| `gclid` | Google Ads (marcação automática) | desativado |
+| `gbraid` | Google Ads (iOS, app para web) | desativado |
+| `wbraid` | Google Ads (iOS, web para app) | desativado |
+| `dclid` | Google Display e Campaign Manager | desativado |
+| `srsltid` | Google (resultados de produtos) | desativado |
+| `_gl` | Vinculador entre domínios do Google | desativado |
+| `fbclid` | Meta (Facebook e Instagram) | desativado |
+| `msclkid` | Microsoft Ads | desativado |
+| `ttclid` | TikTok Ads | desativado |
+| `twclid` | X (Twitter) Ads | desativado |
+| `li_fat_id` | LinkedIn Ads | desativado |
 
-**Por que não basta o formato:** um ID de clique é um token aleatório gerado pela plataforma, e a proteção vem de aceitar só essas chaves. As regras de formato existem para barrar o caso de alguém escrever um nome, telefone ou e-mail no lugar do token: espaço, `@`, `%`, só letras, só dígitos ou uma sequência longa de dígitos derrubam o valor.
+Qualquer outro ID não listado também é descartado, porque não está em nenhuma lista.
+
+**Como habilitar um ID quando começar a usar uma plataforma de anúncios:**
+
+1. Habilitar um por vez, só o da plataforma em uso (por exemplo, `gclid` ao ligar o Google Ads).
+2. Em `assets/site.js`, acrescentar a chave em `clickIds`, por exemplo `const clickIds = {gclid: true};`.
+   - O valor ainda precisa ter forma de token: só letras, números e `_ - . ~`, entre 8 e 600 caracteres.
+   - Isso barra espaço, `@` e `%`, mas **não prova** a ausência de dado pessoal. Habilitar é uma decisão consciente sobre esse risco.
+3. Nesta tabela, trocar `desativado` por `habilitado` na linha do ID.
+4. Em `scripts/test-orcamento.mjs`:
+   - ajustar a verificação `const clickIds = {};`;
+   - tirar o ID da lista de descartados;
+   - incluir um caso positivo com um valor real da plataforma.
+5. Rodar `node scripts/test-orcamento.mjs` e a auditoria de requisições (seção 12) antes de publicar.
+6. **Google Ads:** além de habilitar `gclid`, `gbraid` e `wbraid`, vincular a conta ao GA4. Sem o `gclid`, um clique pago chega como `google / organic`.
 
 ## 4. Como aprovar uma campanha nova
 
@@ -51,7 +82,7 @@ Qualquer parâmetro fora desta tabela e da seção 3 é descartado. Isso inclui 
 
 **Meta Ads:** usar `utm_source={{site_source_name}}&utm_medium=paid_social&utm_campaign=<código aprovado>`. Não usar `{{campaign.name}}`, `{{adset.name}}` nem `{{ad.name}}`: são texto livre, digitado por quem cria o anúncio, e seriam descartados.
 
-**Google Ads:** manter a **marcação automática** (`gclid`) e vincular a conta do Google Ads ao GA4. Campanha, grupo de anúncios e palavra-chave chegam pela vinculação, sem UTM. UTM manual só com códigos aprovados.
+**Google Ads:** ver a seção 3, item 6. UTM manual só com códigos aprovados.
 
 **Perfil da Empresa no Google:** **pendente.** As URLs do Perfil (botão "Site" e outros links) não estão no repositório. Enquanto elas não forem informadas:
 - `utm_source=google&utm_medium=organic` continuam aceitos;
@@ -59,36 +90,98 @@ Qualquer parâmetro fora desta tabela e da seção 3 é descartado. Isso inclui 
 
 Basta informar as URLs exatas para os códigos entrarem na seção 2.
 
-## 5. Impacto na atribuição
+## 5. Referência de origem
+
+O endereço de quem indicou a visita (`document.referrer`) **nunca** é enviado. O site o classifica numa categoria fixa:
+
+| Categoria | Domínios reconhecidos (e seus subdomínios) | `page_referrer` enviado |
+|---|---|---|
+| `google` | `google.com`, `google.com.br`, `com.google.android.googlequicksearchbox` | `https://www.google.com/` |
+| `bing` | `bing.com` | `https://www.bing.com/` |
+| `facebook` | `facebook.com`, `fb.com`, `fb.me` | `https://www.facebook.com/` |
+| `instagram` | `instagram.com` | `https://www.instagram.com/` |
+| `whatsapp` | `whatsapp.com`, `wa.me` | `https://web.whatsapp.com/` |
+
+Os outros casos:
+- **`outro`:** qualquer outro site. Nenhum `page_referrer`.
+- **`interno`:** página do próprio site. O `page_referrer` é a origem do site, sem caminho.
+- **`direct`:** sem referência. Nenhum `page_referrer`.
+
+**Regras:**
+- Um domínio só é reconhecido por igualdade ou como subdomínio. `notgoogle.com` e `google.com.exemplo.com` são `outro`.
+- O `page_referrer` enviado é sempre a origem fixa da categoria, nunca o endereço real.
+  - Assim, `l.facebook.com/l.php?u=...` vira `https://www.facebook.com/`.
+  - Um subdomínio com nome ou telefone não sai.
+- **O GA4 continua reconhecendo a origem.** A origem fixa é a página inicial da própria plataforma, então os relatórios mostram `google / organic`, `bing / organic`, `facebook.com / referral` e `instagram.com / referral`, como antes.
+- **Acesso direto continua direto.** Nenhuma categoria é atribuída a quem chegou sem referência, e nenhuma origem é inventada.
+- **O `gtag.js` lê `document.referrer` por conta própria**, mesmo com `page_referrer` vazio. Isso foi verificado com a biblioteca real.
+  - Por isso, antes de o `gtag.js` carregar, a página passa a expor em `document.referrer` só o valor da tabela, ou vazio.
+  - Nenhum outro script do site usa `document.referrer`.
+- **Eventos do site:** o parâmetro existente `referrer_host` passa a levar a categoria (`google`, `bing`, `facebook`, `instagram`, `whatsapp`, `outro`, `interno` ou `direct`) em vez do domínio.
+
+## 6. Endereço e início do GA4 (falha segura)
+
+Antes de carregar o `gtag.js`, o site:
+
+1. calcula os parâmetros aceitos (seções 2 e 3);
+2. mantém o `#` só se ele apontar para um elemento que existe na página (as âncoras do site, como `#orcamento`):
+   - qualquer outro fragmento é retirado, como `#nome=...`;
+   - um fragmento mal codificado também sai;
+3. regrava o endereço com `history.replaceState`. O caminho não muda;
+4. **confere** se o endereço ficou exatamente no formato limpo;
+5. troca `document.referrer` pelo valor controlado (seção 5) e confere a troca.
+
+**Se qualquer passo falhar, o GA4 não é iniciado naquela navegação.** Exemplos: navegador sem History API, erro de segurança ou endereço que não mudou.
+- O `gtag.js` não é carregado e nenhum evento é registrado.
+- Formulários, calculadoras e WhatsApp funcionam normalmente.
+- Sem nada para limpar, a falta da History API não impede a medição.
+
+**Outros pontos verificados:**
+- Só `assets/site.js` inicia o GA4. Não há trecho do Google em nenhum HTML, e o `gtag.js` é inserido por esse script, depois da limpeza.
+- O site não usa `pushState`. A única mudança de histórico é a limpeza acima, antes do `gtag.js`.
+- **Páginas 404:** o `page_location` é `/404/`, nunca o caminho digitado.
+
+## 7. Impacto na atribuição
 
 | Situação | Antes | Depois |
 |---|---|---|
-| Google Ads com marcação automática | `gclid` preservado | Igual: `gclid` preservado |
 | Perfil da Empresa com `utm_source=google&utm_medium=organic` | Origem, mídia e campanha | Origem e mídia preservadas. A campanha é descartada até ser aprovada |
-| Meta Ads com `{{site_source_name}}` e `paid_social` | Origem e mídia | Igual. A campanha só com código aprovado |
+| Busca orgânica no Google ou Bing (sem UTM) | `google / organic`, `bing / organic` | Igual |
+| Facebook e Instagram (links orgânicos, sem UTM) | `l.facebook.com / referral`, `l.instagram.com / referral` etc. | `facebook.com / referral` e `instagram.com / referral`: os subdomínios ficam agrupados. O canal continua sendo Organic Social |
+| Outros sites (`outro`) | `site.com / referral` | **`(direct) / (none)`** nos relatórios de aquisição. O evento próprio guarda `referrer_host=outro`, que permite contar essas visitas |
+| Acesso direto e app do WhatsApp sem referência | `(direct) / (none)` | Igual |
+| Google Ads com marcação automática | `gclid` preservado | **`gclid` descartado:** o clique pago apareceria como `google / organic`. Habilitar antes de anunciar (seção 3) |
+| Meta Ads | `fbclid` preservado | `fbclid` descartado. A atribuição vem dos UTMs aprovados ou da categoria `facebook`/`instagram` |
 | Link com `utm_campaign` não aprovado | Campanha enviada se tivesse "formato de código" | Campanha descartada. Origem e mídia ficam, se aprovadas |
-| `utm_source` desconhecido (por exemplo `insta`) | Enviado | Todos os `utm_*` descartados. O GA4 atribui pela origem da visita (referência) |
+| `utm_source` desconhecido (por exemplo `insta`) | Enviado | Todos os `utm_*` descartados. O GA4 atribui pela categoria da referência |
 | `utm_term` ou `utm_content` com nome ou lista | **Enviado** (por exemplo `Maria_Silva`) | Descartado |
-| Busca no endereço (`?q=...`) | **Enviada como `search_term`** pela busca no site automática do GA4 | Some do endereço antes de o GA4 carregar. Nenhum `view_search_results` |
+| Busca no endereço (`?q=...`) | **Enviada como `search_term`** pela busca no site automática do GA4 | Some do endereço antes de o GA4 carregar |
 
-Visitas que chegariam com um `utm_source` recusado passam a ser atribuídas pela referência (o domínio de onde vieram) ou como "direto". O custo é perder a campanha de links não aprovados. É a troca escolhida na opção A.
+**Leitura:** o único efeito visível nos relatórios de aquisição de hoje é que indicações de sites fora da lista passam a aparecer como acesso direto. Se esse grupo crescer, uma categoria nova pode ser aprovada na seção 5.
 
-## 6. O que vai ao GA4
+## 8. O que vai ao GA4
 
 | Dado | Regra no site |
 |---|---|
-| `page_location` | Caminho de uma rota do site (ou `/404/`) mais os parâmetros aceitos acima. Nunca o endereço original |
-| `page_referrer` | Só a origem de quem indicou a visita (`https://www.google.com/`), sem caminho nem parâmetros |
+| `page_location` | Caminho de uma rota do site (ou `/404/`) mais os `utm_*` aceitos. Nunca o endereço original nem o `#` |
+| `page_referrer` | Só a origem fixa da categoria ou do próprio site (seção 5). Nada para `outro` e `direct` |
 | `page_title` | Título fixo da página |
-| `referrer_host` (eventos do site) | Só o domínio de quem indicou a visita |
+| `referrer_host` (eventos do site) | Só a categoria da seção 5 |
 | `whatsapp_click`, `quote_form_start`, `quote_request`, `contact_click`, `click_directions`, `select_content` | Só valores fixos do HTML ou de listas fechadas. Nunca o texto digitado, o nome, o bairro, as medidas, a lista de materiais ou a mensagem do WhatsApp |
-| Clique de saída automático (`click`, `link_url`) | Os links de WhatsApp ficam, enquanto a página está aberta, **sem o texto da mensagem** no `href`. O `link_url` só recebe `https://wa.me/5527999259494` |
-| Formulários automáticos (`form_start`, `form_submit`) | `form_destination` é o `action` do formulário: `https://wa.me/5527999259494` ou `/materiais/`, sem texto. Os campos não são enviados |
+| Clique de saída automático (`click`, `link_url`) | **Depende do painel.** Os links de WhatsApp levam a mensagem no `href`, como sempre, para o pedido funcionar por qualquer caminho. Com "Cliques de saída" ligado, o GA4 pode coletar o `link_url` com o texto. **Precisa ficar desligado** (seção 10) |
+| Formulários automáticos (`form_start`, `form_submit`) | **Depende do painel.** Precisa ficar desligado (seção 10). Mesmo ligado, envia só o identificador e o destino do formulário (`https://wa.me/5527999259494` ou `/materiais/`), sem o conteúdo |
+| Dados fornecidos pelo usuário com detecção automática | **Depende do painel.** O recurso procura e-mails, telefones e endereços na página e os envia criptografados (hash). Precisa ficar desligado (seção 10) |
 | Busca no site automática (`view_search_results`) | Não ocorre: a busca do site não usa a URL, e parâmetros de busca são retirados do endereço |
 
-O pedido montado no formulário vai ao WhatsApp por navegação direta (`location.assign`), nunca por um link clicado. Por isso não passa por nenhum evento de clique.
+**Links de WhatsApp:** o site não altera o `href` nem cancela o clique. O pedido vai completo por:
+- clique, Enter e toque;
+- nova aba, Ctrl+clique e botão do meio;
+- menu de contexto, cópia e arraste do link;
+- navegação sem JavaScript.
 
-## 7. Dimensões personalizadas (fase 3)
+O evento próprio `whatsapp_click` leva só o domínio (`link_host`) e os valores fixos de origem do botão.
+
+## 9. Dimensões personalizadas (fase 3)
 
 Parâmetros aprovados. Todos são valores fixos do HTML, conferidos contra as listas de `assets/site.js` (`pageCategories`, `ctaPlaces` e `ctaItems`). Valor fora da lista não é enviado.
 
@@ -100,68 +193,55 @@ Parâmetros aprovados. Todos são valores fixos do HTML, conferidos contra as li
 
 **Eventos que levam esses parâmetros:** `whatsapp_click` (os três), `quote_form_start` e `quote_request` (`page_category` e `cta_location=formulario`).
 
-**Parâmetros já existentes, mantidos:** `lead_stage` (`click`, `interaction`, `intent`), `form_id`, `quote_category` (lista fechada por formulário, com `outro` para valores fora dela), `link_host`, `contact_type`, `content_type`, `item_id`, `page_path`, `referrer_host` e `interaction_source`.
+**Parâmetros já existentes, mantidos:** `lead_stage` (`click`, `interaction`, `intent`), `form_id`, `quote_category` (lista fechada por formulário, com `outro` para valores fora dela), `link_host`, `contact_type`, `content_type`, `item_id`, `page_path`, `referrer_host` (agora categoria) e `interaction_source`.
 
 `lead_stage=intent` significa que o WhatsApp foi aberto com o pedido. **Não** é venda nem pedido recebido.
 
-## 8. Configurações no painel do GA4
+## 10. Configurações obrigatórias no painel do GA4
 
-Feitas por quem administra a propriedade, separadamente. Nada aqui foi alterado pelo PR.
+Feitas por quem administra a propriedade. **A publicação depende delas.** Nada aqui foi alterado pelo PR.
 
-1. **Dimensões personalizadas** (Administrador › Definições personalizadas › Criar dimensão, escopo **Evento**):
-   - `page_category`;
-   - `cta_location`;
-   - `cta_item`.
-2. **Medição otimizada** (Administrador › Fluxos de dados › Web):
-   - **Pesquisa no site:** recomendo **desligar**. A busca do site é local e não usa a URL, então o recurso só poderia capturar texto de links montados por terceiros.
-   - **Cliques de saída:** pode ficar ligado. Com a mudança, o `link_url` do WhatsApp chega sem mensagem. O evento próprio `whatsapp_click` continua sendo o indicador de intenção.
-   - **Interações com formulários:** pode ficar ligado. Envia só o identificador e o destino do formulário.
-3. **Ocultação de dados** (Fluxo de dados › Ocultar dados), como segunda barreira:
-   - ativar **E-mail**;
-   - em **Parâmetros de consulta**, listar `text`, `nome`, `name`, `email`, `e-mail`, `telefone`, `tel`, `phone`, `whatsapp`, `q`, `s`, `search`, `query`, `busca`.
-4. **Google Ads** (quando houver): vincular a conta ao GA4 e manter a marcação automática ligada.
-5. **Grupos de canais:** os valores de `utm_medium` da seção 2 já são reconhecidos pelos grupos padrão do GA4 (`cpc` e `paid` como pagos; `paid_social` como mídia social paga; `organic` como pesquisa orgânica). Nenhum grupo personalizado é necessário.
+1. **Medição otimizada** (Administrador › Fluxos de dados › Web › Medição otimizada):
+   - **Cliques de saída: desligar.** É o que impede o `link_url` com o texto do pedido;
+   - **Interações com formulários: desligar;**
+   - **Pesquisa no site:** recomendo desligar. O site não usa busca pela URL.
+2. **Ocultação de dados** (Fluxo de dados › Ocultar dados):
+   - **E-mail:** manter ligado (já está);
+   - **Parâmetros de consulta:** listar `text`, além de `nome`, `name`, `email`, `e-mail`, `telefone`, `tel`, `phone`, `whatsapp`, `q`, `s`, `search`, `query` e `busca`, como proteção complementar.
+3. **Coleta de dados fornecidos pelo usuário** (Administrador › Coleta de dados): **desligar a detecção automática.**
+   - Está ligada hoje, para e-mail, telefone e endereço. O recurso varre a página e os formulários e envia esses dados criptografados ao Google.
+   - Essa configuração não estava na lista combinada. Ela foi encontrada ao ler a configuração publicada e é necessária para cumprir a regra de não transmitir dados pessoais.
+4. **Dimensões personalizadas** (Administrador › Definições personalizadas, escopo Evento): `page_category`, `cta_location` e `cta_item`. Opcional: `referrer_host`, para contar as visitas `outro`.
+5. **Google Ads** (quando houver): seguir a seção 3 antes de anunciar.
 
-## 9. Testes
+**Como confirmar:** `node scripts/verificar-ga4-painel.mjs`.
+- O script baixa o `gtag.js` público da propriedade, que embute a configuração atual, e mostra `OK` ou `PENDENTE` para os itens 1, 2 e 3. Não envia nenhum evento.
+- O Google guarda esse arquivo em cache por até 15 minutos.
+- **Limite:** o formato da chave de ocultação de parâmetros só será conhecido depois de configurado. Se o painel estiver certo e a linha continuar `PENDENTE`, o script precisa ser ajustado, e a confirmação fica pela auditoria de requisições (seção 12).
+- A pesquisa no site não aparece nesse arquivo e precisa ser conferida no painel.
+- **Situação em 07/12/2026:** os itens 1 (cliques de saída e formulários), 2 (parâmetro `text`) e 3 estão **PENDENTES**. O e-mail já está ocultado.
 
-- `node scripts/test-orcamento.mjs`, sem navegador:
-  - política (casos aceitos e recusados);
-  - limpeza do endereço;
-  - links de WhatsApp sem texto no `href`;
-  - eventos sem texto digitado;
-  - código e documento iguais.
-- Auditoria no navegador com as requisições reais do GA4 interceptadas antes do envio: veja a seção 10.
+## 11. Testes
 
-## 10. Auditoria das requisições reais ao GA4
+`node scripts/test-orcamento.mjs`, sem navegador, cobre:
+- política de UTMs: casos aceitos e recusados, codificação, repetição e alfabetos diferentes;
+- descarte de todos os IDs de clique;
+- categorias de referência, incluindo subdomínios com nome e domínios parecidos;
+- limpeza do endereço e do fragmento;
+- falha segura: sem History API, com erro ou sem efeito;
+- links de WhatsApp nativos, com eventos sem texto;
+- código e documento iguais (seções 2, 3, 5 e 9).
+
+A auditoria no navegador, com as requisições reais do GA4 interceptadas antes do envio, está na seção 12.
+
+## 12. Auditoria das requisições reais ao GA4
 
 **Método:**
 - Chrome sem interface, com o `gtag.js` verdadeiro carregado da rede.
 - As páginas são servidas do build local como se fossem `https://narcisomaterial.com.br`, pelo protocolo de depuração do Chrome.
-- Toda requisição ao Google (`google-analytics.com`, `googletagmanager.com/g/collect`, `google.com/g/collect`, `doubleclick`) e ao WhatsApp é **capturada e cancelada antes de sair da máquina**, e o resultado é decodificado.
+- Toda requisição ao Google (`google-analytics.com`, `googletagmanager.com`, `google.com/g/collect`, `doubleclick`) e ao WhatsApp é **capturada e cancelada antes de sair da máquina**, e o resultado é decodificado.
 - **Nenhum evento chegou à propriedade de produção.**
+- Cada requisição ao Google é procurada pelos termos dos dados fictícios, já decodificados.
+- Todas as chaves de todas as requisições também são listadas, para achar dados criptografados (`em`, `ec_mode`), que não contêm o texto original.
 
-**Visita de teste:**
-- Endereço com `utm_campaign=campanha_desconhecida`, `utm_term=Maria_Silva`, `utm_content=Lista_de_Maria` e `utm_id=5527999990000`.
-- Também `nome`, `email`, `tel` e `q` com dados fictícios marcados ("sentinela"), além de `gclid` e `fbclid`.
-- Referência `https://www.google.com/search?q=joana+sentinela+27999990000`.
-- Na página foram digitados busca, nome, bairro e lista de materiais, e foram clicados botões de WhatsApp e enviados os formulários.
-
-**Verificação:** cada requisição ao Google foi verificada contra os termos sentinela, como nome, telefone, e-mail, campanha desconhecida e `text=`.
-
-| Item | Antes (build anterior do piloto) | Depois (este PR) |
-|---|---|---|
-| `dl` (`page_location`) | Levava `utm_term=Maria_Silva`, `utm_content=Lista_de_Maria` e a campanha desconhecida | Só `utm_source=google&utm_medium=organic` mais `gclid` e `fbclid` |
-| `dr` (`page_referrer`) | Só a origem | Só a origem (`https://www.google.com/`) |
-| `view_search_results` | Enviado com `search_term=joana sentinela`, lido do `?q=` do endereço | Não ocorre |
-| Clique de saída automático (`click`) | `link_url` com `?text=` (a mensagem do WhatsApp) | Não ocorre para os links de WhatsApp. O `href` fica sem texto e a abertura é feita pelo site |
-| `form_start` automático | `form_destination` sem texto | Igual: `https://wa.me/5527999259494` ou `/materiais/`, mais o identificador e a posição do primeiro campo |
-| Eventos do site | Sem texto digitado | Iguais, com `page_category`, `cta_location` e `cta_item` nos valores das listas |
-| Termos sentinela nas requisições ao Google | **Encontrados** | **Nenhum**, na categoria e na home |
-
-**O WhatsApp continua recebendo a mensagem completa:**
-- Abrir na mesma aba, em nova aba, com Ctrl+clique e com o botão do meio do mouse leva ao mesmo endereço `wa.me/...?text=...` do build anterior.
-- A navegação foi capturada e cancelada no teste.
-
-**Reprodução:** o roteiro de auditoria fica fora do repositório, porque depende do Chrome local. Para refazer:
-- abrir a página com o endereço de teste acima, com as requisições ao Google bloqueadas na aba Rede do DevTools;
-- conferir no painel as requisições `collect` bloqueadas.
+Os resultados da versão final estão em `docs/fase-3-piloto.md`, seção 4.

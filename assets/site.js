@@ -99,19 +99,52 @@
     const isProduction = window.location.hostname === 'narcisomaterial.com.br';
     window.dataLayer = window.dataLayer || [];
     window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
+
+    // REFERÊNCIA DE ORIGEM (docs/politica-campanhas-ga4.md, seção 5). O endereço de quem indicou a visita nunca é
+    // enviado: só uma categoria fixa. Para as plataformas da lista, o page_referrer é a origem fixa da categoria (o GA4
+    // continua reconhecendo a origem nos relatórios). Sem referência = acesso direto (nada é enviado). Outro site =
+    // "outro", sem page_referrer: o GA4 trata como acesso direto, e o evento próprio guarda referrer_host=outro.
+    const referrerPolicy = {
+      google: {origin: 'https://www.google.com/', domains: ['google.com', 'google.com.br', 'com.google.android.googlequicksearchbox']},
+      bing: {origin: 'https://www.bing.com/', domains: ['bing.com']},
+      facebook: {origin: 'https://www.facebook.com/', domains: ['facebook.com', 'fb.com', 'fb.me']},
+      instagram: {origin: 'https://www.instagram.com/', domains: ['instagram.com']},
+      whatsapp: {origin: 'https://web.whatsapp.com/', domains: ['whatsapp.com', 'wa.me']}
+    };
     let referrerHost = 'direct';
-    try { if (document.referrer) referrerHost = new URL(document.referrer).hostname || 'direct'; } catch (e) {}
+    let referrerOrigin;
+    try {
+      if (document.referrer) {
+        const ref = new URL(document.referrer);
+        const refHost = ref.hostname.toLowerCase();
+        if (ref.origin === window.location.origin) {
+          referrerHost = 'interno';
+          referrerOrigin = window.location.origin + '/';
+        } else {
+          referrerHost = 'outro';
+          Object.keys(referrerPolicy).forEach(name => {
+            if (referrerPolicy[name].domains.some(d => refHost === d || refHost.endsWith('.' + d))) {
+              referrerHost = name;
+              referrerOrigin = referrerPolicy[name].origin;
+            }
+          });
+        }
+      }
+    } catch (e) { referrerHost = 'outro'; referrerOrigin = undefined; }
 
     // POLÍTICA DE PARÂMETROS DE CAMPANHA (fonte única; documentação em docs/politica-campanhas-ga4.md).
     // Nada é detectado ou adivinhado: só passa o que está nas listas abaixo, e o resto é descartado sem substituto.
     //  - utm_*: valor exato de uma lista fechada (sem diferença de maiúsculas; sai o valor da lista). Os utm só valem
     //    em conjunto: sem utm_source E utm_medium aceitos, todos os utm_* são descartados. Listas vazias = parâmetro
     //    sempre descartado. Campanha nova: acrescentar o código aqui, no teste e no documento ANTES de divulgar o link.
-    //  - IDs de clique das plataformas (gerados por elas, nunca digitados): só as chaves conhecidas, com tamanho e
-    //    composição de token (letras e números, sem espaço, @, % ou sequência longa de dígitos).
+    //  - IDs de clique publicitários (gclid, gbraid, wbraid, dclid, fbclid, msclkid, srsltid, _gl e equivalentes):
+    //    TODOS descartados (decisão do dono, opção A). Nenhum formato prova que o valor não traz nome ou telefone.
+    //    Para habilitar um, quando a plataforma estiver em uso, siga a seção 3 do documento (clickIds abaixo).
     // Qualquer outro parâmetro (nome, e-mail, telefone, busca, texto) é descartado do page_location E do endereço da
     // página, antes de o gtag.js carregar: a busca do site automática do GA4 (view_search_results) e qualquer outro
     // recurso que leia o endereço não encontram mais nada além disto.
+    // FALHA SEGURA: o GA4 só é iniciado se o endereço ficou exatamente no formato limpo. Se a limpeza falhar, esta
+    // navegação não é medida; formulários, calculadoras e WhatsApp continuam funcionando.
     const campaignPolicy = {
       utm_source: ['google', 'bing', 'facebook', 'instagram', 'fb', 'ig', 'msg', 'an', 'meta', 'whatsapp', 'youtube'],
       utm_medium: ['organic', 'cpc', 'paid', 'paid_social', 'social', 'referral', 'display', 'video', 'email'],
@@ -120,24 +153,22 @@
       utm_term: [],
       utm_id: []
     };
-    const clickIds = {gclid: 20, gbraid: 20, wbraid: 20, dclid: 20, fbclid: 20, msclkid: 16, srsltid: 20, _gl: 16};
+    // IDs de clique habilitados: nenhum. Habilitar = acrescentar a chave aqui (ex.: gclid: true), no teste e no documento.
+    const clickIds = {};
     const pick = (list, val) => {
       const v = String(val).trim().toLowerCase();
       for (let i = 0; i < list.length; i++) if (list[i] === v) return list[i];
       return null;
     };
-    const tokenOk = (key, val) => {
-      if (val.length < clickIds[key] || val.length > 600) return false;
-      let letters = 0, digits = 0, run = 0, longestRun = 0;
+    // Um ID habilitado ainda precisa ter cara de token: só letras, números e _ - . ~, entre 8 e 600 caracteres.
+    // Isso barra espaço, @ e %; NÃO prova ausência de dado pessoal: habilitar um ID é uma decisão consciente.
+    const tokenOk = val => {
+      if (val.length < 8 || val.length > 600) return false;
       for (const ch of val) {
-        const isDigit = ch >= '0' && ch <= '9';
-        const isLetter = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
-        if (!isDigit && !isLetter && '_-.~*'.indexOf(ch) === -1) return false;
-        if (isLetter) letters++;
-        run = isDigit ? run + 1 : 0; if (run > longestRun) longestRun = run;
-        if (isDigit) digits++;
+        const ok = (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || '_-.~'.indexOf(ch) !== -1;
+        if (!ok) return false;
       }
-      return letters > 0 && digits > 0 && longestRun < 8;
+      return true;
     };
     const campaignParams = () => {
       const out = [];
@@ -150,7 +181,7 @@
         if (Object.prototype.hasOwnProperty.call(campaignPolicy, key)) {
           const v = source && medium ? pick(campaignPolicy[key], val) : null;
           if (v) out.push([key, v]);
-        } else if (Object.prototype.hasOwnProperty.call(clickIds, key) && tokenOk(key, val)) out.push([key, val]);
+        } else if (clickIds[key] === true && Object.prototype.hasOwnProperty.call(clickIds, key) && tokenOk(val)) out.push([key, val]);
       });
       return out;
     };
@@ -162,26 +193,44 @@
       allowedParams.forEach(([key, val]) => url.searchParams.set(key, val));
       return url.href;
     };
-    // Endereço da página: fica só com os parâmetros aceitos (o caminho e o # continuam iguais).
-    try {
-      if (window.location.search && window.history && window.history.replaceState) {
+    // Endereço da página: fica só com os parâmetros aceitos. O caminho não muda. O # só fica se apontar para um
+    // elemento que existe nesta página (âncora do próprio site); qualquer outro fragmento é retirado.
+    // Devolve true só se, depois da limpeza, o endereço estiver exatamente no formato limpo.
+    const cleanAddress = () => {
+      try {
+        const loc = window.location;
         const clean = new URLSearchParams();
         allowedParams.forEach(([key, val]) => clean.set(key, val));
-        const query = clean.toString();
-        window.history.replaceState(window.history.state, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
-      }
-    } catch (e) { /* sem History API: o page_location continua filtrado */ }
-    const pageReferrer = () => {
-      if (!document.referrer) return undefined;
-      const url = new URL(document.referrer);
-      return url.origin + '/';
+        const query = clean.toString() ? '?' + clean.toString() : '';
+        let hash = '';
+        if (loc.hash.length > 1) {
+          let id = '';
+          try { id = decodeURIComponent(loc.hash.slice(1)); } catch (e) { id = ''; }
+          if (id && document.getElementById(id)) hash = loc.hash;
+        }
+        if (loc.search !== query || loc.hash !== hash) {
+          if (!window.history || typeof window.history.replaceState !== 'function') return false;
+          window.history.replaceState(window.history.state, '', loc.pathname + query + hash);
+        }
+        return loc.search === query && loc.hash === hash;
+      } catch (e) { return false; }
     };
+    // A referência também: o gtag.js lê document.referrer por conta própria (mesmo com page_referrer vazio), então
+    // a página passa a expor só o valor controlado acima. Se isso não puder ser garantido, não há medição.
+    const cleanReferrer = () => {
+      const safe = referrerOrigin || '';
+      try {
+        if (document.referrer !== safe) Object.defineProperty(document, 'referrer', {configurable: true, get: () => safe});
+        return document.referrer === safe;
+      } catch (e) { return false; }
+    };
+    const addressClean = cleanAddress() && cleanReferrer();
 
-    if (!window.__narcisoGaInitialized) {
+    if (addressClean && !window.__narcisoGaInitialized) {
       window.__narcisoGaInitialized = true;
       try {
         window.gtag('js', new Date());
-        window.gtag('config', measurementId, {send_page_view: true, page_location: pageLocation(), page_referrer: pageReferrer()});
+        window.gtag('config', measurementId, {send_page_view: true, page_location: pageLocation(), page_referrer: referrerOrigin});
         if (isProduction) {
           const tag = document.createElement('script');
           tag.async = true;
@@ -191,6 +240,7 @@
       } catch (e) { /* medir nunca pode impedir o pedido de orçamento */ }
     }
     return (name, extra = {}) => {
+      if (!addressClean) return; // navegação sem medição (falha segura)
       try {
         window.gtag('event', name, {
           page_path: pagePath,
@@ -226,38 +276,12 @@
     return out;
   };
 
-  // Links de WhatsApp com mensagem pronta: com JavaScript, o texto sai do href e fica só na memória do script.
-  // Assim nenhum recurso de medição que leia o link (inclusive o clique de saída automático do GA4, link_url)
-  // recebe o texto do pedido. O clique abre o endereço completo; sem JavaScript, o HTML original funciona igual.
-  const waHost = host => host === 'wa.me' || host === 'api.whatsapp.com' || host === 'web.whatsapp.com';
-  const waFull = typeof WeakMap === 'function' ? new WeakMap() : null;
-  if (waFull) document.querySelectorAll('a[href]').forEach(link => {
-    let url;
-    try { url = new URL(link.href, window.location.href); } catch (e) { return; }
-    if (!waHost(url.hostname.toLowerCase()) || !url.search) return;
-    waFull.set(link, url.href);
-    link.setAttribute('href', url.origin + url.pathname);
-  });
-  const openWhatsApp = (event, link) => {
-    const full = waFull && waFull.get(link);
-    if (!full || event.defaultPrevented || !event.preventDefault) return;
-    const newTab = link.target === '_blank' || event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1;
-    event.preventDefault();
-    if (newTab) window.open(full, '_blank', 'noopener,noreferrer');
-    else window.location.assign(full);
-  };
-  // Botão do meio abre em nova aba pelo mesmo caminho.
-  document.addEventListener('auxclick', event => {
-    const link = event.button === 1 && event.target.closest && event.target.closest('a[href]');
-    if (link) openWhatsApp(event, link);
-  }, true);
-
-  // Cliques em WhatsApp, telefone, e-mail e rotas.
-  document.addEventListener('click', event => {
+  // Cliques em WhatsApp, telefone, e-mail e rotas. Só medição: o link sempre segue o comportamento nativo.
+  const onLinkActivate = event => {
     const link = event.target.closest && event.target.closest('a[href]');
     if (!link) return;
     let target;
-    try { target = new URL(waFull && waFull.get(link) || link.href, window.location.href); } catch (e) { return; }
+    try { target = new URL(link.href, window.location.href); } catch (e) { return; }
     // Navegação entre conteúdos (home): o tipo vem de uma lista fixa (data-track) e o item_id é o destino do próprio
     // link, uma rota do site ou uma âncora desta página. Nunca leva texto digitado nem parâmetros da URL.
     const kind = (link.dataset || {}).track;
@@ -271,14 +295,17 @@
     }
     const host = target.hostname.toLowerCase();
     if (host === 'wa.me' || host === 'api.whatsapp.com' || host === 'web.whatsapp.com') {
+      // Só o domínio e valores fixos: o texto do pedido (?text=) nunca entra no evento. O link segue nativo.
       track('whatsapp_click', {link_host: host, lead_stage: 'click', ...ctaOrigin(link)});
-      openWhatsApp(event, link);
     } else if (target.protocol === 'tel:' || target.protocol === 'mailto:') {
       track('contact_click', {contact_type: target.protocol.slice(0, -1)});
     } else if (host === 'maps.google.com' || (host.endsWith('.google.com') && target.pathname.startsWith('/maps')) || host === 'maps.app.goo.gl' || host === 'waze.com' || host.endsWith('.waze.com')) {
       track('click_directions', {link_host: host});
     }
-  }, true);
+  };
+  document.addEventListener('click', onLinkActivate, true);
+  // Botão do meio (abre em nova aba sem disparar click): mesmo evento, mesma regra.
+  document.addEventListener('auxclick', event => { if (event.button === 1) onLinkActivate(event); }, true);
 
   // Formulários de orçamento: uma única implementação para as cinco páginas.
   // Sem JavaScript, o próprio HTML abre o WhatsApp da loja (action) levando só a lista (name="text").

@@ -163,7 +163,12 @@ Só depois de aprovação, categoria a categoria.
 - Os valores vêm do HTML do site e passam por **listas fechadas** em `site.js` (`pageCategories`, `ctaPlaces`, `ctaItems`). Qualquer outro valor é descartado, mesmo com formato válido. Uma nova categoria ou um novo item precisa ser acrescentado à lista e ao teste.
 - `quote_category` (todos os 5 formulários) também passa por uma lista fechada por formulário, igual às opções do `<select>`. O teste confere que lista e HTML são iguais. Um valor fora da lista vira `outro`.
 - **Os campos do formulário nunca vão para o GA4:** texto digitado, lista, bairro, telefone e conteúdo da mensagem. Isso é verificado em `test-orcamento.mjs` e no teste de navegador.
-- **Parâmetros de campanha:** resolvido com a opção A, só valores previamente autorizados. A regra completa, a lista de valores, os impactos na atribuição, as configurações do painel e a auditoria das requisições reais estão em [politica-campanhas-ga4.md](politica-campanhas-ga4.md).
+- **Privacidade:** a regra completa está em [politica-campanhas-ga4.md](politica-campanhas-ga4.md), com valores, impactos na atribuição e configurações obrigatórias do painel. Em resumo:
+  - campanhas só com valores autorizados;
+  - IDs de clique publicitários descartados;
+  - referência só por categoria;
+  - GA4 iniciado só depois da limpeza confirmada do endereço e da referência (falha segura).
+- `referrer_host`, parâmetro já existente, passa a levar a categoria (`google`, `bing`, `facebook`, `instagram`, `whatsapp`, `outro`, `interno`, `direct`) em vez do domínio.
 - Clique no WhatsApp e envio do formulário são **intenção** (`lead_stage`), não venda nem orçamento recebido.
 - As outras páginas continuam enviando exatamente os mesmos parâmetros de antes.
 
@@ -179,9 +184,10 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 | Teste | O que cobre |
 |---|---|
 | `node scripts/test-categoria-piloto.mjs` | Preservação de SEO e conteúdo, `FAQPage` igual ao visível, links obrigatórios, `data-cta` na lista, cada WhatsApp com o próprio ancestral `data-cta`, rótulos ligados a campos existentes, mensagem de erro associada, ids exigidos pelos scripts, frase de frete exatamente uma vez, ausência de preço, avaliação, horário, estoque e condição comercial nova |
-| `node scripts/test-orcamento.mjs` | 5 formulários: mensagens, campos vazios, mensagem de erro da alvenaria, duplicidade, origem do pedido, listas fechadas (`page_category`, `cta_item`, `quote_category`), sincronia das listas com o HTML e privacidade. Também a política de campanha (casos aceitos e recusados, IDs de clique, limpeza do endereço), os links de WhatsApp sem texto no `href` e a igualdade entre as listas do código e as tabelas de `politica-campanhas-ga4.md` |
+| `node scripts/test-orcamento.mjs` | 5 formulários: mensagens, campos vazios, mensagem de erro da alvenaria, duplicidade, origem do pedido, listas fechadas (`page_category`, `cta_item`, `quote_category`), sincronia das listas com o HTML e privacidade. Também:<br>- a política de campanha: casos aceitos e recusados, codificação e repetição;<br>- o descarte de todos os IDs de clique;<br>- as categorias de referência;<br>- a limpeza do endereço e do fragmento;<br>- a falha segura (sem History API, com erro ou sem efeito);<br>- os links de WhatsApp nativos, com eventos sem texto;<br>- a igualdade entre o código e as tabelas de `politica-campanhas-ga4.md` |
 | `node scripts/test-seo-regression.mjs` | 33 páginas, 412 verificações, com 5 aprovações "Fase 3" só para esta página |
 | `test-home-busca`, `test-home-preservacao`, `test-guia-obra` | A home e as calculadoras não mudaram |
+| `node scripts/verificar-ga4-painel.mjs` | Configurações obrigatórias do painel do GA4, lidas do `gtag.js` público da propriedade. Não envia eventos |
 
 **Navegador**, local, com GA e WhatsApp bloqueados:
 - a 390 px, 13 dos 14 links de WhatsApp clicados por script: os 11 do conteúdo e da barra (com `data-cta`), mais o telefone da faixa superior (oculto nessa largura) e o ícone do rodapé, sem posição. Todos enviam `whatsapp_click` com `page_category`, e os 11 também com `cta_location` e, nos cartões, `cta_item` corretos;
@@ -190,7 +196,32 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 - busca: resultados e fallback;
 - âncoras, barra fixa, foco visível e contraste acima de 4,5:1 nos componentes `cx-`, nos temas claro e escuro;
 - fluxo categoria → tijolos, concreto e argamassa, com resultado;
-- requisições reais do GA4 interceptadas antes do envio, na categoria e na home: nenhum dado pessoal, termo de busca, campanha não aprovada ou texto de WhatsApp (seção 10 de `politica-campanhas-ga4.md`).
+- as 33 páginas carregadas com parâmetros e fragmento fictícios: nenhum erro de JavaScript, endereço limpo em todas e links de WhatsApp com a mensagem completa;
+- WhatsApp aberto com a mensagem completa em nova aba e na mesma aba, e `href` completo na página (menu de contexto, cópia, arraste).
+
+**Requisições reais do GA4** (07/12/2026). O `gtag.js` verdadeiro foi usado, e todas as requisições foram interceptadas e canceladas antes do envio, com o método da seção 12 de `politica-campanhas-ga4.md`.
+
+Visita de teste:
+- `utm_campaign`, `utm_term`, `utm_content` e `utm_id` não aprovados;
+- `utm_source` repetido com nome;
+- `gclid=Maria_Silva_27-90000-0000`, `msclkid` e `fbclid`;
+- `nome`, `email`, `tel` e `q`;
+- fragmento `#nome=Joana%20Sentinela&tel=...`.
+
+Na página, foram digitados busca, nome, bairro, e-mail, telefone e endereço nos formulários, e foram clicados os botões de WhatsApp: clique, Ctrl, botão do meio e mesma aba. A calculadora de concreto foi usada antes do clique no WhatsApp.
+
+| Referência da visita | `dl` (endereço enviado) | `dr` (referência enviada) | Termos fictícios nas requisições ao Google |
+|---|---|---|---|
+| `https://joana-sentinela-27999990000.exemplo.com/perfil?email=...` | `/...?utm_source=google&utm_medium=organic` | nenhuma | nenhum |
+| `https://www.google.com.br/search?q=joana+sentinela+...` | igual | `https://www.google.com/` | nenhum |
+| sem referência | igual | nenhuma | nenhum |
+
+Resultado das verificações:
+- **Endereço:** o endereço final da página ficou sem fragmento, sem IDs de clique e sem parâmetros recusados.
+- **Chaves das requisições:** todas foram listadas, e nenhuma é de dado criptografado (`em`, `ec_mode`). Os únicos destinos foram `/g/collect` e o diagnóstico `/td`, que leva só domínio e caminho.
+- **Eventos automáticos:** com a configuração atual do painel, a biblioteca do Google **não** emitiu `click` de saída nem `form_start` em nenhum caso, nem com o build de produção.
+  - Na madrugada anterior, com a mesma configuração, ela emitiu os dois, e o `link_url` levava `?text=`.
+  - **O comportamento do Google varia.** Por isso, a proteção do texto do WhatsApp depende das configurações do painel (seção 8).
 
 ## 5. Mudanças que valem para todas as páginas
 
@@ -200,15 +231,14 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
   - fecha quando o foco sai dele, porque aberto cobriria o elemento focado abaixo do cabeçalho (WCAG 2.4.11);
   - Esc devolve o foco ao botão.
 - **`quote_category`:** sai da lista fechada de cada formulário. Um valor fora dela vira `outro`, e os 22 valores atuais continuam iguais.
-- **Parâmetros de campanha (opção A):**
-  - só `utm_*` e IDs de clique autorizados chegam ao `page_location`;
-  - o endereço da página é limpo antes de o `gtag.js` carregar;
-  - detalhes em [politica-campanhas-ga4.md](politica-campanhas-ga4.md).
-- **Links de WhatsApp com mensagem:**
-  - enquanto a página está aberta, o `href` fica só com `https://wa.me/<número>`, e o site abre o endereço completo no clique;
-  - funciona na mesma aba, em nova aba, com Ctrl+clique e com o botão do meio;
-  - assim o clique de saída automático do GA4 não leva o texto do pedido;
-  - sem JavaScript, o link original fica intacto.
+- **Privacidade no GA4:** veja [politica-campanhas-ga4.md](politica-campanhas-ga4.md).
+  - Só `utm_*` autorizados chegam ao `page_location`, e todos os IDs de clique publicitários são descartados.
+  - A referência vira uma categoria fixa. A página também expõe só esse valor em `document.referrer`, porque o `gtag.js` lê esse campo por conta própria.
+  - O endereço é limpo antes de o `gtag.js` carregar. O `#` só fica se for uma âncora existente.
+  - Se a limpeza não puder ser confirmada, o GA4 não inicia naquela navegação, e o resto do site funciona normalmente.
+- **Links de WhatsApp:** nativos, como em produção, com a mensagem no `href`.
+  - O site só mede o clique e nunca altera nem cancela a navegação.
+  - O botão do meio do mouse agora também gera `whatsapp_click`. Antes não era medido.
 - **Home:**
   - carrega `componentes.css` antes de `home.css` e `componentes.js` no lugar de `home.js`;
   - a página é visualmente idêntica (estilos computados iguais);
@@ -269,18 +299,27 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 | Implementação, rodada 2 | high | 01a24dcc | Reprovado: rolagem do foco, testes e documentos. Corrigido em `64862d9` |
 | Auditoria final | xhigh | 01a24deb | Reprovado: 2 bloqueios (UTM e menu). Menu corrigido em `17151e6`; UTM resolvido em `2e102be` (opção A) |
 
-## 8. Pendências para decisão
+## 8. Condições para publicar e pendências
 
-1. **URLs do Perfil da Empresa no Google.**
-   - Os UTMs usados no Perfil não estão no repositório.
-   - Até serem informados, `google / organic` continua aceito, mas a campanha do Perfil é descartada.
-   - Basta enviar as URLs exatas (botão "Site" e outros links) para os códigos entrarem na lista ([politica-campanhas-ga4.md](politica-campanhas-ga4.md), seção 4).
-2. **Painel do GA4** (feito por quem administra a propriedade, separadamente). Veja a seção 8 de [politica-campanhas-ga4.md](politica-campanhas-ga4.md):
-   - registrar `page_category`, `cta_location` e `cta_item`;
-   - desligar a pesquisa no site da medição otimizada;
-   - ativar a ocultação de dados.
-3. **Cabeçalho fixo:** plano em [cabecalho-fixo-plano.md](cabecalho-fixo-plano.md). Implementação numa etapa isolada, depois da aprovação do piloto.
-4. **LCP com CPU 4× mais lenta:** a diferença restante vem do conteúdo indexável a mais (seção 6) e foi mantida.
+**Bloqueiam a publicação.** São configurações do painel do GA4, feitas por quem administra a propriedade. Estão detalhadas na seção 10 de [politica-campanhas-ga4.md](politica-campanhas-ga4.md) e são conferidas com `node scripts/verificar-ga4-painel.mjs`. Em 07/12/2026, todas estavam **pendentes**:
+
+1. desligar **Cliques de saída** na medição otimizada;
+2. desligar **Interações com formulários** na medição otimizada;
+3. ocultar o parâmetro de consulta **`text`**, e os demais da lista;
+4. desligar a **detecção automática de dados fornecidos pelo usuário**: e-mail, telefone e endereço.
+   - Encontrada nesta rodada, ao ler a configuração publicada.
+   - Não estava na lista combinada, mas é necessária para não transmitir dados pessoais.
+
+Depois de configurar, rodar o verificador e repetir a auditoria de requisições.
+
+**Não bloqueiam:**
+- **URLs do Perfil da Empresa no Google.** Até serem informadas, `google / organic` continua aceito, e a campanha do Perfil é descartada. Veja a seção 4 da política.
+- **Dimensões:** registrar `page_category`, `cta_location` e `cta_item`. Desligar a pesquisa no site é recomendado.
+- **Cabeçalho fixo:** plano em [cabecalho-fixo-plano.md](cabecalho-fixo-plano.md), para uma etapa isolada.
+- **LCP com CPU 4× mais lenta:** a diferença restante vem do conteúdo indexável a mais (seção 6) e foi mantida, como aprovado.
+- **Teto do `srcset` do hero (960w):** é anterior a esta rodada.
+  - Telas de alta densidade que exibem mais de 960 pixels físicos usam a maior variante disponível.
+  - Acrescentar uma variante de 1120w (a imagem original tem 1122 px) é uma melhoria opcional.
 
 ## 9. Reversão
 
@@ -290,5 +329,10 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
   - `home.css` e `home.js` como antes;
   - `site.js`.
 - `site.js` é compatível nos dois sentidos: sem `data-page-category` e `data-cta`, os eventos ficam idênticos aos de antes.
-- A política de campanhas é a exceção: depois de um revert, os `utm_*` voltam à regra antiga (formato de código), e o endereço deixa de ser limpo.
+- **A privacidade é a exceção.** Depois de um revert:
+  - os `utm_*` e os IDs de clique voltam à regra antiga;
+  - a referência volta a ser enviada como domínio;
+  - o endereço deixa de ser limpo;
+  - a falha segura deixa de existir.
+- As configurações do painel do GA4 não dependem do código e continuam valendo.
 - A baseline de SEO volta junto com o revert, porque as aprovações "Fase 3" estão no mesmo PR.

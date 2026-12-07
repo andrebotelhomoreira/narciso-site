@@ -7,14 +7,17 @@ import vm from "node:vm";
 const js=fs.readFileSync(new URL("../assets/site.js",import.meta.url),"utf8");
 const NUMBER="https://wa.me/5527999259494";
 
-function page({fields={},form,host="localhost",search="",hash="",referrer="",pathname="/pagina/",is404=false,gtag,pageCategory,formCta,links=[]}){
+function page({fields={},form,host="localhost",search="",hash="",referrer="",pathname="/pagina/",is404=false,gtag,pageCategory,formCta,links=[],ids=[],history}){
  const make=(id,value="")=>({id,value,hidden:true,focused:false,attrs:{},handlers:{},classList:{add(){},remove(){},toggle(){}},
   addEventListener(k,f){(this.handlers[k]??=[]).push(f)},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},focus(){this.focused=true},querySelectorAll:()=>[]});
  const els={};
  for(const [id,v] of Object.entries(fields))els[id]=make(id,v);
+ for(const id of ids)els[id]=make(id);
  if(form){els[form]=make(form);if(formCta)els[form].closest=()=>({dataset:{cta:formCta}});}
  const doc=make("document"),scripts=[],opened=[],timers=[],replaced=[],popups=[];
- const window={dataLayer:undefined,gtag,matchMedia:()=>({matches:true}),open:(u,t,f)=>popups.push([u,t,f]),history:{state:null,replaceState:(st,t,u)=>replaced.push(u)},location:{hostname:host,origin:"https://"+host,search,hash,pathname,href:"https://"+host+pathname+search+hash,assign:u=>opened.push(u)}};
+ const window={dataLayer:undefined,gtag,matchMedia:()=>({matches:true}),open:(u,t,f)=>popups.push([u,t,f]),history:null,location:{hostname:host,origin:"https://"+host,search,hash,pathname,href:"https://"+host+pathname+search+hash,assign:u=>opened.push(u)}};
+ // replaceState de verdade: o endereço muda (como no navegador), e o teste pode simular API ausente ou com falha.
+ window.history=history!==undefined?history:{state:null,replaceState(st,t,u){replaced.push(u);const x=new URL(u,"https://"+host);Object.assign(window.location,{pathname:x.pathname,search:x.search,hash:x.hash,href:x.href})}};
  const document=Object.assign(doc,{body:pageCategory===undefined?undefined:{dataset:{pageCategory}},documentElement:{classList:{add(){}},dataset:{},hasAttribute:n=>n==="data-404"&&is404},title:"Título",referrer,getElementById:id=>els[id]||null,querySelectorAll:sel=>sel==="a[href]"?links:[],createElement:()=>({}),head:{appendChild:s=>scripts.push(s.src)}});
  vm.runInNewContext(js,{window,document,URL,URLSearchParams,Date,Intl,encodeURIComponent,WeakMap,localStorage:{getItem:()=>null,setItem(){}},setTimeout:f=>timers.push(f)});
  const calls=()=>Array.from(window.dataLayer,a=>Array.from(a));
@@ -124,52 +127,100 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
  assert.equal(loc("?utm_medium=organic"),"");
  // Telefone, e-mail e nome em qualquer parâmetro: descartados.
  assert.equal(loc("?nome=Fulana&email=fulana%40mail.com&tel=27999259494&q=joana+silva&utm_extra=promo&utm_id=5527999259494"),"");
- // IDs de clique reais (Google Ads, Meta) passam; os mesmos parâmetros com nome, telefone, e-mail ou só letras não passam.
- assert.equal(loc("?gclid="+GCLID+"&fbclid="+FBCLID+"&gbraid="+GBRAID),"?gclid="+GCLID+"&fbclid="+FBCLID+"&gbraid="+GBRAID);
- for(const v of ["27999259494","5527999259494000000000","fulana%40mail.com.br.xyz","MariaSilvaSouzaOliveiraSantos","Maria%20Silva%20Souza%201234","Ab27999259494xyzQRSTU","curto1"])assert.equal(loc("?gclid="+v),"","gclid recusado: "+v);
- // O endereço da página também fica só com o aceito (antes de o gtag.js ler), preservando caminho e #.
- const addr=page({host:"narcisomaterial.com.br",search:"?q=joana&utm_source=google&utm_medium=organic&utm_term=Maria_Silva&gclid="+GCLID,hash:"#orcamento"});
- assert.deepEqual(addr.replaced,["/pagina/?utm_source=google&utm_medium=organic&gclid="+GCLID+"#orcamento"]);
+ // IDs de clique publicitários: TODOS descartados (opção A), inclusive os realistas e os que trazem nome e telefone.
+ for(const q of ["gclid="+GCLID,"fbclid="+FBCLID,"gbraid="+GBRAID,"wbraid="+GBRAID,"dclid="+GCLID,"msclkid=12345678abcd4ef08abc123456789abc","srsltid=AfmBOoq1x2y3z4","_gl=1*abc123*_ga*MTIz","gclid=Maria_Silva_27-90000-0000","ttclid=abc123def456ghi","li_fat_id=abc-123","twclid=abc123def"])
+  assert.equal(loc("?utm_source=google&utm_medium=cpc&"+q),"?utm_source=google&utm_medium=cpc","ID de clique descartado: "+q);
+ assert.ok(/const clickIds = \{\};/.test(js),"nenhum ID de clique habilitado no código");
+ // Codificação e duplicidade: valor decodificado antes da comparação; chave repetida vale a primeira; nada inventado.
+ assert.equal(loc("?utm_source=go%6Fgle&utm_medium=organic"),"?utm_source=google&utm_medium=organic");
+ assert.equal(loc("?utm%5Fsource=google&utm_medium=organic"),"?utm_source=google&utm_medium=organic");
+ assert.equal(loc("?utm_source=google&utm_source=Maria_Silva&utm_medium=organic&utm_medium=27999990000"),"?utm_source=google&utm_medium=organic");
+ assert.equal(loc("?utm_source=Maria_Silva&utm_source=google&utm_medium=organic"),"");
+ assert.equal(loc("?utm_source=google+maria&utm_medium=organic"),"");assert.equal(loc("?utm_source=%EF%BD%87oogle&utm_medium=organic"),"");
+ // Perfil da Empresa no Google: origem e mídia continuam aceitas (a campanha só depois de aprovada).
+ assert.equal(loc("?utm_source=google&utm_medium=organic&utm_campaign=perfil"),"?utm_source=google&utm_medium=organic");
+ // O endereço da página fica só com o aceito (antes de o gtag.js ler). O # só fica se for uma âncora existente.
+ const addr=page({host:"narcisomaterial.com.br",search:"?q=joana&utm_source=google&utm_medium=organic&utm_term=Maria_Silva&gclid="+GCLID,hash:"#orcamento",ids:["orcamento"]});
+ assert.deepEqual(addr.replaced,["/pagina/?utm_source=google&utm_medium=organic#orcamento"]);
+ assert.equal(addr.config().page_location,"https://narcisomaterial.com.br/pagina/?utm_source=google&utm_medium=organic");
  assert.deepEqual(page({host:"narcisomaterial.com.br",search:"?nome=Fulana"}).replaced,["/pagina/"]);
+ assert.deepEqual(page({host:"narcisomaterial.com.br",hash:"#nome=Joana%20Silva&tel=27999990000"}).replaced,["/pagina/"],"fragmento desconhecido sai");
+ assert.deepEqual(page({host:"narcisomaterial.com.br",hash:"#%E0%A4%A"}).replaced,["/pagina/"],"fragmento mal codificado sai");
+ assert.deepEqual(page({host:"narcisomaterial.com.br",hash:"#orcamento",ids:["orcamento"]}).replaced,[],"âncora do site fica, sem tocar no endereço");
  assert.deepEqual(page({host:"narcisomaterial.com.br"}).replaced,[],"sem parâmetros, o endereço não é tocado");
+ // Falha segura: se a limpeza não puder ser feita ou não se confirmar, o GA4 não é iniciado nesta navegação,
+ // e o pedido pelo WhatsApp continua funcionando.
+ for(const [nome,history] of [["sem History API",null],["replaceState com erro",{state:null,replaceState(){throw Error("SecurityError")}}],["replaceState sem efeito",{state:null,replaceState(){}}]]){
+  const c=cases[0],f=page({...c,host:"narcisomaterial.com.br",search:"?nome=Joana&utm_source=google&utm_medium=organic",history});
+  assert.equal(f.scripts.length,0,nome+": gtag.js não carrega");assert.equal(f.calls().length,0,nome+": nada na fila do GA4");
+  f.click(NUMBER+"?text=Oi");f.fire(c.form,"submit");assert.equal(f.opened.length,1,nome+": pedido continua");assert.equal(f.calls().length,0);
+ }
+ assert.equal(page({host:"narcisomaterial.com.br",history:null}).scripts.length,1,"sem nada para limpar, a ausência da History API não impede a medição");
  // A política no código é a mesma do documento.
  const doc=fs.readFileSync(new URL("../docs/politica-campanhas-ga4.md",import.meta.url),"utf8");
+ const cells=row=>[...row.split("|")[2].matchAll(/`([^`]+)`/g)].map(m=>m[1]);
  const policy=js.match(/const campaignPolicy = \{([\s\S]*?)\};/)[1];
  for(const [,key,vals] of policy.matchAll(/(utm_\w+): \[([^\]]*)\]/g)){
   const list=vals.split(",").map(v=>v.trim().replace(/'/g,"")).filter(Boolean);
   const row=(doc.split("\n").find(l=>l.startsWith("| `"+key+"`"))||"");assert.ok(row,"documento sem a linha de "+key);
-  for(const v of list)assert.ok(row.includes("`"+v+"`"),"documento sem o valor "+key+"="+v);
-  const docVals=[...row.split("|")[2].matchAll(/`([^`]+)`/g)].map(m=>m[1]);assert.deepEqual(docVals,list,"documento e código diferentes em "+key);
+  assert.deepEqual(cells(row),list,"documento e código diferentes em "+key);
  }
+ // IDs de clique no documento: todos marcados como desativados, como no código.
+ const idRows=doc.split("\n").filter(l=>/^\| `[a-z_]+`.*\| (desativado|habilitado) \|$/.test(l));
+ assert.ok(idRows.length>=8,"tabela de IDs de clique no documento");assert.ok(idRows.every(l=>l.endsWith("| desativado |")),"documento diz que todos os IDs estão desativados");
  // Dimensões personalizadas: os valores documentados são exatamente as listas do código.
  for(const [param,name] of [["page_category","pageCategories"],["cta_location","ctaPlaces"],["cta_item","ctaItems"]]){
   const list=[...js.match(new RegExp("const "+name+" = \\[([^\\]]*)\\]"))[1].matchAll(/'([^']+)'/g)].map(m=>m[1]);
   const row=doc.split("\n").find(l=>l.startsWith("| `"+param+"`"))||"";
-  assert.deepEqual([...row.split("|")[2].matchAll(/`([^`]+)`/g)].map(m=>m[1]),list,"documento e código diferentes em "+param);
+  assert.deepEqual(cells(row),list,"documento e código diferentes em "+param);
  }
- const p=page({host:"narcisomaterial.com.br",search:"?nome=Fulana",referrer:"https://narcisomaterial.com.br/blog/?name=Fulana"});
- assert.equal(p.config().page_referrer,"https://narcisomaterial.com.br/");
- // Links de WhatsApp: com JavaScript o texto sai do href; o clique abre o endereço completo.
+ // Referência: só categoria fixa. Endereço, caminho, subdomínio e parâmetros de quem indicou nunca saem.
+ const refOf=referrer=>{const p=page({host:"narcisomaterial.com.br",referrer});p.click(NUMBER);return [p.config().page_referrer,p.events()[0][2].referrer_host,JSON.stringify(p.calls())]};
+ for(const [ref,origin,cat] of [
+  ["https://www.google.com.br/search?q=joana+silva+27999990000","https://www.google.com/","google"],
+  ["https://www.google.com/","https://www.google.com/","google"],
+  ["android-app://com.google.android.googlequicksearchbox/","https://www.google.com/","google"],
+  ["https://www.bing.com/search?q=maria","https://www.bing.com/","bing"],
+  ["https://l.facebook.com/l.php?u=x&h=maria","https://www.facebook.com/","facebook"],
+  ["https://lm.facebook.com/","https://www.facebook.com/","facebook"],
+  ["https://l.instagram.com/?u=x","https://www.instagram.com/","instagram"],
+  ["https://web.whatsapp.com/","https://web.whatsapp.com/","whatsapp"],
+  ["https://maria-silva-27999990000.exemplo.com/perfil?email=maria%40exemplo.com",undefined,"outro"],
+  ["https://google.com.maria-silva.exemplo.com/",undefined,"outro"],
+  ["https://notgoogle.com/",undefined,"outro"],
+  ["https://narcisomaterial.com.br/blog/?name=Fulana","https://narcisomaterial.com.br/","interno"],
+  ["",undefined,"direct"]]){
+  const [o,c,sent]=refOf(ref);assert.equal(o,origin,"page_referrer de "+ref);assert.equal(c,cat,"referrer_host de "+ref);
+  assert.ok(!/maria|joana|fulana|2799|exemplo|search|l\.php|perfil/i.test(sent),"referência vazou: "+ref);
+ }
+ // Categorias, domínios e origens no documento iguais ao código.
+ const refPolicy=js.match(/const referrerPolicy = \{([\s\S]*?)\n    \};/)[1];
+ const refEntries=[...refPolicy.matchAll(/(\w+): \{origin: '([^']+)', domains: \[([^\]]*)\]\}/g)];
+ assert.deepEqual(refEntries.map(m=>m[1]),["google","bing","facebook","instagram","whatsapp"]);
+ for(const [,name,origin,domains] of refEntries){
+  const row=doc.split("\n").find(l=>l.startsWith("| `"+name+"` |"))||"";assert.ok(row,"documento sem a categoria "+name);
+  assert.deepEqual(cells(row),domains.split(",").map(v=>v.trim().replace(/'/g,"")),"domínios de "+name);
+  assert.ok(row.split("|")[3].includes(origin),"origem de "+name);
+ }
+ // Links de WhatsApp: nativos (o pedido vai completo por qualquer caminho: clique, nova aba, menu de contexto, cópia,
+ // sem JavaScript). O site não altera o href nem cancela o clique; o evento próprio sai sem o texto.
  {
-  const mk=(href,target)=>({href,target,attrs:{href},setAttribute(k,v){this.attrs[k]=v;this.href=v},closest:()=>null});
-  const a=mk(NUMBER+"?text=Ol%C3%A1!%20Quero%20um%20or%C3%A7amento","_blank"),b=mk(NUMBER+"?text=Oi"),c=mk(NUMBER),d=mk("https://narcisomaterial.com.br/?x=1");
-  const w=page({links:[a,b,c,d]});
-  assert.equal(a.href,NUMBER);assert.equal(b.href,NUMBER);assert.equal(c.href,NUMBER);assert.equal(d.href,"https://narcisomaterial.com.br/?x=1");
+  const mk=href=>({href,attrs:{href},setAttribute(k,v){this.attrs[k]=v;this.href=v},closest:()=>null});
+  const a=mk(NUMBER+"?text=Ol%C3%A1!%20Quero%20um%20or%C3%A7amento"),b=mk(NUMBER+"?text=Oi");
+  const w=page({links:[a,b]});
+  assert.equal(a.href,NUMBER+"?text=Ol%C3%A1!%20Quero%20um%20or%C3%A7amento");assert.equal(b.href,NUMBER+"?text=Oi");
   const fire=(type,link,extra={})=>{let prevented=false;const ev={target:{closest:()=>link},button:0,defaultPrevented:false,preventDefault(){prevented=true},...extra};for(const f of w.doc.handlers[type]||[])f(ev);return prevented};
-  // Mesmo aba (sem target): navega para o endereço completo; nova aba (target=_blank, Ctrl, botão do meio): window.open.
-  assert.equal(fire("click",b),true);assert.deepEqual(w.opened,[NUMBER+"?text=Oi"]);
-  assert.equal(fire("click",a),true);assert.deepEqual(w.popups.at(-1),[NUMBER+"?text=Ol%C3%A1!%20Quero%20um%20or%C3%A7amento","_blank","noopener,noreferrer"]);
-  fire("click",b,{ctrlKey:true});assert.equal(w.popups.at(-1)[0],NUMBER+"?text=Oi");
-  assert.equal(fire("auxclick",b,{button:1}),true);assert.equal(w.popups.length,3);
-  // Link sem mensagem e clique já tratado por outro script: comportamento nativo.
-  assert.equal(fire("click",c),false);assert.equal(fire("click",b,{defaultPrevented:true}),false);
-  // O evento continua saindo, sem o texto.
-  const wa=w.events().filter(e=>e[1]==="whatsapp_click");assert.equal(wa.length,5);assert.ok(!/text=|Quero|Oi/.test(JSON.stringify(w.calls())));
+  assert.equal(fire("click",a),false);assert.equal(fire("click",b,{ctrlKey:true}),false);assert.equal(fire("auxclick",b,{button:1}),false);
+  assert.deepEqual(w.opened,[]);assert.deepEqual(w.popups,[]);
+  assert.equal(fire("auxclick",b,{button:2}),false);
+  const wa=w.events().filter(e=>e[1]==="whatsapp_click");assert.equal(wa.length,3,"clique, Ctrl+clique e botão do meio medidos; botão direito não");
+  assert.ok(!/text=|Quero|Oi/.test(JSON.stringify(w.calls())));
+  assert.ok(!/window\.open|WeakMap|setAttribute\('href/.test(js),"nenhuma reescrita de links de WhatsApp em site.js");
  }
  const lost=page({is404:true,pathname:"/fulana@mail.com/",search:"?q=x",referrer:"https://exemplo.com/perfil/fulana@mail.com?x=1",form:"quoteForm",fields:cases[0].fields});
  lost.click(NUMBER);
- assert.equal(lost.config().page_location,"https://localhost/404/");assert.equal(lost.config().page_referrer,"https://exemplo.com/");
- assert.ok(!/fulana/i.test(JSON.stringify(lost.calls())));
+ assert.equal(lost.config().page_location,"https://localhost/404/");assert.equal(lost.config().page_referrer,undefined);
+ assert.ok(!/fulana|exemplo/i.test(JSON.stringify(lost.calls())));
  assert.equal(page({pathname:"/x%40y/"}).config().page_location,"https://localhost/");
 }
 // Falha do analytics não impede o pedido; página antiga em cache não gera pedido em dobro.
