@@ -44,13 +44,15 @@ Arquivo servido em `googletagmanager.com/gtag/js?id=G-QGH5GMDCHL`, baixado às 1
 | Destino único `G-QGH5GMDCHL` | OK | nenhum Google Ads, GTM ou Floodlight |
 | Cliques de saída, formulários, histórico, pesquisa no site | OK | emissores `__ccd_em_*` ausentes |
 | Dados fornecidos pelo usuário na tag | **OK, desativada** | `vtp_isEnabled=false`. O modelo servido tem como primeira instrução `if (!isEnabled) { gtmOnSuccess(); return; }` |
-| Ocultação de e-mail e de `text` | OK | `vtp_redactEmail=true`; `text` entre 16 chaves |
+| Ocultação de e-mail e de `text` | OK | `vtp_redactEmail=true`; `text` entre 16 chaves; destino `G-QGH5GMDCHL` |
 | Demais parâmetros recomendados | recomendado, não obrigatório | fora da lista da tag: `e-mail`, `tel`, `whatsapp`, `q`, `s`, `search`, `query`, `busca`. O site já os retira do endereço |
 
 **Detalhe dos dados do usuário:**
 - Na versão 1, a tag trazia `vtp_isEnabled=true`, `vtp_isAutoEnabled=true` e a detecção de e-mail, telefone e endereço ligada.
 - Na versão 2, só restam `vtp_isEnabled=false` e `vtp_isAutoCollectPiiEnabledFlag=true`.
-- O segundo campo nunca é lido: o modelo encerra antes. A ausência de `vtp_isAutoEnabled` não foi tratada como aprovação. O verificador exige a saída antecipada no código servido; sem ela, o resultado é `INCONCLUSIVO`.
+- O segundo campo nunca é lido: o modelo encerra antes. A ausência de `vtp_isAutoEnabled` não foi tratada como aprovação. O verificador exige a saída antecipada no modelo servido; sem ela, o resultado é `INCONCLUSIVO`.
+  - O modelo é lido em `data.runtime`, na estrutura do arquivo, e não por busca de texto.
+  - A ocultação só conta com o destino exato `G-QGH5GMDCHL`.
 - **Situações distintas no verificador:**
   - desativada: `vtp_isEnabled=false` com a saída antecipada comprovada;
   - não carregada: a tag inteira ausente;
@@ -66,6 +68,14 @@ Arquivo servido em `googletagmanager.com/gtag/js?id=G-QGH5GMDCHL`, baixado às 1
 - Requisições ao Google canceladas antes de sair da máquina.
 - Dados 100% fictícios.
 - Exceções: o download da biblioteca e das fontes, e as abas novas do WhatsApp (só dados fictícios).
+
+**Arquivos de resultado:**
+- rodada principal: `ga-priv.json`, com os 9 cenários;
+- rodada complementar: `ga-priv-home.json`, com os 4 cenários da home.
+
+Na rodada principal, o roteiro da home clicou no botão flutuante do WhatsApp, que fica oculto na home. Por isso não houve `whatsapp_click` nesses cenários, só `user_engagement`. A rodada complementar repetiu os cenários com um link visível. A tabela mostra os eventos da rodada complementar para a home. Os vazamentos foram nenhum nas duas rodadas.
+
+Nos formulários, a navegação ao WhatsApp foi iniciada com o pedido e cancelada antes de sair. O texto integral da mensagem é conferido pelo `test-orcamento`.
 
 | Cenário | Eventos (por envio) | `dl` enviado | `dr` | Vazamentos |
 |---|---|---|---|---|
@@ -83,7 +93,7 @@ Arquivo servido em `googletagmanager.com/gtag/js?id=G-QGH5GMDCHL`, baixado às 1
 - nenhuma chave de dados do usuário (`em`, `ec_mode`, `user_data`, `up.*`);
 - nenhum `click`, `form_start`, `form_submit` ou `view_search_results` automático;
 - as chaves `_eu`, `gcd` e `pscdl` são padrão da biblioteca;
-- os pedidos de orçamento abriram o WhatsApp com a mensagem completa, com a navegação cancelada antes de sair.
+- os pedidos de orçamento iniciaram a navegação ao WhatsApp, cancelada antes de sair. A mensagem completa é conferida pelos testes.
 
 **Instrumentação manual:**
 - nenhum `user_data`, `user_provided_data` ou conversão otimizada no código do site;

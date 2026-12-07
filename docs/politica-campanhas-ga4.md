@@ -275,6 +275,7 @@ Feitas por quem administra a propriedade. **A publicação depende delas.** Nada
   - Só a forma do arquivo publicado é interpretada: cada regra com **um** `if` e **um** predicado de carga, mais um `add` com índices de tags existentes.
   - Qualquer outra forma dá `INCONCLUSIVO`: `if` com várias condições (que podem ser impossíveis), `add` sem `if`, índice inexistente ou cláusula extra.
   - O predicado precisa ter só `function`, `arg0` e `arg1`, e a macro de evento precisa ser exatamente `{function: "__e"}`. Um modificador (por exemplo, `convert_case_to`, `negate` ou `ignore_case`) muda a comparação e dá `INCONCLUSIVO`. Vale para todos os predicados do arquivo, usados ou não.
+- **Ocultação vinculada ao destino:** a tag de ocultação só conta com `vtp_instanceDestinationId` igual a `G-QGH5GMDCHL`. É por esse campo que a ocultação é registrada e aplicada aos envios da propriedade. Ausente ou diferente dá `PENDENTE`.
 - **Lista de parâmetros ocultados:** lida como a própria tag lê, dividida por vírgula, sem aparar espaços nem mudar maiúsculas.
   - `"nome, text"` **não** oculta `text`, porque o item é `" text"`.
   - No painel, os parâmetros devem ser cadastrados sem espaços.
@@ -284,6 +285,8 @@ Feitas por quem administra a propriedade. **A publicação depende delas.** Nada
   - Se o arquivo não usar emissores, vale o campo genérico.
 - **Dados do usuário:** três situações distintas.
   - **Desativada:** `vtp_isEnabled=false`, **e** o modelo servido da tag (`__ogt_1p_data_v2`) tem como primeira instrução executável a saída antecipada `if (!isEnabled) { gtmOnSuccess(); return; }`. A detecção automática nem é lida, e por isso `vtp_isAutoEnabled` some do arquivo (versão 2). Sem essa saída comprovada, `vtp_isEnabled=false` sozinho dá `INCONCLUSIVO`.
+    - O modelo é lido na estrutura do bloco `var data`, em `data.runtime`, onde a tag procura a função pelo nome. Nunca por busca de texto.
+    - Modelo ausente de `data.runtime`, repetido ou só em outro campo do arquivo dá `INCONCLUSIVO`.
   - **Não carregada:** a tag `__ogt_1p_data_v2` inteira ausente, com todas as demais conhecidas.
   - Com `vtp_isEnabled=true`, é preciso `vtp_isAutoEnabled=false` (booleano). `true` dá `PENDENTE`, e campo ausente dá `INCONCLUSIVO`.
 - **Saída:** 0 = tudo OK; 1 = algo obrigatório pendente; 3 = nada pendente, mas algo inconclusivo; 2 = arquivo não baixado.

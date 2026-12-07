@@ -332,8 +332,8 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
  const loadRules=tags=>[[["if",0],["add",...tags.map((_,i)=>i)]]];
  // Modelo da tag de dados do usuário como no gtag.js servido: declarações de função e, em seguida, a saída antecipada.
  const GUARD=[22,[28,[17,[15,"a"],"isEnabled"]],[46,[53,[2,[15,"a"],"gtmOnSuccess",[7]],[36]]]];
- const TPL=first=>JSON.stringify([50,"__ogt_1p_data_v2",[46,"a"],[50,"o",[46,"q"],[36,[15,"q"]]],...first,[52,"g",["require","internal.detectUserProvidedData"]],[22,[17,[15,"a"],"isAutoEnabled"],[46,[36]]]]);
- const gt=(tags,rules=loadRules(tags),predicates=[{function:"_eq",arg0:["macro",0],arg1:"gtm.init"},{function:"_eq",arg0:["macro",0],arg1:"gtm.js"}],tpl=TPL([GUARD]))=>"(function(){var data = "+JSON.stringify({resource:{version:"1",macros:[{function:"__e"}],tags,predicates,rules}},null,1)+";\n})();\nvar m=["+tpl+"];";
+ const TPL=first=>[50,"__ogt_1p_data_v2",[46,"a"],[50,"o",[46,"q"],[36,[15,"q"]]],...first,[52,"g",["require","internal.detectUserProvidedData"]],[22,[17,[15,"a"],"isAutoEnabled"],[46,[36]]]];
+ const gt=(tags,rules=loadRules(tags),predicates=[{function:"_eq",arg0:["macro",0],arg1:"gtm.init"},{function:"_eq",arg0:["macro",0],arg1:"gtm.js"}],runtime=[TPL([GUARD])],extra={})=>"(function(){var data = "+JSON.stringify({resource:{version:"1",macros:[{function:"__e"}],tags,predicates,rules},runtime,...extra},null,1)+";\n})();";
  const est=(tags,nome,rules,predicates)=>{const r=avaliar(typeof tags==="string"?tags:gt(tags,rules,predicates));const c=r.find(x=>x.nome.startsWith(nome));assert.ok(c,"verificação ausente: "+nome);return c.estado};
  const mod=f=>{const t=base();f(t);return t};
  const T=n=>t=>t.find(x=>x.function===n);
@@ -349,18 +349,29 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
  // Versão 2 da tag (07/12/2026): vtp_isEnabled=false e sem vtp_isAutoEnabled. OK só com a saída antecipada comprovada no modelo.
  {const v2=mod(t=>{const p=T("__ogt_1p_data_v2")(t);for(const k of Object.keys(p))if(k.startsWith("vtp_"))delete p[k];p.vtp_isEnabled=false;p.vtp_isAutoCollectPiiEnabledFlag=true});
   const r=avaliar(gt(v2)).find(c=>c.nome.startsWith("Detecção automática"));assert.equal(r.estado,"OK");assert.match(r.evidencia,/desativada/);
-  for(const [nome,tpl] of [
-   ["modelo ausente",""],
-   ["saída antecipada depois de uma instrução",TPL([[52,"x",[7]],GUARD])],
-   ["saída antecipada alterada (sem return)",TPL([[22,[28,[17,[15,"a"],"isEnabled"]],[46,[53,[2,[15,"a"],"gtmOnSuccess",[7]]]]]])],
-   ["condição invertida",TPL([[22,[17,[15,"a"],"isEnabled"],[46,[53,[2,[15,"a"],"gtmOnSuccess",[7]],[36]]]]])],
-   ["modelo repetido",TPL([GUARD])+"],["+TPL([GUARD])]]){
-   assert.equal(avaliar(gt(v2,undefined,undefined,tpl)).find(c=>c.nome.startsWith("Detecção automática")).estado,"INCONCLUSIVO",nome);
+  const det=js=>avaliar(js).find(c=>c.nome.startsWith("Detecção automática")).estado;
+  for(const [nome,runtime,extra] of [
+   ["modelo ausente",[]],
+   ["saída antecipada depois de uma instrução",[TPL([[52,"x",[7]],GUARD])]],
+   ["saída antecipada alterada (sem return)",[TPL([[22,[28,[17,[15,"a"],"isEnabled"]],[46,[53,[2,[15,"a"],"gtmOnSuccess",[7]]]]]])]],
+   ["condição invertida",[TPL([[22,[17,[15,"a"],"isEnabled"],[46,[53,[2,[15,"a"],"gtmOnSuccess",[7]],[36]]]]])]],
+   ["modelo repetido em data.runtime",[TPL([GUARD]),TPL([GUARD])]],
+   ["modelo repetido, um sem a saída",[TPL([GUARD]),TPL([])]],
+   // Reprodução da revisão 01a251c8: modelo válido fora de data.runtime (outro campo do bloco).
+   ["modelo em outro campo do bloco",[],{blob:[TPL([GUARD])]}]]){
+   assert.equal(det(gt(v2,undefined,undefined,runtime,extra)),"INCONCLUSIVO",nome);
   }
+  // Modelo válido só como texto fora do bloco "var data": não conta.
+  assert.equal(det(gt(v2,undefined,undefined,[])+"\nvar m=["+JSON.stringify(TPL([GUARD]))+"];"),"INCONCLUSIVO","modelo fora do bloco");
   // Tag inteira ausente: "não carregada", diferente de "desativada".
   const sem=avaliar(gt(mod(t=>{t.splice(t.findIndex(x=>x.function==="__ogt_1p_data_v2"),1)}))).find(c=>c.nome.startsWith("Detecção automática"));
   assert.equal(sem.estado,"OK");assert.match(sem.evidencia,/não carregada/);}
  assert.equal(est(mod(t=>{t.push({...T("__ogt_1p_data_v2")(t),vtp_isEnabled:false})}),"Detecção automática"),"INCONCLUSIVO");
+ // Reprodução da revisão 01a251c8: ocultação sem o destino da propriedade não protege os envios a G-QGH5GMDCHL.
+ for(const [nome,fn] of [["sem destino",r=>{delete r.vtp_instanceDestinationId}],["destino vazio",r=>{r.vtp_instanceDestinationId=""}],["destino em minúsculas",r=>{r.vtp_instanceDestinationId="g-qghgmdcl"}]]){
+  const t=mod(t=>fn(T("__ccd_auto_redact")(t)));
+  assert.equal(est(t,"Ocultação de e-mail"),"PENDENTE",nome);assert.equal(est(t,"Ocultação do parâmetro"),"PENDENTE",nome);
+ }
  // Emissor presente = ligado, mesmo que um campo genérico diga false.
  assert.equal(est(mod(t=>{t.push({function:"__ccd_em_outbound_click"});T("__ogt_auto_events")(t).vtp_enableOutboundClick=false}),"Cliques de saída"),"PENDENTE");
  assert.equal(est(mod(t=>{t.push({function:"__ccd_em_form"})}),"Interações com formulários"),"PENDENTE");
@@ -400,7 +411,7 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
    assert.ok(!r.some(c=>c.estado==="OK"&&c.obrigatorio&&!/conhecidas|repetida|Destino/.test(c.nome)),nome+": nenhum OK");
   }
   // Reprodução da revisão 01a2517b: modificador na macro de evento ou no predicado muda a comparação.
-  const variant=(fn)=>{const j=JSON.parse(gt(t).match(/var data = ([\s\S]*?);\n\}\)\(\);/)[1]);fn(j.resource);return "(function(){var data = "+JSON.stringify(j,null,1)+";\n})();\nvar m=["+TPL([GUARD])+"];";};
+  const variant=(fn)=>{const j=JSON.parse(gt(t).match(/var data = ([\s\S]*?);\n\}\)\(\);/)[1]);fn(j.resource);return "(function(){var data = "+JSON.stringify(j,null,1)+";\n})();";};
   for(const [nome,fn] of [
    ["convert_case_to na macro",r=>{r.macros[0].convert_case_to=2}],
    ["macro de evento com outra função",r=>{r.macros[0].function="__v"}],
