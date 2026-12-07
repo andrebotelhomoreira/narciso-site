@@ -1,0 +1,119 @@
+# Privacidade no GA4: validação do PR técnico
+
+**Data:** 07/12/2026. **Escopo:** só `assets/site.js` (bloco do Analytics e `quote_category`), o verificador da tag, testes e documentação. Nenhum HTML ou CSS mudou: a aparência do site é a mesma da `main`.
+
+**Regras de privacidade:** [politica-campanhas-ga4.md](politica-campanhas-ga4.md).
+
+## 1. O que entra
+
+- **Endereço limpo antes do GA4:**
+  - só UTMs de listas fechadas, válidos em conjunto (`utm_source` e `utm_medium`);
+  - fragmento (`#...`) retirado, salvo âncoras do próprio site;
+  - qualquer outro parâmetro (nome, e-mail, telefone, busca, texto) é descartado do `page_location` e da barra do navegador.
+- **Perfil da Empresa no Google:** a URL exata autorizada (`utm_source=google&utm_medium=organic&utm_campaign=google_business_profile`).
+- **IDs de clique publicitários:** todos descartados (`gclid`, `gbraid`, `wbraid`, `dclid`, `fbclid`, `msclkid`, `srsltid`, `_gl` e equivalentes).
+- **Referência:** só uma origem fixa por categoria.
+  - Google, Bing, Facebook, Instagram e WhatsApp: pelo domínio ou um subdomínio.
+  - ChatGPT, Gemini, Perplexity, Claude e Copilot: pelo hostname exato.
+  - O app Android do Google: pelo pacote exato.
+  - Qualquer outro site vira `outro`, sem `page_referrer`.
+- **404 sem GA4:** o caminho digitado pode trazer dados pessoais.
+- **Depois da carga:**
+  - endereço, fragmento e caminho são conferidos de novo em `hashchange`, `popstate`, `pageshow` e antes de cada evento;
+  - se algo não puder ser limpo, a medição para (`ga-disable-G-QGH5GMDCHL`);
+  - `document.referrer` fica travado no valor controlado.
+- **Isolamento:**
+  - toda a preparação do Analytics roda num bloco protegido;
+  - qualquer falha só desliga o GA4. Formulários, menu, calculadoras e WhatsApp continuam iguais.
+- **Eventos:** `quote_category` só sai da lista fechada de cada formulário (`outro` se a opção for alterada). Os eventos próprios nunca levam texto digitado nem o texto do WhatsApp.
+- **Verificador** (`scripts/verificar-ga4-painel.mjs`): confere a configuração efetiva da tag do Google sem enviar eventos.
+
+**Fica fora**, no PR #14 (rascunho):
+- o redesign da categoria Construção e alvenaria;
+- os parâmetros `page_category`, `cta_location` e `cta_item`;
+- a medição do botão do meio;
+- os ajustes do menu e da barra do celular.
+
+## 2. Tag do Google, versão 2 (publicada em 07/12/2026, 14h32)
+
+Arquivo servido em `googletagmanager.com/gtag/js?id=G-QGH5GMDCHL`, baixado às 18h20 UTC (15h20 em Brasília). Duas cópias seguidas, idênticas, com `version: 2`.
+
+| Item | Resultado do verificador | Evidência |
+|---|---|---|
+| Só tags conhecidas, nenhuma repetida, regras só por carga | OK | 13 tags; 2 regras (`gtm.init`, `gtm.js`) |
+| Destino único `G-QGH5GMDCHL` | OK | nenhum Google Ads, GTM ou Floodlight |
+| Cliques de saída, formulários, histórico, pesquisa no site | OK | emissores `__ccd_em_*` ausentes |
+| Dados fornecidos pelo usuário na tag | **OK, desativada** | `vtp_isEnabled=false`. O modelo servido tem como primeira instrução `if (!isEnabled) { gtmOnSuccess(); return; }` |
+| Ocultação de e-mail e de `text` | OK | `vtp_redactEmail=true`; `text` entre 16 chaves |
+| Demais parâmetros recomendados | recomendado, não obrigatório | fora da lista da tag: `e-mail`, `tel`, `whatsapp`, `q`, `s`, `search`, `query`, `busca`. O site já os retira do endereço |
+
+**Detalhe dos dados do usuário:**
+- Na versão 1, a tag trazia `vtp_isEnabled=true`, `vtp_isAutoEnabled=true` e a detecção de e-mail, telefone e endereço ligada.
+- Na versão 2, só restam `vtp_isEnabled=false` e `vtp_isAutoCollectPiiEnabledFlag=true`.
+- O segundo campo nunca é lido: o modelo encerra antes. A ausência de `vtp_isAutoEnabled` não foi tratada como aprovação. O verificador exige a saída antecipada no código servido; sem ela, o resultado é `INCONCLUSIVO`.
+- **Situações distintas no verificador:**
+  - desativada: `vtp_isEnabled=false` com a saída antecipada comprovada;
+  - não carregada: a tag inteira ausente;
+  - inconclusiva: qualquer outra forma.
+
+**Cache:** o arquivo tem `Cache-Control: private, max-age=900` (15 minutos). A cópia analisada foi baixada mais de 3 horas depois da publicação da versão 2.
+
+## 3. Requisições interceptadas (build deste PR, tag versão 2)
+
+**Método:**
+- Chrome sem interface, com a biblioteca real baixada do Google.
+- Páginas do build local servidas como `https://narcisomaterial.com.br`.
+- Requisições ao Google canceladas antes de sair da máquina.
+- Dados 100% fictícios.
+- Exceções: o download da biblioteca e das fontes, e as abas novas do WhatsApp (só dados fictícios).
+
+| Cenário | Eventos (por envio) | `dl` enviado | `dr` | Vazamentos |
+|---|---|---|---|---|
+| Categoria atual, referência Google com busca e endereço com nome, e-mail, telefone, IDs de clique e UTMs inválidos; clique e Ctrl+clique no WhatsApp | `page_view`, `scroll`, `whatsapp_click` ×2 | `…/construcao-alvenaria/?utm_source=google&utm_medium=organic` | `https://www.google.com/` | nenhum |
+| Categoria atual, ChatGPT com caminho e busca | `page_view`, `whatsapp_click` | idem | `https://chatgpt.com/` | nenhum |
+| Home, domínio parecido (`perplexity.ai.exemplo.com`) | `page_view`, `whatsapp_click` (`referrer_host=outro`) | `/` | nenhum | nenhum |
+| Home, subdomínio com nome e e-mail | `page_view`, `whatsapp_click` (`outro`) | `/?utm_source=google&utm_medium=organic` | nenhum | nenhum |
+| Home, `#nome=...&tel=...` digitado depois da carga | `page_view`, `whatsapp_click` | idem | nenhum | nenhum; o fragmento foi retirado, e a âncora `#orcamento` foi preservada |
+| Home, URL exata do Perfil da Empresa + formulário com dados fictícios | `page_view`, `quote_form_start`, `quote_request` | `/?utm_source=google&utm_medium=organic&utm_campaign=google_business_profile` | `https://www.google.com/` | nenhum |
+| 404 com e-mail e telefone no caminho | **nenhuma requisição ao Google** | — | — | nenhum; `gtag.js` não carregado, `dataLayer` vazio |
+| Tintas, formulário | `page_view`, `quote_form_start`, `quote_request` | `/materiais/tintas/` | nenhum | nenhum |
+| Hidráulica, formulário, vindo do Gemini | `page_view`, `quote_form_start`, `quote_request` | `/materiais/hidraulica/` | `https://gemini.google.com/` | nenhum |
+
+**Em todos os cenários:**
+- nenhuma chave de dados do usuário (`em`, `ec_mode`, `user_data`, `up.*`);
+- nenhum `click`, `form_start`, `form_submit` ou `view_search_results` automático;
+- as chaves `_eu`, `gcd` e `pscdl` são padrão da biblioteca;
+- os pedidos de orçamento abriram o WhatsApp com a mensagem completa, com a navegação cancelada antes de sair.
+
+**Instrumentação manual:**
+- nenhum `user_data`, `user_provided_data` ou conversão otimizada no código do site;
+- nenhum GTM nem outra tag no HTML, inclusive em produção.
+
+**Comparação com a produção atual** (mesma visita, mesma interceptação, rodada anterior). A produção envia:
+- o endereço com telefone, `utm_term`, IDs de clique e UTMs não aprovados;
+- a referência completa, inclusive o subdomínio com nome;
+- na 404, o telefone digitado no caminho.
+
+Este PR elimina os três casos.
+
+## 4. Testes
+
+`node scripts/build-blog.mjs` e as 5 suítes da `main` passam:
+- `test-guia-obra`;
+- `test-home-busca`;
+- `test-home-preservacao`, que confere a home preservada;
+- `test-orcamento`, com a privacidade ampliada e o verificador;
+- `test-seo-regression`.
+
+## 5. Riscos residuais
+
+- **Intervalo curto:** entre uma mudança de endereço feita por outro código e a próxima conferência. O site não faz esse tipo de mudança.
+- **Tag do Google:** uma mudança futura no painel pode religar recursos. Rodar `node scripts/verificar-ga4-painel.mjs` depois de qualquer mudança.
+- **Atribuição:**
+  - UTMs fora da lista e IDs de clique deixam de chegar ao GA4;
+  - campanhas novas precisam ser aprovadas antes (seção 4 da política);
+  - tráfego pago removido não deve ser lido como crescimento orgânico.
+
+## 6. Reversão
+
+`git revert` do merge restaura o `assets/site.js` anterior. Não há mudança de HTML, CSS, URLs ou configuração da Netlify.
