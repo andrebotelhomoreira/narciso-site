@@ -11,7 +11,7 @@ O diagnóstico e a escolha do piloto estão em [fase-3-diagnostico.md](fase-3-di
 A página segue a mesma ordem de leitura da home: escolher, calcular, cotar.
 
 1. **Cabeçalho da home.** Inclui:
-   - a busca (`home.js`, sem alteração);
+   - a busca (`componentes.js`, antigo `home.js`, com o mesmo comportamento);
    - o menu atualizado;
    - a faixa de categorias, com "Cimento e alvenaria" marcada como página atual (`aria-current`).
 2. **Hero comercial.** Mantém o mesmo H1 e o mesmo parágrafo. Tem:
@@ -70,13 +70,32 @@ O cabeçalho e o rodapé antigos foram trocados pelos da home. Todos os destinos
 
 ## 2. Componentes reutilizáveis
 
-**Ativação:** `<body class="cx-page" data-page-category="slug_da_categoria">`, com os estilos `site.css`, `home.css` e `categoria.css`, nessa ordem, e os scripts `site.js` e `home.js`.
+**Divisão dos arquivos:**
 
-**De `home.css`, sem alteração:**
+| Arquivo | Carregado por | Responsabilidade |
+|---|---|---|
+| `site.css` / `site.js` | Todas as páginas | Base do site, menu, tema, formulários e medição |
+| `componentes.css` | Home e categoria (`body.hx-page`) | Sistema `hx-` compartilhado: tokens, cabeçalho com busca, faixa de categorias, hero, confiança, seções, calculadoras, guias, ofertas, rodapé, foco, impressão e `content-visibility` |
+| `componentes.js` | Home e categoria | Busca do cabeçalho e âncoras (ativa o layout completo antes do salto) |
+| `home.css` | Só a home (`body.home`) | Vitrine de categorias com fotos, fechamento das etapas e o foco próprio dos links da home |
+| `categoria.css` | Só as categorias (`body.cx-page`) | Componentes `cx-` abaixo |
+
+- A categoria **não carrega mais `home.css` nem `home.js`**. O antigo `home.js` virou `componentes.js` (renomeado, sem mudança de comportamento).
+- As regras comuns saíram de `home.css` e da cópia que existia em `categoria.css` para `componentes.css`, presas a `.hx-page`. Não há mais regra duplicada entre home e categoria.
+- **Verificação:** os estilos computados de todos os elementos da home e da categoria são idênticos antes e depois da divisão.
+  - Larguras de 360, 390, 768, 1024, 1200, 1300 e 1440 px.
+  - Temas claro e escuro, incluindo o estado de foco forçado.
+  - Resultado: 0 diferenças.
+
+**Ativação:** `<body class="cx-page hx-page" data-page-category="slug_da_categoria">`.
+- Estilos `site.css`, `componentes.css` e `categoria.css`, nessa ordem.
+- Scripts `site.js` e `componentes.js` com `defer`.
+
+**De `componentes.css`:**
 
 | Componente | Uso |
 |---|---|
-| `hx-search` (busca) | Exige os ids `siteSearch`, `searchInput`, `searchPanel`, `searchResults` e `searchStatus` (lidos por `home.js`; `searchSummary` é opcional). Sem resultado, a busca sugere `#orcamento`. Toda categoria precisa ter essa âncora |
+| `hx-search` (busca) | Exige os ids `siteSearch`, `searchInput`, `searchPanel`, `searchResults` e `searchStatus` (lidos por `componentes.js`; `searchSummary` é opcional). Sem resultado, a busca sugere `#orcamento`. Toda categoria precisa ter essa âncora |
 | `hx-catbar` | Faixa de categorias. Marcar a atual com `aria-current="page"` |
 | `hx-hero` | Hero |
 | `hx-trust` | Faixa de confiança |
@@ -100,20 +119,21 @@ O cabeçalho e o rodapé antigos foram trocados pelos da home. Todos os destinos
 | `cx-crosslinks` / `cx-related` | Outras categorias, com `hx-chip` |
 
 **Contrato com os scripts**, verificado por `test-categoria-piloto.mjs`:
-- ids exigidos: `siteSearch`, `searchInput`, `searchPanel`, `searchResults`, `searchStatus` (`home.js`); `menuButton`, `mainNav`, `themeButton`, `currentYear` (`site.js`);
+- ids exigidos: `siteSearch`, `searchInput`, `searchPanel`, `searchResults`, `searchStatus` (`componentes.js`); `menuButton`, `mainNav`, `themeButton`, `currentYear` (`site.js`);
 - âncoras `#conteudo`, `#orcamento` e `#calcular`;
-- `site.js` e `home.js` carregados com `defer`.
+- `site.js` e `componentes.js` carregados com `defer`;
+- estilos exatamente `site.css`, `componentes.css` e `categoria.css`, sem `home.css` nem `home.js`.
 
 Se um id da busca mudar, as sugestões param e o envio cai em `/materiais/`, perdendo o termo digitado. Por isso o teste falha antes de publicar.
 
 **Renderização sob demanda:** as seções abaixo da dobra usam `content-visibility:auto` (reserva de 900 px por bloco), como na home. O layout completo (classe `hx-full`) é ativado por:
 - um script de uma linha no `<head>`, quando o endereço tem `#`;
-- `home.js`, antes de cliques em âncoras;
+- `componentes.js`, antes de cliques em âncoras;
 - `site.js`, no primeiro Tab (só nas páginas `.cx-page`).
 
 Na impressão, todas as seções aparecem, mas as respostas do FAQ fechadas continuam recolhidas. Mudança de `#` sem clique (por exemplo, voltar no histórico) não ativa o layout completo. As animações de entrada continuam exclusivas da home.
 
-**Manutenção:** a primeira parte de `categoria.css` repete, para `.cx-page`, as regras da home que dependem da classe `.home`: tokens, menu, foco e link de salto. **Se a home mudar essas regras, atualize os dois arquivos.**
+**Manutenção:** uma mudança em `componentes.css` vale para a home e para as categorias ao mesmo tempo. Exclusivos da home ficam em `home.css`, e exclusivos das categorias em `categoria.css`.
 
 **Próximas categorias:** copiar a estrutura do piloto e trocar:
 - `data-page-category`;
@@ -143,7 +163,7 @@ Só depois de aprovação, categoria a categoria.
 - Os valores vêm do HTML do site e passam por **listas fechadas** em `site.js` (`pageCategories`, `ctaPlaces`, `ctaItems`). Qualquer outro valor é descartado, mesmo com formato válido. Uma nova categoria ou um novo item precisa ser acrescentado à lista e ao teste.
 - `quote_category` (todos os 5 formulários) também passa por uma lista fechada por formulário, igual às opções do `<select>`. O teste confere que lista e HTML são iguais. Um valor fora da lista vira `outro`.
 - **Os campos do formulário nunca vão para o GA4:** texto digitado, lista, bairro, telefone e conteúdo da mensagem. Isso é verificado em `test-orcamento.mjs` e no teste de navegador.
-- **Limite anterior, não alterado nesta fase:** os parâmetros `utm_*` da URL entram em `page_location` quando têm formato de código (letras, números e `-_.|`, sem espaços e com menos de 8 dígitos). Um `utm_term=nome_sobrenome` escrito por quem montou o link passaria. A regra é da fase 0 e vale para o site inteiro. Fica registrada para revisão futura.
+- **Parâmetros de campanha:** resolvido com a opção A, só valores previamente autorizados. A regra completa, a lista de valores, os impactos na atribuição, as configurações do painel e a auditoria das requisições reais estão em [politica-campanhas-ga4.md](politica-campanhas-ga4.md).
 - Clique no WhatsApp e envio do formulário são **intenção** (`lead_stage`), não venda nem orçamento recebido.
 - As outras páginas continuam enviando exatamente os mesmos parâmetros de antes.
 
@@ -159,7 +179,7 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 | Teste | O que cobre |
 |---|---|
 | `node scripts/test-categoria-piloto.mjs` | Preservação de SEO e conteúdo, `FAQPage` igual ao visível, links obrigatórios, `data-cta` na lista, cada WhatsApp com o próprio ancestral `data-cta`, rótulos ligados a campos existentes, mensagem de erro associada, ids exigidos pelos scripts, frase de frete exatamente uma vez, ausência de preço, avaliação, horário, estoque e condição comercial nova |
-| `node scripts/test-orcamento.mjs` | 5 formulários: mensagens, campos vazios, mensagem de erro da alvenaria, duplicidade, origem do pedido, listas fechadas (`page_category`, `cta_item`, `quote_category`), sincronia das listas com o HTML e privacidade |
+| `node scripts/test-orcamento.mjs` | 5 formulários: mensagens, campos vazios, mensagem de erro da alvenaria, duplicidade, origem do pedido, listas fechadas (`page_category`, `cta_item`, `quote_category`), sincronia das listas com o HTML e privacidade. Também a política de campanha (casos aceitos e recusados, IDs de clique, limpeza do endereço), os links de WhatsApp sem texto no `href` e a igualdade entre as listas do código e as tabelas de `politica-campanhas-ga4.md` |
 | `node scripts/test-seo-regression.mjs` | 33 páginas, 412 verificações, com 5 aprovações "Fase 3" só para esta página |
 | `test-home-busca`, `test-home-preservacao`, `test-guia-obra` | A home e as calculadoras não mudaram |
 
@@ -169,7 +189,8 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 - formulário preenchido abre a mensagem certa, sem texto digitado nos eventos;
 - busca: resultados e fallback;
 - âncoras, barra fixa, foco visível e contraste acima de 4,5:1 nos componentes `cx-`, nos temas claro e escuro;
-- fluxo categoria → tijolos, concreto e argamassa, com resultado.
+- fluxo categoria → tijolos, concreto e argamassa, com resultado;
+- requisições reais do GA4 interceptadas antes do envio, na categoria e na home: nenhum dado pessoal, termo de busca, campanha não aprovada ou texto de WhatsApp (seção 10 de `politica-campanhas-ga4.md`).
 
 ## 5. Mudanças que valem para todas as páginas
 
@@ -179,6 +200,19 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
   - fecha quando o foco sai dele, porque aberto cobriria o elemento focado abaixo do cabeçalho (WCAG 2.4.11);
   - Esc devolve o foco ao botão.
 - **`quote_category`:** sai da lista fechada de cada formulário. Um valor fora dela vira `outro`, e os 22 valores atuais continuam iguais.
+- **Parâmetros de campanha (opção A):**
+  - só `utm_*` e IDs de clique autorizados chegam ao `page_location`;
+  - o endereço da página é limpo antes de o `gtag.js` carregar;
+  - detalhes em [politica-campanhas-ga4.md](politica-campanhas-ga4.md).
+- **Links de WhatsApp com mensagem:**
+  - enquanto a página está aberta, o `href` fica só com `https://wa.me/<número>`, e o site abre o endereço completo no clique;
+  - funciona na mesma aba, em nova aba, com Ctrl+clique e com o botão do meio;
+  - assim o clique de saída automático do GA4 não leva o texto do pedido;
+  - sem JavaScript, o link original fica intacto.
+- **Home:**
+  - carrega `componentes.css` antes de `home.css` e `componentes.js` no lugar de `home.js`;
+  - a página é visualmente idêntica (estilos computados iguais);
+  - LCP dentro do ruído (seção 6).
 
 ## 6. Desempenho medido
 

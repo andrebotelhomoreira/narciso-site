@@ -131,3 +131,37 @@ Feitas por quem administra a propriedade, separadamente. Nada aqui foi alterado 
   - eventos sem texto digitado;
   - código e documento iguais.
 - Auditoria no navegador com as requisições reais do GA4 interceptadas antes do envio: veja a seção 10.
+
+## 10. Auditoria das requisições reais ao GA4
+
+**Método:**
+- Chrome sem interface, com o `gtag.js` verdadeiro carregado da rede.
+- As páginas são servidas do build local como se fossem `https://narcisomaterial.com.br`, pelo protocolo de depuração do Chrome.
+- Toda requisição ao Google (`google-analytics.com`, `googletagmanager.com/g/collect`, `google.com/g/collect`, `doubleclick`) e ao WhatsApp é **capturada e cancelada antes de sair da máquina**, e o resultado é decodificado.
+- **Nenhum evento chegou à propriedade de produção.**
+
+**Visita de teste:**
+- Endereço com `utm_campaign=campanha_desconhecida`, `utm_term=Maria_Silva`, `utm_content=Lista_de_Maria` e `utm_id=5527999990000`.
+- Também `nome`, `email`, `tel` e `q` com dados fictícios marcados ("sentinela"), além de `gclid` e `fbclid`.
+- Referência `https://www.google.com/search?q=joana+sentinela+27999990000`.
+- Na página foram digitados busca, nome, bairro e lista de materiais, e foram clicados botões de WhatsApp e enviados os formulários.
+
+**Verificação:** cada requisição ao Google foi verificada contra os termos sentinela, como nome, telefone, e-mail, campanha desconhecida e `text=`.
+
+| Item | Antes (build anterior do piloto) | Depois (este PR) |
+|---|---|---|
+| `dl` (`page_location`) | Levava `utm_term=Maria_Silva`, `utm_content=Lista_de_Maria` e a campanha desconhecida | Só `utm_source=google&utm_medium=organic` mais `gclid` e `fbclid` |
+| `dr` (`page_referrer`) | Só a origem | Só a origem (`https://www.google.com/`) |
+| `view_search_results` | Enviado com `search_term=joana sentinela`, lido do `?q=` do endereço | Não ocorre |
+| Clique de saída automático (`click`) | `link_url` com `?text=` (a mensagem do WhatsApp) | Não ocorre para os links de WhatsApp. O `href` fica sem texto e a abertura é feita pelo site |
+| `form_start` automático | `form_destination` sem texto | Igual: `https://wa.me/5527999259494` ou `/materiais/`, mais o identificador e a posição do primeiro campo |
+| Eventos do site | Sem texto digitado | Iguais, com `page_category`, `cta_location` e `cta_item` nos valores das listas |
+| Termos sentinela nas requisições ao Google | **Encontrados** | **Nenhum**, na categoria e na home |
+
+**O WhatsApp continua recebendo a mensagem completa:**
+- Abrir na mesma aba, em nova aba, com Ctrl+clique e com o botão do meio do mouse leva ao mesmo endereço `wa.me/...?text=...` do build anterior.
+- A navegação foi capturada e cancelada no teste.
+
+**Reprodução:** o roteiro de auditoria fica fora do repositório, porque depende do Chrome local. Para refazer:
+- abrir a página com o endereço de teste acima, com as requisições ao Google bloqueadas na aba Rede do DevTools;
+- conferir no painel as requisições `collect` bloqueadas.
