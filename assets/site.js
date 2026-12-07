@@ -151,6 +151,10 @@
       };
       // Campanha aprovada → origem/mídia exigidas. Toda campanha da lista precisa estar aqui.
       const campaignPairs = {google_business_profile: 'google/organic'};
+      // Origem aceita SOZINHA (decisão do dono, 07/12/2026): o ChatGPT acrescenta utm_source=chatgpt.com aos links, sem
+      // utm_medium. Só vale como único parâmetro de campanha, uma única vez; com qualquer outro utm_* da política, ou
+      // repetido, todos os utm_* são descartados. Não entra em utm_source: nunca forma combinação com mídia ou campanha.
+      const sourceOnly = ['chatgpt.com'];
       // IDs de clique habilitados: nenhum. Habilitar = acrescentar a chave aqui (ex.: gclid: true), no teste e no documento.
       const clickIds = {};
       const pick = (list, val) => {
@@ -173,10 +177,13 @@
         const query = new URLSearchParams(window.location.search);
         const source = query.has('utm_source') ? pick(campaignPolicy.utm_source, query.get('utm_source')) : null;
         const medium = query.has('utm_medium') ? pick(campaignPolicy.utm_medium, query.get('utm_medium')) : null;
+        const alone = query.getAll('utm_source').length === 1 &&
+          Object.keys(campaignPolicy).every(k => k === 'utm_source' || !query.has(k)) ? pick(sourceOnly, query.get('utm_source')) : null;
         const seen = Object.create(null);
         query.forEach((val, key) => {
           if (seen[key]) return; seen[key] = true;
           if (own(campaignPolicy, key)) {
+            if (alone) { if (key === 'utm_source') out.push([key, alone]); return; }
             let v = source && medium ? pick(campaignPolicy[key], val) : null;
             if (v && key === 'utm_campaign' && !(own(campaignPairs, v) && campaignPairs[v] === source + '/' + medium)) v = null;
             if (v) out.push([key, v]);

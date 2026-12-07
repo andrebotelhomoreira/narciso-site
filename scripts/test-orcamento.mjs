@@ -134,6 +134,21 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
  assert.equal(loc("?utm_source=google&utm_medium=organic&utm_campaign=google_business_profile&utm_content=Maria&utm_term=27999990000&gclid=Cj0KCQiA4L2BhCvARIsAO0a6"),"?utm_source=google&utm_medium=organic&utm_campaign=google_business_profile");
  {const pairs=js.match(/const campaignPairs = \{([^}]*)\}/)[1];const camp=js.match(/utm_campaign: \[([^\]]*)\]/)[1].split(",").map(v=>v.trim().replace(/'/g,"")).filter(Boolean);
   for(const c of camp)assert.ok(new RegExp("\\b"+c+": '[a-z_]+/[a-z_]+'").test(pairs),"campanha sem origem/mídia exigida: "+c);}
+ // utm_source=chatgpt.com: aceito só sozinho (decisão do dono, 07/12/2026). Nunca combinado, repetido ou parecido.
+ assert.equal(loc("?utm_source=chatgpt.com"),"?utm_source=chatgpt.com");
+ assert.equal(loc("?utm_source=ChatGPT.com&nome=Joana&tel=27999990000&gclid="+GCLID),"?utm_source=chatgpt.com","só o utm_source; o resto sai");
+ for(const q of ["utm_source=chatgpt.com&utm_medium=organic","utm_source=chatgpt.com&utm_medium=referral","utm_source=chatgpt.com&utm_campaign=google_business_profile",
+  "utm_source=chatgpt.com&utm_content=x","utm_source=chatgpt.com&utm_term=Maria","utm_source=chatgpt.com&utm_id=123","utm_source=chatgpt.com&utm_source=google",
+  "utm_source=google&utm_source=chatgpt.com","utm_source=chatgpt.com.exemplo.com","utm_source=fake-chatgpt.com","utm_source=chatgpt","utm_source=chat.openai.com","utm_medium=organic&utm_source=chatgpt.com"])
+  assert.equal(loc("?"+q),"","chatgpt.com fora da forma aprovada: "+q);
+ // Lista sourceOnly igual ao documento, e fora de utm_source (não forma combinação com mídia).
+ {const so=js.match(/const sourceOnly = \[([^\]]*)\]/)[1].split(",").map(v=>v.trim().replace(/'/g,"")).filter(Boolean);
+  assert.deepEqual(so,["chatgpt.com"]);assert.ok(!/utm_source: \[[^\]]*chatgpt/.test(js),"chatgpt.com não pode estar em utm_source");
+  const docSo=fs.readFileSync(new URL("../docs/politica-campanhas-ga4.md",import.meta.url),"utf8").split("\n").find(l=>l.startsWith("| Origem aceita sozinha"))||"";
+  assert.deepEqual([...docSo.split("|")[2].matchAll(/`([^`]+)`/g)].map(m=>m[1]),so,"documento e código diferentes em sourceOnly");}
+ // Referência do ChatGPT continua igual com o parâmetro.
+ {const p=page({host:"narcisomaterial.com.br",search:"?utm_source=chatgpt.com",referrer:"https://chatgpt.com/c/abc?q=joana"});
+  assert.equal(p.config().page_referrer,"https://chatgpt.com/");assert.equal(p.config().page_location,"https://narcisomaterial.com.br/pagina/?utm_source=chatgpt.com");}
  // O endereço da página fica só com o aceito (antes de o gtag.js ler). O # só fica se for uma âncora existente.
  const addr=page({host:"narcisomaterial.com.br",search:"?q=joana&utm_source=google&utm_medium=organic&utm_term=Maria_Silva&gclid="+GCLID,hash:"#orcamento",ids:["orcamento"]});
  assert.deepEqual(addr.replaced,["/pagina/?utm_source=google&utm_medium=organic#orcamento"]);

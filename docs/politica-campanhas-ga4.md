@@ -8,6 +8,8 @@
 - referência: só categorias controladas, incluindo ferramentas de IA por hostname exato;
 - Perfil da Empresa no Google: URL exata autorizada (`google` / `organic` / `google_business_profile`);
 - início do GA4: falha segura, com a preparação isolada, sem GA4 na 404 e com nova limpeza a cada mudança de endereço;
+- `utm_source=chatgpt.com`: aceito sozinho, sem combinações (07/12/2026);
+- ocultação complementar no painel de `e-mail`, `tel`, `whatsapp`, `q`, `s`, `search`, `query` e `busca`: aprovada (07/12/2026). Não é bloqueio, porque o código já retira esses parâmetros;
 - links de WhatsApp: funcionamento nativo completo, com a coleta automática de cliques e formulários desligada no painel.
 
 **Fonte única:** `assets/site.js` (`campaignPolicy`, `campaignPairs`, `clickIds`, `referrerPolicy`, `aiPolicy` e `appPolicy`). As tabelas das seções 2, 3 e 5 repetem exatamente essas listas. O teste `scripts/test-orcamento.mjs` falha se código e documento divergirem.
@@ -39,7 +41,13 @@
 | `utm_term` |  | Vazio de propósito: termo de pesquisa é texto livre. No Google Ads, os termos chegam ao GA4 pela vinculação das contas, sem passar pela URL |
 | `utm_id` |  | IDs de campanha aprovados. Vazio. Um ID de campanha do Google Ads tem 10 a 11 dígitos, o mesmo tamanho de um celular com DDD, então não há como aceitar "qualquer número" com segurança |
 
-Qualquer parâmetro fora desta tabela é descartado. Isso inclui `utm_` não padrão (`utm_extra`), `q`, `nome`, `email`, `tel` e qualquer outro.
+**Origem sem mídia** (`sourceOnly` em `assets/site.js`):
+
+| Regra | Valores | Condição |
+|---|---|---|
+| Origem aceita sozinha | `chatgpt.com` | Decisão do dono em 07/12/2026. Vale só como **único** parâmetro de campanha, uma única vez: `?utm_source=chatgpt.com`. Com `utm_medium`, `utm_campaign` ou qualquer outro `utm_*`, ou repetido, todos os `utm_*` são descartados. Não faz parte da lista de `utm_source`, então nunca forma combinação com mídia ou campanha |
+
+Qualquer parâmetro fora destas tabelas é descartado. Isso inclui `utm_` não padrão (`utm_extra`), `q`, `nome`, `email`, `tel` e qualquer outro.
 
 ## 3. IDs de clique publicitários: todos desativados
 
@@ -194,7 +202,7 @@ Um fragmento digitado depois, como `#nome=...`, é retirado. Se a limpeza não s
 |---|---|---|
 | Perfil da Empresa (URL cadastrada) | `google / organic`, campanha `google_business_profile` | Igual: origem, mídia e campanha preservadas |
 | Ferramentas de IA (ChatGPT, Gemini, Perplexity, Claude, Copilot) | `chatgpt.com / referral` etc., quando o navegador envia a referência | `chatgpt.com / referral`, `gemini.google.com / referral`, `perplexity.ai / referral`, `claude.ai / referral` e `copilot.microsoft.com / referral`. Os subdomínios e caminhos de cada ferramenta ficam agrupados. O evento próprio guarda `referrer_host` com a categoria |
-| Link de ferramenta de IA com `utm_source=chatgpt.com` (sem `utm_medium`) | Regra antiga (formato de código) | UTM descartado: `chatgpt.com` não está na lista e falta `utm_medium`. A atribuição vem da referência, se houver. Sem referência, a visita aparece como direta. Ver a nota abaixo |
+| Link de ferramenta de IA com `utm_source=chatgpt.com` (sem `utm_medium`) | Regra antiga (formato de código) | **Mantido**, só nessa forma exata (seção 2). O GA4 registra a origem `chatgpt.com`, com mídia `(not set)`, mesmo quando o navegador não envia a referência. Combinado com outros `utm_*`, tudo é descartado |
 | Busca orgânica no Google ou Bing (sem UTM) | `google / organic`, `bing / organic` | Igual |
 | Facebook e Instagram (links orgânicos, sem UTM) | `l.facebook.com / referral`, `l.instagram.com / referral` etc. | `facebook.com / referral` e `instagram.com / referral`: os subdomínios ficam agrupados. O canal continua sendo Organic Social |
 | Outros sites (`outro`) | `site.com / referral` | **`(direct) / (none)`** nos relatórios de aquisição. O evento próprio guarda `referrer_host=outro`, que permite contar essas visitas |
@@ -210,9 +218,9 @@ Um fragmento digitado depois, como `#nome=...`, é retirado. Se a limpeza não s
 **Leitura:**
 - O efeito mais visível nos relatórios de aquisição é que indicações de sites fora da lista passam a aparecer como acesso direto. Se esse grupo crescer, uma categoria nova pode ser aprovada na seção 5.
 - **Tráfego pago:** sem `gclid`, um clique pago do Google sem UTM aparece como `google / organic`. Um aumento de "orgânico" coincidente com anúncios ativos **não** comprova crescimento orgânico.
-- **IA:** a atribuição nativa depende de a ferramenta enviar a referência. O ChatGPT costuma acrescentar `utm_source=chatgpt.com` aos links, mas esse valor não está aprovado e chega sem `utm_medium`.
-  - Para aproveitá-lo, seria preciso aprovar uma regra própria, só para a origem, sem mídia.
-  - **Decisão pendente do dono.** Nada foi feito.
+- **IA:** a atribuição nativa depende de a ferramenta enviar a referência. O ChatGPT costuma acrescentar `utm_source=chatgpt.com` aos links, sem `utm_medium`.
+  - **Aprovado pelo dono em 07/12/2026**, só nessa forma exata.
+  - Os demais assistentes (Gemini, Perplexity, Claude, Copilot) continuam identificados pela referência, por hostname exato.
 
 ## 8. O que vai ao GA4
 

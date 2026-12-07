@@ -139,6 +139,16 @@ Medição intercalada, produção × Deploy Preview deste PR:
   - campanhas novas precisam ser aprovadas antes (seção 4 da política);
   - tráfego pago removido não deve ser lido como crescimento orgânico.
 
-## 7. Reversão
+## 7. Reversão (rollback)
 
-`git revert` do merge restaura o `assets/site.js` anterior. Não há mudança de HTML, CSS, URLs ou configuração da Netlify.
+O PR só muda `assets/site.js` no site publicado. Não há mudança de HTML, CSS, URLs, redirecionamentos ou configuração da Netlify. Duas formas de voltar, da mais rápida para a definitiva:
+
+1. **Imediata, pela Netlify:**
+   - em Deploys, abrir o último deploy de produção anterior ao merge (commit `a8dbfda`, "Fase 2: nova homepage") e usar "Publish deploy";
+   - o site volta em segundos, sem build. Depois, fazer o passo 2 para o repositório ficar igual ao site.
+2. **Definitiva, pelo repositório:**
+   - `git revert -m 1 <commit do merge>` na `main` e push;
+   - a Netlify publica o `site.js` anterior.
+3. **Conferir:** `assets/site.js?v=` no HTML da home deve voltar ao hash anterior (`900b9c01`).
+
+As configurações do painel do GA4 (tag versão 2) são independentes do código e não precisam ser revertidas.
