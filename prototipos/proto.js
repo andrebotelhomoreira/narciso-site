@@ -189,10 +189,13 @@
   var quote = document.getElementById('orcamento');
   var hero = document.getElementById('inicio');
   if (bar && quote && hero && 'IntersectionObserver' in window) {
-    var heroOut = false, quoteIn = false;
-    var upd = function () { bar.classList.toggle('is-visible', heroOut && !quoteIn); };
+    var heroOut = false, quoteIn = false, busy = new Set();
+    var upd = function () { bar.classList.toggle('is-visible', heroOut && !quoteIn && busy.size === 0); };
     new IntersectionObserver(function (e) { heroOut = !e[0].isIntersecting; upd(); }).observe(hero);
     new IntersectionObserver(function (e) { quoteIn = e[0].isIntersecting; upd(); }, {threshold: 0.15}).observe(quote);
+    /* Seções marcadas com data-hide-bar já têm ações próprias: o botão fixo não as cobre. */
+    var hideIo = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) busy.add(e.target); else busy.delete(e.target); }); upd(); }, {rootMargin: '-35% 0px -35% 0px'});
+    document.querySelectorAll('[data-hide-bar]').forEach(function (s) { hideIo.observe(s); });
   }
 
   var y = document.getElementById('currentYear');

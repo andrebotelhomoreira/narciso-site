@@ -77,3 +77,16 @@ Na implementação definitiva (depois da escolha), `site.js` volta a ser a únic
 - `test-guia-obra`, `test-home-busca`, `test-home-preservacao`: aprovados.
 - `test-orcamento`: aprovado numa cópia LF do repositório. No checkout Windows com `core.autocrlf=true` ele falha por causa do CRLF no `docs/politica-campanhas-ga4.md`, inclusive na `main`.
 - `test-seo-regression`: as 33 páginas existentes estão idênticas à baseline. As três únicas diferenças são as rotas novas `/prototipos/`, `/prototipos/a/` e `/prototipos/b/`, que existem só nesta branch e não serão mescladas.
+
+## Crítica de direção de arte (Codex, esforço xhigh, 07/12/2026)
+
+O Codex avaliou as capturas reais (1440, 768, 390 e 360 px, claro e escuro), comparando com a home atual e com as referências.
+
+- **Veredito:** as propostas são de fato diferentes. A é a melhor base comercial: notas mais altas em densidade comercial, navegação e facilidade de orçamento. B é a mais autoral: notas mais altas em maturidade visual e confiança. Recomendação do Codex: A como principal e B como segunda direção.
+- **Bloqueador apontado e corrigido:** na B, o formulário de orçamento demorava a aparecer no celular. A folha agora é compacta e aparece logo após a introdução.
+- **Pontos importantes corrigidos:**
+  - A: painel de orçamento com uma frase em vez de três passos; sem CTA laranja duplicado no hero do desktop; placeholder curto; botão fixo de categorias no celular; esmaecimento na faixa de departamentos; Instagram movido para o contato; barra inferior com 56 px.
+  - B: foto real da churrasqueira como imagem principal do mosaico, com imagens que levam às categorias; busca visível abaixo do cabeçalho até 1000 px e lupa com rótulo no desktop; "Pedir orçamento" sempre visível em cada categoria; botão flutuante oculto nas seções que já têm ações.
+  - Nas duas: a mesma assinatura "NARCISO" da home atual (Barlow Condensed 800); artigo de crescimento imobiliário movido do bloco de contato para o rodapé.
+- **Não alterado:** o parágrafo do hero, por ser texto indexado da home atual.
+- **Verificação final do Codex:** iniciada, mas interrompida pelo sistema por falta de memória antes da conclusão.

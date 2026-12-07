@@ -12,7 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..600&display=swap">
-<link rel="preload" as="image" href="/prototipos/img/tintas.webp" fetchpriority="high">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
+<link rel="preload" as="image" href="/prototipos/img/churrasqueira-giratoria.webp" fetchpriority="high">
 <link rel="stylesheet" href="b.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"HardwareStore","@id":"https://narcisomaterial.com.br/#loja","name":"Narciso Material de Construção","url":"https://narcisomaterial.com.br/","description":"Loja de material de construção no Vale Encantado, Vila Velha, ES, com cimento, areia, brita, blocos, ferramentas, tintas, hidráulica, elétrica e revestimentos.","telephone":"+55 27 99925-9494","email":"narcisomat195@gmail.com","image":"https://narcisomaterial.com.br/assets/og-narciso.jpg","logo":"https://narcisomaterial.com.br/assets/logo.webp","address":{"@type":"PostalAddress","streetAddress":"Rua Barra Nova, 195","addressLocality":"Vila Velha","addressRegion":"ES","postalCode":"29113-040","addressCountry":"BR"},"areaServed":{"@type":"City","name":"Vila Velha"},"sameAs":["https://www.instagram.com/narcisomaterialconstrucao/","https://www.google.com/maps/search/?api=1&query=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&query_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U"],"hasMap":"https://www.google.com/maps/search/?api=1&query=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&query_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U","hasOfferCatalog":{"@type":"OfferCatalog","name":"Categorias para consulta na Narciso","itemListElement":[{"@type":"OfferCatalog","name":"Cimento, areia, brita e alvenaria","url":"https://narcisomaterial.com.br/materiais/construcao-alvenaria/"},{"@type":"OfferCatalog","name":"Ferramentas","url":"https://narcisomaterial.com.br/materiais/ferramentas/"},{"@type":"OfferCatalog","name":"Pisos e revestimentos","url":"https://narcisomaterial.com.br/materiais/revestimentos/"},{"@type":"OfferCatalog","name":"Hidráulica","url":"https://narcisomaterial.com.br/materiais/hidraulica/"},{"@type":"OfferCatalog","name":"Tintas e pintura","url":"https://narcisomaterial.com.br/materiais/tintas/"},{"@type":"OfferCatalog","name":"Materiais elétricos e cabos","url":"https://narcisomaterial.com.br/materiais/eletrica/"},{"@type":"OfferCatalog","name":"Churrasqueiras e área gourmet","url":"https://narcisomaterial.com.br/churrasqueiras-vila-velha/"}]}}</script>
 </head>
@@ -44,25 +45,26 @@
   <div class="wrap hd-in">
     <a class="brand" href="#inicio" aria-label="Narciso Material de Construção, início">
       <img src="/assets/logo.webp" width="150" height="150" alt="Marca N da Narciso com textura de tijolos laranjas">
-      <span class="brand-txt"><strong>Narciso</strong><small>Material de construção<span class="brand-loc"> · Vila Velha</span></small></span>
+      <span class="brand-txt"><strong>Narciso</strong><small>Material de construção</small></span>
     </a>
     <nav class="nav" aria-label="Navegação principal">
       <a href="#produtos">Materiais</a><a href="#etapas">Etapas da obra</a><a href="#calculadoras">Calculadoras</a><a href="#guias">Guias</a><a href="/ofertas/">Ofertas</a><a href="#sobre">A loja</a>
     </nav>
     <div class="hd-actions">
-      <button class="icon-btn" data-toggle data-focus data-overlay aria-controls="searchSheet" aria-expanded="false" aria-label="Buscar no site"><svg aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button class="search-trigger" data-toggle data-focus data-overlay aria-controls="searchSheet" aria-expanded="false"><svg aria-hidden="true"><use href="#i-search"/></svg><span>Buscar</span></button>
       <button class="icon-btn" data-theme-toggle aria-pressed="false" aria-label="Ativar tema escuro"><svg class="ico-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ico-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
       <a class="pill pill-solid hd-cta" href="#orcamento">Pedir orçamento</a>
       <button class="icon-btn hd-menu" data-toggle data-overlay aria-controls="menuSheet" aria-expanded="false" aria-label="Abrir menu"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
     </div>
   </div>
+  <div class="wrap hd-search"><button class="hd-searchbar" data-toggle data-focus data-overlay aria-controls="searchSheet" aria-expanded="false"><svg aria-hidden="true"><use href="#i-search"/></svg><span>Buscar materiais, calculadoras e guias</span></button></div>
 </header>
 
 <div class="sheet sheet--search" id="searchSheet" role="dialog" aria-label="Buscar no site">
   <div class="wrap">
     <form class="search" role="search" action="/materiais/" data-search>
       <label class="search-label" for="q">O que você procura?</label>
-      <div class="search-row"><input id="q" type="search" autocomplete="off" maxlength="60" enterkeyhint="search" placeholder="cimento, cano, tinta, piso…" aria-describedby="qStatus"><button class="pill pill-solid" type="submit">Buscar</button></div>
+      <div class="search-row"><input id="q" type="search" autocomplete="off" maxlength="60" enterkeyhint="search" placeholder="cimento, tubos, tinta…" aria-describedby="qStatus"><button class="pill pill-solid" type="submit">Buscar</button></div>
       <p class="search-status" id="qStatus" data-status aria-live="polite"></p>
       <ul class="search-res" data-results></ul>
     </form>
@@ -100,9 +102,9 @@
       </dl>
     </div>
     <div class="mosaic">
-      <figure class="m-a"><img src="/prototipos/img/tintas.webp" width="720" height="991" alt="Lata de tinta acrílica elástica Carfort, em imagem divulgada pela Narciso" fetchpriority="high"><figcaption><span>Fig. 01</span> Tintas e pintura</figcaption></figure>
-      <figure class="m-b"><img src="/prototipos/img/alvenaria.webp" width="960" height="863" alt="Sacos de cimento Nassau, blocos, tijolos, areia e brita" loading="lazy"><figcaption><span>Fig. 02</span> Cimento e alvenaria</figcaption></figure>
-      <figure class="m-c"><img src="/prototipos/img/churrasqueira-giratoria.webp" width="720" height="958" alt="Churrasqueira com espetos giratórios apresentada pela Narciso" loading="lazy"><figcaption><span>Fig. 03</span> Churrasqueiras</figcaption></figure>
+      <figure class="m-a"><a href="/churrasqueiras-vila-velha/" data-track="category"><img src="/prototipos/img/churrasqueira-giratoria.webp" width="720" height="958" alt="Churrasqueira com espetos giratórios apresentada pela Narciso" fetchpriority="high"><figcaption>Churrasqueiras</figcaption></a></figure>
+      <figure class="m-b"><a href="/materiais/construcao-alvenaria/" data-track="category"><img src="/prototipos/img/alvenaria.webp" width="960" height="863" alt="Sacos de cimento Nassau, blocos, tijolos, areia e brita" loading="lazy"><figcaption>Cimento e alvenaria</figcaption></a></figure>
+      <figure class="m-c"><a href="/materiais/tintas/" data-track="category"><img src="/prototipos/img/tintas-larga.webp" width="960" height="720" alt="Lata de tinta acrílica elástica Carfort" loading="lazy"><figcaption>Tintas e pintura</figcaption></a></figure>
     </div>
   </div>
 </section>
@@ -124,7 +126,7 @@
   </div>
 </section>
 
-<section class="sec catalog" id="produtos" aria-labelledby="productsTitle">
+<section class="sec catalog" id="produtos" data-hide-bar aria-labelledby="productsTitle">
   <div class="wrap">
     <header class="sec-head">
       <p class="over">Nossa vitrine</p>
@@ -170,7 +172,7 @@
   </div>
 </section>
 
-<section class="sec stages-sec" id="etapas" aria-labelledby="stagesTitle">
+<section class="sec stages-sec" id="etapas" data-hide-bar aria-labelledby="stagesTitle">
   <div class="wrap">
     <header class="sec-head sec-head--split">
       <div><p class="over">Etapas da obra</p><h2 id="stagesTitle">Planeje por etapa, compre o que precisa.</h2></div>
@@ -295,7 +297,7 @@
   </div>
 </section>
 
-<section class="sec visit" id="contato" aria-labelledby="contactTitle">
+<section class="sec visit" id="contato" data-hide-bar aria-labelledby="contactTitle">
   <div class="wrap visit-grid">
     <div>
       <p class="over">Fale com a Narciso</p>
@@ -313,9 +315,9 @@
       <dl>
         <div><dt>WhatsApp</dt><dd><a href="https://wa.me/5527999259494" target="_blank" rel="noopener noreferrer">(27) 99925-9494</a></dd></div>
         <div><dt>E-mail</dt><dd><a href="mailto:narcisomat195@gmail.com">narcisomat195@gmail.com</a></dd></div>
-        <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/narcisomaterialconstrucao/" target="_blank" rel="noopener noreferrer">@narcisomaterialconstrucao</a></dd></div>
+        <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/narcisomaterialconstrucao/" target="_blank" rel="noopener noreferrer">Instagram da Narciso</a></dd></div>
       </dl>
-      <p><a href="https://www.google.com/maps/search/?api=1&amp;query=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&amp;query_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Ver fotos e avaliações da Narciso no Google Maps</a> · <a href="/material-construcao-vale-encantado/">Saiba mais sobre a loja no Vale Encantado</a> · <a href="/blog/vale-encantado-mercado-imobiliario-obras-vila-velha/">Crescimento imobiliário e obras no Vale Encantado</a></p>
+      <p><a href="https://www.google.com/maps/search/?api=1&amp;query=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&amp;query_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Ver fotos e avaliações da Narciso no Google Maps</a> · <a href="/material-construcao-vale-encantado/">Saiba mais sobre a loja no Vale Encantado</a></p>
     </address>
   </div>
 </section>
@@ -332,7 +334,7 @@
     <div class="ft-grid">
       <div><h3>Explore</h3><nav aria-label="Navegação do rodapé"><a href="#inicio">Início</a><a href="#produtos">Produtos</a><a href="#etapas">Etapas da obra</a><a href="#sobre">A Narciso</a><a href="#orcamento">Pedir orçamento</a><a href="#duvidas">Dúvidas</a><a href="/materiais/">Todas as categorias de materiais</a><a href="/ofertas/">Ofertas e histórico de preços</a></nav></div>
       <div><h3>Categorias</h3><nav aria-label="Categorias no rodapé"><a href="/materiais/construcao-alvenaria/">Materiais básicos e alvenaria</a><a href="/materiais/ferramentas/">Ferramentas</a><a href="/materiais/revestimentos/">Pisos e revestimentos</a><a href="/materiais/hidraulica/">Hidráulica</a><a href="/materiais/tintas/">Tintas e pintura</a><a href="/materiais/eletrica/">Materiais elétricos e cabos</a><a href="/churrasqueiras-vila-velha/">Churrasqueiras</a></nav></div>
-      <div><h3>Planejar a obra</h3><nav aria-label="Calculadoras e guias no rodapé"><a href="/calculadoras/">Calculadoras de materiais</a><a href="/calculadoras/concreto/">Calculadora de concreto</a><a href="/calculadoras/tijolos/">Calculadora de tijolos</a><a href="/calculadoras/argamassa/">Calculadora de argamassa</a><a href="/calculadoras/pisos/">Calculadora de pisos</a><a href="/calculadoras/tinta/">Calculadora de tinta</a><a href="/blog/">Guias de construção e reforma</a><a href="/blog/lista-de-materiais-para-reforma/">Lista de materiais para reforma</a><a href="/blog/onde-comprar-cimento-vila-velha/">Onde comprar cimento em Vila Velha</a><a href="/blog/material-de-construcao-cobilandia/">Guia de reforma em Cobilândia</a></nav></div>
+      <div><h3>Planejar a obra</h3><nav aria-label="Calculadoras e guias no rodapé"><a href="/calculadoras/">Calculadoras de materiais</a><a href="/calculadoras/concreto/">Calculadora de concreto</a><a href="/calculadoras/tijolos/">Calculadora de tijolos</a><a href="/calculadoras/argamassa/">Calculadora de argamassa</a><a href="/calculadoras/pisos/">Calculadora de pisos</a><a href="/calculadoras/tinta/">Calculadora de tinta</a><a href="/blog/">Guias de construção e reforma</a><a href="/blog/lista-de-materiais-para-reforma/">Lista de materiais para reforma</a><a href="/blog/onde-comprar-cimento-vila-velha/">Onde comprar cimento em Vila Velha</a><a href="/blog/material-de-construcao-cobilandia/">Guia de reforma em Cobilândia</a><a href="/blog/vale-encantado-mercado-imobiliario-obras-vila-velha/">Crescimento imobiliário e obras no Vale Encantado</a></nav></div>
       <div><h3>Contato</h3><div class="ft-contact"><span>Rua Barra Nova, 195</span><span>Vale Encantado, Vila Velha / ES</span><a href="https://wa.me/5527999259494" target="_blank" rel="noopener noreferrer">(27) 99925-9494</a><a href="mailto:narcisomat195@gmail.com">narcisomat195@gmail.com</a><a href="/material-construcao-vale-encantado/">Material de construção no Vale Encantado</a></div>
       <div class="ft-social"><a aria-label="Instagram da Narciso" href="https://www.instagram.com/narcisomaterialconstrucao/" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-ig"/></svg></a><a aria-label="WhatsApp da Narciso" href="https://wa.me/5527999259494" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-wa"/></svg></a><a aria-label="E-mail da Narciso" href="mailto:narcisomat195@gmail.com"><svg aria-hidden="true"><use href="#i-mail"/></svg></a></div></div>
     </div>
