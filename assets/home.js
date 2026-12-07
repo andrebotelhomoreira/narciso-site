@@ -170,3 +170,51 @@
   document.addEventListener('click', event => { if (!form.contains(event.target)) close(); });
   form.addEventListener('focusout', event => { if (!form.contains(event.relatedTarget)) setTimeout(() => { if (!form.contains(document.activeElement)) close(); }, 0); });
 })();
+
+// Interface da home (Fase 2.2). Tema, menu, formulários e eventos continuam no site.js; aqui só a apresentação.
+(() => {
+  'use strict';
+  // Botão "Fechar" dentro do menu do celular: devolve o controle ao botão do site.js (#menuButton).
+  const menuButton = document.getElementById('menuButton');
+  const menuClose = document.getElementById('menuClose');
+  if (menuButton && menuClose) menuClose.addEventListener('click', () => {
+    if (menuButton.getAttribute('aria-expanded') === 'true') menuButton.click();
+    menuButton.focus();
+  });
+
+  // Painel "Todas as categorias": abre e fecha pelo botão, Esc ou clique fora.
+  const deptButton = document.getElementById('deptButton');
+  const deptPanel = document.getElementById('deptPanel');
+  if (deptButton && deptPanel) {
+    const setDept = open => {
+      deptButton.setAttribute('aria-expanded', String(open));
+      deptPanel.classList.toggle('is-open', open);
+    };
+    deptButton.addEventListener('click', () => setDept(deptButton.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && deptButton.getAttribute('aria-expanded') === 'true') { setDept(false); deptButton.focus(); }
+    });
+    document.addEventListener('click', event => {
+      if (!deptPanel.contains(event.target) && !deptButton.contains(event.target)) setDept(false);
+    });
+    deptPanel.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setDept(false)));
+  }
+
+  // Barra de orçamento do celular: aparece depois do topo, some sobre o formulário
+  // e nas seções que já têm ações próprias (data-hide-bar).
+  const bar = document.querySelector('[data-mobile-bar]');
+  const hero = document.getElementById('inicio');
+  const quote = document.getElementById('orcamento');
+  if (bar && hero && quote && 'IntersectionObserver' in window) {
+    let heroOut = false, quoteIn = false;
+    const busy = new Set();
+    const update = () => bar.classList.toggle('is-visible', heroOut && !quoteIn && busy.size === 0);
+    new IntersectionObserver(e => { heroOut = !e[0].isIntersecting; update(); }).observe(hero);
+    new IntersectionObserver(e => { quoteIn = e[0].isIntersecting; update(); }, {threshold: 0.15}).observe(quote);
+    const hide = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) busy.add(e.target); else busy.delete(e.target); });
+      update();
+    }, {rootMargin: '-35% 0px -35% 0px'});
+    document.querySelectorAll('[data-hide-bar]').forEach(section => hide.observe(section));
+  }
+})();

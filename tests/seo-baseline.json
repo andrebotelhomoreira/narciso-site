@@ -12135,6 +12135,10 @@
         },
         {
           "level": 2,
+          "text": "Sua lista de materiais em um só pedido."
+        },
+        {
+          "level": 2,
           "text": "O material certo para cada etapa."
         },
         {
@@ -12147,19 +12151,19 @@
         },
         {
           "level": 3,
-          "text": "Revestimentos"
-        },
-        {
-          "level": 3,
           "text": "Hidráulica"
         },
         {
           "level": 3,
-          "text": "Tintas & pintura"
+          "text": "Elétrica"
         },
         {
           "level": 3,
-          "text": "Elétrica"
+          "text": "Revestimentos"
+        },
+        {
+          "level": 3,
+          "text": "Tintas & pintura"
         },
         {
           "level": 3,
@@ -12194,6 +12198,10 @@
           "text": "O que você está procurando?"
         },
         {
+          "level": 3,
+          "text": "O que informar no orçamento"
+        },
+        {
           "level": 2,
           "text": "Calcule antes de comprar."
         },
@@ -12212,10 +12220,6 @@
         {
           "level": 2,
           "text": "Materiais para sua obra no Vale Encantado."
-        },
-        {
-          "level": 3,
-          "text": "O que informar no orçamento"
         },
         {
           "level": 2,
@@ -12246,13 +12250,13 @@
           "text": "Contato"
         }
       ],
-      "reason": "Fase 2: home ganha seções (etapas da obra, calculadoras, ofertas, guias, rodapé em colunas); todos os títulos anteriores mantidos (scripts/test-home-preservacao.mjs)"
+      "reason": "Fase 2.2: home na direção A \"Balcão digital\" (cartão de orçamento rápido e cartões de contato); todos os títulos anteriores mantidos (scripts/test-home-preservacao.mjs)"
     },
     {
       "page": "/",
       "field": "mainText",
-      "expected": "Narciso Material de Construção · Vila Velha / ES Material de construção em Vila Velha. Na Narciso, no Vale Encantado, você encontra materiais para a obra completa: cimento, areia, brita, blocos, ferramentas, tintas, elétrica, hidráulica e revestimentos. Consulte preços e disponibilidade pelo WhatsApp. Pedir orçamentoVer categorias Orçamento rápido: o que você precisa? Cimento, areia e blocosHidráulicaFios e cabosTintasPisosFerramentas Rua Barra Nova, 195 · Vale Encantado, Vila Velha · Abrir rota no Maps Conheça nossa vitrine Obra · reforma · acabamento Materiais para sua obraDo básico ao acabamento Orçamento pelo WhatsAppEnvie sua lista de materiais Loja física em Vila VelhaVale Encantado · Espírito Santo Entrega sem freteNos bairros atendidos: consulte o seu Nossa vitrine O material certo para cada etapa. Da base ao acabamento: cimento, areia, brita, blocos, ferramentas, hidráulica, elétrica, tintas e revestimentos. Veja as categorias e solicite seu orçamento. Para seu espaço de lazer, conheça também nossas churrasqueiras em Vila Velha. Ver nosso Instagram Materiais básicos · da base à obra Construção e alvenaria Cimento, areia, brita, blocos e tijolos para fundação, estrutura e paredes. Na foto: cimento Nassau, blocos, tijolos, areia e brita. Cimento, areia, brita e blocos Pedir orçamento Ferramentas Na foto: furadeira Black+Decker 12V. Consulte modelos e disponibilidade. Ver ferramentas Pedir orçamento Revestimentos Na foto: cunhas Cortag para nivelamento de pisos. Consulte modelos e disponibilidade. Ver pisos e revestimentos Pedir orçamento Hidráulica Na foto: caixa de gordura Fortlev com cesto de limpeza. Consulte modelos e disponibilidade. Ver materiais hidráulicos Pedir orçamento Tintas & pintura Na foto: tinta acrílica elástica Carfort. Consulte modelos e disponibilidade. Ver tintas e pintura Pedir orçamento Elétrica Na foto: bobinas de cabos elétricos Corfio. Consulte modelos e disponibilidade. Ver materiais elétricos Pedir orçamento Churrasqueiras Na foto: churrasqueira com espetos giratórios. Ver churrasqueiras Todas as categoriasVeja o mapa completo de materiais Fotos e imagens de referência dos produtos. Consulte marcas, preços e estoque diretamente com a Narciso. Ver todas as categorias Etapas da obra Planeje por etapa, compre o que precisa. Cada fase da obra pede materiais diferentes. Escolha a etapa para ver as categorias, calcular quantidades e ler o guia certo antes de pedir o orçamento. 01 Fundação e estrutura Concreto, cimento, areia e brita para sapatas, vigas e lajes. Cimento, areia e brita Calculadora de concreto Onde comprar cimento em Vila Velha 02 Paredes e alvenaria Blocos, tijolos e argamassa para levantar e fechar os ambientes. Blocos e tijolos Calculadora de tijolos Lista de materiais por etapa 03 Instalações Tubos, conexões, caixas d’água, fios e cabos para hidráulica e elétrica. Hidráulica Elétrica e cabos Proteger a casa das chuvas 04 Acabamento Pisos, revestimentos, argamassa colante e tintas para finalizar. Pisos e revestimentos Tintas e pintura Calculadora de pisos Infiltração na parede Em todas as etapas: ferramentas para cortar, furar e medir. Para o lazer, churrasqueiras e o guia de área gourmet simples e barata. Vamos à sua lista Pediu. Cotou. Resolveu. Não precisa procurar item por item no site. Conte à Narciso o que você precisa: montamos a mensagem e abrimos seu WhatsApp para enviar. Sem criar conta ou fazer cadastro Você pode informar quantidades e medidas A loja confirma preço e disponibilidade O que você está procurando? Preencha o que souber. Os campos são opcionais. Seu nome Categoria de produtosMateriais para construção em geralCimento, areia, brita e alvenariaFerramentasPisos e revestimentosHidráulicaTintas e pinturaElétrica e cabos Sua lista de materiais Abrir orçamento no WhatsApp Nenhum dado é armazenado neste site. Você confirma o envio no WhatsApp. Calculadoras de materiais Calcule antes de comprar. Estimativas gratuitas para chegar ao orçamento com a quantidade certa. Os resultados são aproximados: confirme medidas e rendimento do fabricante com a equipe da Narciso. Ver todas as calculadoras ConcretoVolume em m³ para peças retangulares Tijolos e blocosQuantidade por m² de parede ArgamassaQuilos e sacos para assentamento PisosÁrea, recortes e caixas TintaLitros por área e demãos Ofertas e campanhas Campanhas com data e regras claras. As campanhas da Narciso são publicadas na página de ofertas, com período de validade. Preço, estoque e condições são sempre confirmados no orçamento. Ver ofertas e campanhas Guias de construção e reforma Informação para comprar melhor. Orientações práticas da Narciso para planejar a obra, evitar desperdício e conversar com a loja sabendo o que pedir. Ver todos os guias PlanejamentoComo planejar uma reforma com R$ 10 mil OrçamentoComo organizar a lista de materiais para uma obra em Vila Velha ManutençãoInfiltração na parede: causas e como resolver ImpermeabilizaçãoManta líquida ou manta asfáltica: qual a diferença? ProgramasReforma Casa Brasil: como planejar sua reforma em Vila Velha LazerChurrasqueira pré-moldada ou de tijolos: qual escolher? NarcisoMaterial de construçãoVale Encantado • Vila Velha / ES Perto de quem constrói Sua loja de materiais em Vila Velha. Quem está construindo ou reformando sabe: escolher o material faz parte de cada etapa da obra. Na Narciso, você encontra uma loja física e um canal direto de contato para consultar produtos, marcas e orçamentos. Atendimento direto pelo WhatsApp Endereço físico no Vale Encantado Opções para construir, reformar e finalizar Ver endereço e contato Construir e reformar em Vila Velha Materiais para sua obra no Vale Encantado. Se você procura uma loja de material de construção em Vila Velha, a Narciso está na Rua Barra Nova, 195, no Vale Encantado. Consulte cimento, areia, brita, blocos, ferramentas, tintas, hidráulica, elétrica e acabamento antes de visitar a loja. Para agilizar o orçamento, envie o nome do produto, a quantidade, a medida ou bitola, e a marca desejada, quando houver. A equipe confirma opções e disponibilidade. Vai reformar em Cobilândia? Leia nosso guia para organizar materiais de construção e evitar compras erradas →. Reunimos também nossos guias de construção e reforma, com orientações para planejar compras e etapas da obra. Procurando uma loja próxima? Veja material de construção perto de mim em Vila Velha e a página da loja no Vale Encantado. Ver localização e formas de contato → O que informar no orçamento Ferramentas: aplicação, modelo e voltagem. Pintura: área, ambiente e tipo de superfície. Hidráulica: diâmetro, peça e quantidade. Elétrica: bitola, cor e metragem do cabo. Pisos: metragem, formato da peça e acessórios. Não encontrou sua categoria? Envie uma lista completa de materiais. Dúvidas frequentes Ficou alguma dúvida? Se não encontrou a informação que procura, mande uma mensagem para a loja. Perguntar pelo WhatsApp Posso enviar minha lista de materiais pelo WhatsApp? Sim. Use o formulário de orçamento desta página ou fale diretamente no número (27) 99925-9494. Informe os itens, quantidades e medidas que souber. Os produtos exibidos estão disponíveis na loja? As imagens mostram produtos apresentados pela Narciso, mas não são um catálogo de estoque em tempo real. Entre em contato para confirmar modelos, marcas, preços e disponibilidade. A loja faz entregas? Sim. A Narciso oferece entrega sem cobrança de frete nos bairros atendidos. Informe o endereço ou bairro da obra ao solicitar orçamento para a equipe confirmar a cobertura e o prazo. Quais formas de pagamento vocês aceitam? As formas de pagamento e eventuais condições de parcelamento devem ser confirmadas com a loja no momento do orçamento. Onde fica a Narciso Material de Construção? Na Rua Barra Nova, 195, Vale Encantado, Vila Velha – ES. Você pode abrir a rota no Google Maps na seção de contato. Fale com a Narciso Venha visitar a loja. Estamos no Vale Encantado, em Vila Velha. Quer perguntar sobre um produto antes de sair de casa? Fale com a equipe pelo WhatsApp. EndereçoRua Barra Nova, 195 · Vale Encantado Vila Velha – ES · CEP 29113-040 WhatsApp(27) 99925-9494 E-mailnarcisomat195@gmail.com Chamar no WhatsAppComo chegar Ver fotos e avaliações da Narciso no Google Maps → Narciso · Vila Velha É aqui que a obra começa. Rua Barra Nova, 195, Vale Encantado. Abra a rota no mapa e venha até a Narciso. Saiba mais sobre a loja no Vale Encantado → Leia sobre o crescimento imobiliário e as obras no Vale Encantado → Abrir rota no Maps",
-      "reason": "Fase 2: redesign da home; textos anteriores mantidos e novos blocos de navegação adicionados"
+      "expected": "Narciso Material de Construção · Vila Velha / ES Material de construção em Vila Velha. Na Narciso, no Vale Encantado, você encontra materiais para a obra completa: cimento, areia, brita, blocos, ferramentas, tintas, elétrica, hidráulica e revestimentos. Consulte preços e disponibilidade pelo WhatsApp. Pedir orçamento Ver categorias Materiais básicos: cimento, areia, brita e blocos Orçamento rápido Sua lista de materiais em um só pedido. Abra o WhatsApp, envie sua lista e a Narciso confirma preços e disponibilidade. Sem cadastro. O que você precisa? Cimento, areia e blocos Hidráulica Fios e cabos Tintas Pisos Ferramentas Montar meu orçamento Materiais para sua obra Do básico ao acabamento Orçamento pelo WhatsApp Envie sua lista de materiais Loja física em Vila Velha Vale Encantado · Espírito Santo Entrega sem frete Nos bairros atendidos: consulte o seu Nossa vitrine O material certo para cada etapa. Da base ao acabamento: cimento, areia, brita, blocos, ferramentas, hidráulica, elétrica, tintas e revestimentos. Veja as categorias e solicite seu orçamento. Para seu espaço de lazer, conheça também nossas churrasqueiras em Vila Velha. Construção e alvenaria Cimento, areia, brita, blocos e tijolos para fundação, estrutura e paredes. Na foto: cimento Nassau. Ver categoria Orçar Ferramentas Na foto: furadeira Black+Decker 12V. Consulte modelos e disponibilidade. Ver categoria Orçar Hidráulica Na foto: caixa de gordura Fortlev com cesto de limpeza. Consulte modelos e disponibilidade. Ver categoria Orçar Elétrica Na foto: bobinas de cabos elétricos Corfio. Consulte modelos e disponibilidade. Ver categoria Orçar Revestimentos Na foto: cunhas Cortag para nivelamento de pisos. Consulte modelos e disponibilidade. Ver categoria Orçar Tintas & pintura Na foto: tinta acrílica elástica Carfort. Consulte modelos e disponibilidade. Ver categoria Orçar Churrasqueiras Na foto: churrasqueira com espetos giratórios. Ver churrasqueiras Todas as categorias Veja o mapa completo de materiais Abrir catálogo Fotos e imagens de referência dos produtos. Consulte marcas, preços e estoque diretamente com a Narciso. Etapas da obra Planeje por etapa, compre o que precisa. Cada fase da obra pede materiais diferentes. Escolha a etapa para ver as categorias, calcular quantidades e ler o guia certo antes de pedir o orçamento. Etapa 1 Fundação e estrutura Concreto, cimento, areia e brita para sapatas, vigas e lajes. Cimento, areia e brita Calculadora de concreto Onde comprar cimento em Vila Velha Etapa 2 Paredes e alvenaria Blocos, tijolos e argamassa para levantar e fechar os ambientes. Blocos e tijolos Calculadora de tijolos Lista de materiais por etapa Etapa 3 Instalações Tubos, conexões, caixas d’água, fios e cabos para hidráulica e elétrica. Hidráulica Elétrica e cabos Proteger a casa das chuvas Etapa 4 Acabamento Pisos, revestimentos, argamassa colante e tintas para finalizar. Pisos e revestimentos Tintas e pintura Calculadora de pisos Infiltração na parede Em todas as etapas: ferramentas para cortar, furar e medir. Para o lazer, churrasqueiras e o guia de área gourmet simples e barata. Vamos à sua lista Pediu. Cotou. Resolveu. Não precisa procurar item por item no site. Conte à Narciso o que você precisa: montamos a mensagem e abrimos seu WhatsApp para enviar. Sem criar conta ou fazer cadastro Você pode informar quantidades e medidas A loja confirma preço e disponibilidade O que você está procurando? Preencha o que souber. Os campos são opcionais. Seu nome Categoria de produtosMateriais para construção em geralCimento, areia, brita e alvenariaFerramentasPisos e revestimentosHidráulicaTintas e pinturaElétrica e cabos Sua lista de materiais Abrir orçamento no WhatsApp Nenhum dado é armazenado neste site. Você confirma o envio no WhatsApp. O que informar no orçamento Ferramentas: aplicação, modelo e voltagem. Pintura: área, ambiente e tipo de superfície. Hidráulica: diâmetro, peça e quantidade. Elétrica: bitola, cor e metragem do cabo. Pisos: metragem, formato da peça e acessórios. Não encontrou sua categoria? Envie uma lista completa de materiais. Calculadoras de materiais Calcule antes de comprar. Estimativas gratuitas para chegar ao orçamento com a quantidade certa. Os resultados são aproximados: confirme medidas e rendimento do fabricante com a equipe da Narciso. Ver todas as calculadoras Concreto Volume em m³ para peças retangulares Calcular Tijolos e blocos Quantidade por m² de parede Calcular Argamassa Quilos e sacos para assentamento Calcular Pisos Área, recortes e caixas Calcular Tinta Litros por área e demãos Calcular Ofertas e campanhas Campanhas com data e regras claras. As campanhas da Narciso são publicadas na página de ofertas, com período de validade. Preço, estoque e condições são sempre confirmados no orçamento. Ver ofertas e campanhas Guias de construção e reforma Informação para comprar melhor. Orientações práticas da Narciso para planejar a obra, evitar desperdício e conversar com a loja sabendo o que pedir. Ver todos os guias Planejamento Como planejar uma reforma com R$ 10 mil Ler guia Orçamento Como organizar a lista de materiais para uma obra em Vila Velha Ler guia Manutenção Infiltração na parede: causas e como resolver Ler guia Impermeabilização Manta líquida ou manta asfáltica: qual a diferença? Ler guia Programas Reforma Casa Brasil: como planejar sua reforma em Vila Velha Ler guia Lazer Churrasqueira pré-moldada ou de tijolos: qual escolher? Ler guia Perto de quem constrói Sua loja de materiais em Vila Velha. Quem está construindo ou reformando sabe: escolher o material faz parte de cada etapa da obra. Na Narciso, você encontra uma loja física e um canal direto de contato para consultar produtos, marcas e orçamentos. Atendimento direto pelo WhatsApp Endereço físico no Vale Encantado Opções para construir, reformar e finalizar Construir e reformar em Vila Velha Materiais para sua obra no Vale Encantado. Se você procura uma loja de material de construção em Vila Velha, a Narciso está na Rua Barra Nova, 195, no Vale Encantado. Consulte cimento, areia, brita, blocos, ferramentas, tintas, hidráulica, elétrica e acabamento antes de visitar a loja. Para agilizar o orçamento, envie o nome do produto, a quantidade, a medida ou bitola, e a marca desejada, quando houver. A equipe confirma opções e disponibilidade. Vai reformar em Cobilândia? Leia nosso guia para organizar materiais de construção e evitar compras erradas. Reunimos também nossos guias de construção e reforma, com orientações para planejar compras e etapas da obra. Procurando uma loja próxima? Veja material de construção perto de mim em Vila Velha e a página da loja no Vale Encantado. Leia também sobre o crescimento imobiliário e as obras no Vale Encantado. Dúvidas frequentes Ficou alguma dúvida? Se não encontrou a informação que procura, mande uma mensagem para a loja. Perguntar pelo WhatsApp Posso enviar minha lista de materiais pelo WhatsApp? Sim. Use o formulário de orçamento desta página ou fale diretamente no número (27) 99925-9494. Informe os itens, quantidades e medidas que souber. Os produtos exibidos estão disponíveis na loja? As imagens mostram produtos apresentados pela Narciso, mas não são um catálogo de estoque em tempo real. Entre em contato para confirmar modelos, marcas, preços e disponibilidade. A loja faz entregas? Sim. A Narciso oferece entrega sem cobrança de frete nos bairros atendidos. Informe o endereço ou bairro da obra ao solicitar orçamento para a equipe confirmar a cobertura e o prazo. Quais formas de pagamento vocês aceitam? As formas de pagamento e eventuais condições de parcelamento devem ser confirmadas com a loja no momento do orçamento. Onde fica a Narciso Material de Construção? Na Rua Barra Nova, 195, Vale Encantado, Vila Velha – ES. Você pode abrir a rota no Google Maps na seção de contato. Fale com a Narciso Venha visitar a loja. Estamos no Vale Encantado, em Vila Velha. Quer perguntar sobre um produto antes de sair de casa? Fale com a equipe pelo WhatsApp. Abra a rota no mapa e venha até a Narciso. Chamar no WhatsApp Como chegar Ver fotos e avaliações da Narciso no Google Maps Endereço Rua Barra Nova, 195 · Vale Encantado Vila Velha – ES · CEP 29113-040 WhatsApp(27) 99925-9494 InstagramVer nosso Instagram E-mailnarcisomat195@gmail.com É aqui que a obra começa. Rua Barra Nova, 195, Vale Encantado. Saiba mais sobre a loja no Vale Encantado",
+      "reason": "Fase 2.2: home na direção A \"Balcão digital\"; textos anteriores mantidos, rótulos de botões e ordem dos blocos reorganizados"
     },
     {
       "page": "/",
@@ -12264,19 +12268,7 @@
         },
         {
           "href": "#inicio",
-          "text": "NarcisoMaterial de construção"
-        },
-        {
-          "href": "/",
-          "text": "Início"
-        },
-        {
-          "href": "/materiais/",
-          "text": "Materiais"
-        },
-        {
-          "href": "#etapas",
-          "text": "Etapas da obra"
+          "text": "Narciso Material de construção"
         },
         {
           "href": "/calculadoras/",
@@ -12287,16 +12279,8 @@
           "text": "Guias"
         },
         {
-          "href": "/ofertas/",
-          "text": "Ofertas"
-        },
-        {
-          "href": "/#sobre",
-          "text": "A Narciso"
-        },
-        {
-          "href": "/#contato",
-          "text": "Contato"
+          "href": "#contato",
+          "text": "A loja"
         },
         {
           "href": "#orcamento",
@@ -12331,12 +12315,116 @@
           "text": "Churrasqueiras"
         },
         {
+          "href": "#etapas",
+          "text": "Etapas da obra"
+        },
+        {
+          "href": "/ofertas/",
+          "text": "Ofertas"
+        },
+        {
+          "href": "/materiais/construcao-alvenaria/",
+          "text": "Cimento, areia, brita e alvenaria Fundação, estrutura e paredes"
+        },
+        {
+          "href": "/materiais/ferramentas/",
+          "text": "Ferramentas Cortar, furar e medir"
+        },
+        {
+          "href": "/materiais/hidraulica/",
+          "text": "Hidráulica Tubos, conexões e caixas"
+        },
+        {
+          "href": "/materiais/eletrica/",
+          "text": "Materiais elétricos e cabos Fios, cabos e instalação"
+        },
+        {
+          "href": "/materiais/revestimentos/",
+          "text": "Pisos e revestimentos Assentamento e nivelamento"
+        },
+        {
+          "href": "/materiais/tintas/",
+          "text": "Tintas e pintura Paredes, fachadas e acessórios"
+        },
+        {
+          "href": "/churrasqueiras-vila-velha/",
+          "text": "Churrasqueiras Área gourmet e lazer"
+        },
+        {
+          "href": "/materiais/",
+          "text": "Todas as categorias Mapa completo de materiais"
+        },
+        {
+          "href": "/materiais/construcao-alvenaria/",
+          "text": "Cimento, areia, brita e alvenaria"
+        },
+        {
+          "href": "/materiais/ferramentas/",
+          "text": "Ferramentas"
+        },
+        {
+          "href": "/materiais/hidraulica/",
+          "text": "Hidráulica"
+        },
+        {
+          "href": "/materiais/eletrica/",
+          "text": "Elétrica e cabos"
+        },
+        {
+          "href": "/materiais/revestimentos/",
+          "text": "Pisos e revestimentos"
+        },
+        {
+          "href": "/materiais/tintas/",
+          "text": "Tintas e pintura"
+        },
+        {
+          "href": "/churrasqueiras-vila-velha/",
+          "text": "Churrasqueiras"
+        },
+        {
+          "href": "/materiais/",
+          "text": "Todas as categorias"
+        },
+        {
+          "href": "#etapas",
+          "text": "Etapas da obra"
+        },
+        {
+          "href": "/calculadoras/",
+          "text": "Calculadoras"
+        },
+        {
+          "href": "/blog/",
+          "text": "Guias"
+        },
+        {
+          "href": "/ofertas/",
+          "text": "Ofertas"
+        },
+        {
+          "href": "#sobre",
+          "text": "A Narciso"
+        },
+        {
+          "href": "#contato",
+          "text": "Contato"
+        },
+        {
           "href": "#orcamento",
           "text": "Pedir orçamento"
         },
         {
-          "href": "/materiais/",
+          "href": "#orcamento",
+          "text": "Pedir orçamento"
+        },
+        {
+          "href": "#produtos",
           "text": "Ver categorias"
+        },
+        {
+          "href": "/materiais/construcao-alvenaria/",
+          "text": "Materiais básicos: cimento, areia, brita e blocos"
         },
         {
           "href": "#orcamento",
@@ -12363,6 +12451,10 @@
           "text": "Ferramentas"
         },
         {
+          "href": "#orcamento",
+          "text": "Montar meu orçamento"
+        },
+        {
           "href": "/churrasqueiras-vila-velha/",
           "text": "churrasqueiras em Vila Velha"
         },
@@ -12372,11 +12464,15 @@
         },
         {
           "href": "/materiais/construcao-alvenaria/",
-          "text": "Cimento, areia, brita e blocos"
+          "text": "Construção e alvenaria"
+        },
+        {
+          "href": "/materiais/construcao-alvenaria/",
+          "text": "Ver categoria"
         },
         {
           "href": "#orcamento",
-          "text": "Pedir orçamento"
+          "text": "Orçar"
         },
         {
           "href": "/materiais/ferramentas/",
@@ -12384,23 +12480,15 @@
         },
         {
           "href": "/materiais/ferramentas/",
-          "text": "Ver ferramentas"
+          "text": "Ferramentas"
+        },
+        {
+          "href": "/materiais/ferramentas/",
+          "text": "Ver categoria"
         },
         {
           "href": "#orcamento",
-          "text": "Pedir orçamento"
-        },
-        {
-          "href": "/materiais/revestimentos/",
-          "text": ""
-        },
-        {
-          "href": "/materiais/revestimentos/",
-          "text": "Ver pisos e revestimentos"
-        },
-        {
-          "href": "#orcamento",
-          "text": "Pedir orçamento"
+          "text": "Orçar"
         },
         {
           "href": "/materiais/hidraulica/",
@@ -12408,23 +12496,15 @@
         },
         {
           "href": "/materiais/hidraulica/",
-          "text": "Ver materiais hidráulicos"
+          "text": "Hidráulica"
+        },
+        {
+          "href": "/materiais/hidraulica/",
+          "text": "Ver categoria"
         },
         {
           "href": "#orcamento",
-          "text": "Pedir orçamento"
-        },
-        {
-          "href": "/materiais/tintas/",
-          "text": ""
-        },
-        {
-          "href": "/materiais/tintas/",
-          "text": "Ver tintas e pintura"
-        },
-        {
-          "href": "#orcamento",
-          "text": "Pedir orçamento"
+          "text": "Orçar"
         },
         {
           "href": "/materiais/eletrica/",
@@ -12432,15 +12512,55 @@
         },
         {
           "href": "/materiais/eletrica/",
-          "text": "Ver materiais elétricos"
+          "text": "Elétrica"
+        },
+        {
+          "href": "/materiais/eletrica/",
+          "text": "Ver categoria"
         },
         {
           "href": "#orcamento",
-          "text": "Pedir orçamento"
+          "text": "Orçar"
+        },
+        {
+          "href": "/materiais/revestimentos/",
+          "text": ""
+        },
+        {
+          "href": "/materiais/revestimentos/",
+          "text": "Revestimentos"
+        },
+        {
+          "href": "/materiais/revestimentos/",
+          "text": "Ver categoria"
+        },
+        {
+          "href": "#orcamento",
+          "text": "Orçar"
+        },
+        {
+          "href": "/materiais/tintas/",
+          "text": ""
+        },
+        {
+          "href": "/materiais/tintas/",
+          "text": "Tintas & pintura"
+        },
+        {
+          "href": "/materiais/tintas/",
+          "text": "Ver categoria"
+        },
+        {
+          "href": "#orcamento",
+          "text": "Orçar"
         },
         {
           "href": "/churrasqueiras-vila-velha/",
           "text": ""
+        },
+        {
+          "href": "/churrasqueiras-vila-velha/",
+          "text": "Churrasqueiras"
         },
         {
           "href": "/churrasqueiras-vila-velha/",
@@ -12448,11 +12568,7 @@
         },
         {
           "href": "/materiais/",
-          "text": "Todas as categoriasVeja o mapa completo de materiais"
-        },
-        {
-          "href": "/materiais/",
-          "text": "Ver todas as categorias"
+          "text": "Todas as categorias Veja o mapa completo de materiais Abrir catálogo"
         },
         {
           "href": "/materiais/construcao-alvenaria/",
@@ -12524,23 +12640,23 @@
         },
         {
           "href": "/calculadoras/concreto/",
-          "text": "ConcretoVolume em m³ para peças retangulares"
+          "text": "Concreto Volume em m³ para peças retangulares Calcular"
         },
         {
           "href": "/calculadoras/tijolos/",
-          "text": "Tijolos e blocosQuantidade por m² de parede"
+          "text": "Tijolos e blocos Quantidade por m² de parede Calcular"
         },
         {
           "href": "/calculadoras/argamassa/",
-          "text": "ArgamassaQuilos e sacos para assentamento"
+          "text": "Argamassa Quilos e sacos para assentamento Calcular"
         },
         {
           "href": "/calculadoras/pisos/",
-          "text": "PisosÁrea, recortes e caixas"
+          "text": "Pisos Área, recortes e caixas Calcular"
         },
         {
           "href": "/calculadoras/tinta/",
-          "text": "TintaLitros por área e demãos"
+          "text": "Tinta Litros por área e demãos Calcular"
         },
         {
           "href": "/ofertas/",
@@ -12552,35 +12668,31 @@
         },
         {
           "href": "/blog/reforma-com-10-mil-reais/",
-          "text": "PlanejamentoComo planejar uma reforma com R$ 10 mil"
+          "text": "Planejamento Como planejar uma reforma com R$ 10 mil Ler guia"
         },
         {
           "href": "/blog/como-organizar-lista-materiais-obra-vila-velha/",
-          "text": "OrçamentoComo organizar a lista de materiais para uma obra em Vila Velha"
+          "text": "Orçamento Como organizar a lista de materiais para uma obra em Vila Velha Ler guia"
         },
         {
           "href": "/blog/infiltracao-na-parede/",
-          "text": "ManutençãoInfiltração na parede: causas e como resolver"
+          "text": "Manutenção Infiltração na parede: causas e como resolver Ler guia"
         },
         {
           "href": "/blog/manta-liquida-ou-asfaltica/",
-          "text": "ImpermeabilizaçãoManta líquida ou manta asfáltica: qual a diferença?"
+          "text": "Impermeabilização Manta líquida ou manta asfáltica: qual a diferença? Ler guia"
         },
         {
           "href": "/blog/reforma-casa-brasil-vila-velha/",
-          "text": "ProgramasReforma Casa Brasil: como planejar sua reforma em Vila Velha"
+          "text": "Programas Reforma Casa Brasil: como planejar sua reforma em Vila Velha Ler guia"
         },
         {
           "href": "/blog/churrasqueira-pre-moldada-ou-tijolos/",
-          "text": "LazerChurrasqueira pré-moldada ou de tijolos: qual escolher?"
-        },
-        {
-          "href": "#contato",
-          "text": "Ver endereço e contato"
+          "text": "Lazer Churrasqueira pré-moldada ou de tijolos: qual escolher? Ler guia"
         },
         {
           "href": "/blog/material-de-construcao-cobilandia/",
-          "text": "guia para organizar materiais de construção e evitar compras erradas →"
+          "text": "guia para organizar materiais de construção e evitar compras erradas"
         },
         {
           "href": "/blog/",
@@ -12595,27 +12707,23 @@
           "text": "loja no Vale Encantado"
         },
         {
-          "href": "#contato",
-          "text": "Ver localização e formas de contato →"
+          "href": "/blog/vale-encantado-mercado-imobiliario-obras-vila-velha/",
+          "text": "crescimento imobiliário e as obras no Vale Encantado"
         },
         {
           "href": "/material-construcao-vale-encantado/",
-          "text": "Saiba mais sobre a loja no Vale Encantado →"
-        },
-        {
-          "href": "/blog/vale-encantado-mercado-imobiliario-obras-vila-velha/",
-          "text": "Leia sobre o crescimento imobiliário e as obras no Vale Encantado →"
+          "text": "Saiba mais sobre a loja no Vale Encantado"
         },
         {
           "href": "#inicio",
-          "text": "NarcisoMaterial de construção"
+          "text": "Narciso Material de construção"
         },
         {
           "href": "#orcamento",
           "text": "Pedir orçamento"
         },
         {
-          "href": "#inicio",
+          "href": "/",
           "text": "Início"
         },
         {
@@ -12708,30 +12816,30 @@
         },
         {
           "href": "/blog/onde-comprar-cimento-vila-velha/",
-          "text": "Onde comprar cimento em Vila Velha e consultar entrega sem frete nos bairros atendidos →"
+          "text": "Onde comprar cimento em Vila Velha"
         },
         {
           "href": "/blog/material-de-construcao-cobilandia/",
           "text": "Guia de reforma em Cobilândia"
         },
         {
+          "href": "/blog/vale-encantado-mercado-imobiliario-obras-vila-velha/",
+          "text": "Crescimento imobiliário e obras no Vale Encantado"
+        },
+        {
           "href": "/material-construcao-vale-encantado/",
           "text": "Material de construção no Vale Encantado"
         },
         {
-          "href": "/blog/vale-encantado-mercado-imobiliario-obras-vila-velha/",
-          "text": "Mercado imobiliário e obras no Vale Encantado"
-        },
-        {
           "href": "#produtos",
-          "text": "Ver produtos"
+          "text": "Categorias"
         },
         {
           "href": "#orcamento",
-          "text": "Fazer orçamento"
+          "text": "Pedir orçamento"
         }
       ],
-      "reason": "Fase 2: home ganha links para etapas, calculadoras, guias e ofertas; todos os destinos anteriores mantidos (scripts/test-home-preservacao.mjs)"
+      "reason": "Fase 2.2: home na direção A \"Balcão digital\" (busca, barra de departamentos, cartões de categoria); todos os destinos anteriores mantidos (scripts/test-home-preservacao.mjs)"
     },
     {
       "page": "/",
@@ -12742,12 +12850,12 @@
           "text": "(27) 99925-9494"
         },
         {
-          "href": "https://wa.me/5527999259494?text=Ol%C3%A1%21%20Tenho%20uma%20d%C3%BAvida%20sobre%20os%20materiais%20da%20loja.",
-          "text": "Perguntar pelo WhatsApp"
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1%21%20Quero%20solicitar%20um%20or%C3%A7amento.",
+          "text": ""
         },
         {
-          "href": "https://wa.me/5527999259494",
-          "text": "(27) 99925-9494"
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1%21%20Tenho%20uma%20d%C3%BAvida%20sobre%20os%20materiais%20da%20loja.",
+          "text": "Perguntar pelo WhatsApp"
         },
         {
           "href": "https://wa.me/5527999259494?text=Ol%C3%A1%21%20Gostaria%20de%20falar%20com%20a%20Narciso.",
@@ -12759,14 +12867,14 @@
         },
         {
           "href": "https://wa.me/5527999259494",
-          "text": ""
+          "text": "(27) 99925-9494"
         },
         {
-          "href": "https://wa.me/5527999259494?text=Ol%C3%A1%21%20Quero%20solicitar%20um%20or%C3%A7amento.",
+          "href": "https://wa.me/5527999259494",
           "text": ""
         }
       ],
-      "reason": "Fase 2: rodapé reorganizado muda a ordem dos links de WhatsApp; todos os destinos e mensagens anteriores mantidos"
+      "reason": "Fase 2.2: cabeçalho e contato reorganizados mudam a ordem dos links de WhatsApp; todos os destinos e mensagens anteriores mantidos"
     }
   ]
 }
