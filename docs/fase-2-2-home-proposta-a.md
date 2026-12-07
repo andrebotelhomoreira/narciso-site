@@ -117,3 +117,19 @@ Testes acrescentados e aprovados:
 - a barra fica inerte com o menu aberto e volta a ser operável ao fechar;
 - o menu fecha e a página é liberada ao alargar para 1280 px, com o foco indo para a busca;
 - contorno de foco da busca no tema escuro.
+
+### Verificação final do Codex (xhigh, sessão 01a2528c)
+
+Resultado: **APROVADO COM RESSALVAS**.
+
+- Resolvidos: 2, 3, 4, 6 e 7, além de N2, N3 e N4.
+- As ressalvas apontadas foram tratadas neste commit:
+  - **Campos do orçamento:** contorno de foco de 3 px nos dois temas. O placeholder usa a cor de texto auxiliar do tema, em vez da cor do navegador.
+  - **Painel "Todas as categorias":** pressionar um link dentro dele não o fecha antes do clique.
+  - **Gaveta do menu:** fica inerte assim que fecha, inclusive durante a animação de saída.
+  - **Fechamento do menu:** segue a mesma condição que exibe o botão (`max-width: 760px`), sem lacuna em larguras fracionárias.
+  - **Faixa de departamentos:** o contorno de foco também fica por dentro no tablet.
+  - **`sizes` da imagem principal entre 761 e 1000 px:** `calc(40vw - 19px)`, 40% do contêiner.
+- Fica como está: sem JavaScript, o envio da busca abre `/materiais/`, o catálogo completo. É o comportamento da home anterior, e o link para o catálogo também está na faixa e no topo.
+
+Os testes das ressalvas foram acrescentados e passam, junto com todas as suítes e os testes funcionais.

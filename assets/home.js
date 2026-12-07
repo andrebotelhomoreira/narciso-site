@@ -186,10 +186,12 @@
   if (menuButton && mainNav) {
     // A barra de orçamento fica de fora: o inert dela é calculado só por syncBar.
     const background = [...document.body.children].filter(el => el !== mainNav && !el.classList.contains('scrim') && !el.hasAttribute('data-mobile-bar') && el.tagName !== 'SCRIPT' && !(el instanceof SVGElement));
+    mainNav.inert = !mainNav.classList.contains('open');
     new MutationObserver(() => {
       const open = mainNav.classList.contains('open');
       if (open === menuOpen) return;
       menuOpen = open;
+      mainNav.inert = !open;
       background.forEach(el => { el.inert = open; });
       syncBar();
       if (open) { (menuClose || mainNav.querySelector('a')).focus(); return; }
@@ -200,9 +202,10 @@
       }
     }).observe(mainNav, {attributes: true, attributeFilter: ['class']});
     // Girar o aparelho ou alargar a janela com o menu aberto: fecha pelo próprio site.js (mesmo botão).
-    const desktop = window.matchMedia('(min-width: 761px)');
-    const onBreakpoint = () => { if (desktop.matches && mainNav.classList.contains('open')) menuButton.click(); };
-    if (desktop.addEventListener) desktop.addEventListener('change', onBreakpoint); else desktop.addListener(onBreakpoint);
+    // Mesma condição do CSS que exibe o botão do menu (max-width: 760px): fora dela, o menu fecha.
+    const mobile = window.matchMedia('(max-width: 760px)');
+    const onBreakpoint = () => { if (!mobile.matches && mainNav.classList.contains('open')) menuButton.click(); };
+    if (mobile.addEventListener) mobile.addEventListener('change', onBreakpoint); else mobile.addListener(onBreakpoint);
     if (menuClose) menuClose.addEventListener('click', () => {
       if (menuButton.getAttribute('aria-expanded') === 'true') menuButton.click();
     });
@@ -225,8 +228,11 @@
       if (back) deptButton.focus();
     });
     // Ao sair do conjunto botão + painel pelo teclado, o painel fecha e não cobre o próximo foco.
+    // Em navegadores que tiram o foco no pressionamento sem passá-lo ao link, o painel não pode fechar antes do clique.
+    let pressing = false;
+    deptPanel.addEventListener('pointerdown', () => { pressing = true; setTimeout(() => { pressing = false; }, 600); });
     [deptButton, deptPanel].forEach(el => el.addEventListener('focusout', event => {
-      if (!inside(event.relatedTarget)) setDept(false);
+      if (!pressing && !inside(event.relatedTarget)) setDept(false);
     }));
     document.addEventListener('click', event => {
       if (!deptPanel.contains(event.target) && !deptButton.contains(event.target)) setDept(false);

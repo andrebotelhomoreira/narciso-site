@@ -491,3 +491,8 @@ html:not(.js) .hd-menu, html:not(.js) .dept-all { visibility: hidden; }
 .dept-links:focus-within { -webkit-mask-image: none; mask-image: none; }
 /* Sem JavaScript, o botão de tema também não aparece (depende do site.js) */
 html:not(.js) #themeButton { visibility: hidden; }
+
+/* Verificação final Codex (01a2528c) */
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.field input::placeholder, .field textarea::placeholder { color: var(--ink-3); opacity: 1; }
+.dept-links a:focus-visible { outline-offset: -3px; }
