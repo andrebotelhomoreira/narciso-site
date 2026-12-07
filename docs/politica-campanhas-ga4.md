@@ -23,7 +23,7 @@
 4. **Maiúsculas, codificação e repetição:**
    - a comparação é feita depois de decodificar o valor (`%6F` vira `o`) e ignora maiúsculas;
    - o valor enviado é o da lista, sempre em minúsculas;
-   - se o parâmetro aparece duas vezes, vale o primeiro;
+   - se uma das seis chaves da política (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `utm_id`) aparece duas vezes, **todos** os `utm_*` são descartados. Um `utm_*` não padrão repetido (`utm_extra`) é só descartado, sem afetar os demais;
    - espaço, `+`, letras de outros alfabetos e qualquer caractere a mais derrubam o valor.
 5. **IDs de clique publicitários** (seção 3): todos descartados.
 6. **Onde a regra vale:**
@@ -281,7 +281,7 @@ Feitas por quem administra a propriedade. **A publicação depende delas.** Nada
 **Como confirmar:** `node scripts/verificar-ga4-painel.mjs` mostra a configuração **efetiva da tag**. Ele não envia eventos e não usa credenciais.
 - Cada linha lê um campo exato. Formato não reconhecido, tag desconhecida, tag repetida, regra de ativação desconhecida, destino adicional ou campo com tipo inesperado dão `INCONCLUSIVO` ou `PENDENTE`, nunca `OK`.
 - **Formato duvidoso contamina tudo:** se a leitura do arquivo não for confiável, nenhuma verificação fica `OK`.
-- **Forma publicada:** além das tags conhecidas, cada macro precisa ter a função e os campos exatos do arquivo publicado (`__e`, `__c`, `__u`, `__f`), e `data.runtime` só pode ter declarações de primeiro nível com nomes únicos. Uma macro desconhecida, mesmo sem uso, ou qualquer outra instrução no `runtime` dá `INCONCLUSIVO` em tudo.
+- **Forma publicada:** além das tags conhecidas, cada macro precisa ter a função e os campos exatos do arquivo publicado (`__e`, `__c`, `__u`, `__f`), e `data.runtime` só pode ter declarações de primeiro nível com nomes únicos. Uma macro desconhecida, mesmo sem uso, ou qualquer outra instrução no `runtime` dá `INCONCLUSIVO` no item de formato e em todas as checagens de configuração (cliques, formulários, histórico, pesquisa, dados do usuário e ocultação). As checagens estruturais de duplicidade, regras e destino mantêm o próprio resultado.
 - **Ativação:** uma configuração só conta se a tag que a aplica é ativada por uma regra de carga da página (`gtm.init` ou `gtm.js`). Uma ocultação configurada numa tag que nenhuma regra ativa é `PENDENTE`.
   - Só a forma do arquivo publicado é interpretada: cada regra com **um** `if` e **um** predicado de carga, mais um `add` com índices de tags existentes.
   - Qualquer outra forma dá `INCONCLUSIVO`: `if` com várias condições (que podem ser impossíveis), `add` sem `if`, índice inexistente ou cláusula extra.

@@ -8,7 +8,7 @@
 
 - **Endereço limpo antes do GA4:**
   - só UTMs de listas fechadas, válidos em conjunto (`utm_source` e `utm_medium`), ou `utm_source=chatgpt.com` sozinho;
-  - chave `utm_*` repetida descarta todos os `utm_*`;
+  - qualquer das seis chaves da política repetida descarta todos os `utm_*`;
   - fragmento (`#...`) retirado, salvo âncoras do próprio site;
   - qualquer outro parâmetro (nome, e-mail, telefone, busca, texto) é descartado do `page_location` e da barra do navegador.
 - **Perfil da Empresa no Google:** a URL exata autorizada (`utm_source=google&utm_medium=organic&utm_campaign=google_business_profile`).
