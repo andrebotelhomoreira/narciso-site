@@ -174,13 +174,27 @@
 // Interface da home (Fase 2.2). Tema, menu, formulários e eventos continuam no site.js; aqui só a apresentação.
 (() => {
   'use strict';
-  // Botão "Fechar" dentro do menu do celular: devolve o controle ao botão do site.js (#menuButton).
+  // Menu do celular: o estado (classe "open") continua no site.js. Aqui, só o foco:
+  // ao abrir, o foco vai para o menu e o fundo fica inerte; ao fechar, volta ao botão que o abriu.
   const menuButton = document.getElementById('menuButton');
   const menuClose = document.getElementById('menuClose');
-  if (menuButton && menuClose) menuClose.addEventListener('click', () => {
-    if (menuButton.getAttribute('aria-expanded') === 'true') menuButton.click();
-    menuButton.focus();
-  });
+  const mainNav = document.getElementById('mainNav');
+  if (menuButton && mainNav) {
+    const background = [...document.body.children].filter(el => el !== mainNav && !el.classList.contains('scrim') && el.tagName !== 'SCRIPT' && !(el instanceof SVGElement));
+    let wasOpen = false;
+    new MutationObserver(() => {
+      const open = mainNav.classList.contains('open');
+      if (open === wasOpen) return;
+      wasOpen = open;
+      // Guarda e restaura o estado anterior (a barra móvel pode já estar inerte).
+      background.forEach(el => { if (open) { el.dataset.wasInert = el.inert ? '1' : ''; el.inert = true; } else { el.inert = el.dataset.wasInert === '1'; delete el.dataset.wasInert; } });
+      if (open) (menuClose || mainNav.querySelector('a')).focus();
+      else if (mainNav.contains(document.activeElement) || document.activeElement === document.body) menuButton.focus({preventScroll: true});
+    }).observe(mainNav, {attributes: true, attributeFilter: ['class']});
+    if (menuClose) menuClose.addEventListener('click', () => {
+      if (menuButton.getAttribute('aria-expanded') === 'true') menuButton.click();
+    });
+  }
 
   // Painel "Todas as categorias": abre e fecha pelo botão, Esc ou clique fora.
   const deptButton = document.getElementById('deptButton');
@@ -191,9 +205,17 @@
       deptPanel.classList.toggle('is-open', open);
     };
     deptButton.addEventListener('click', () => setDept(deptButton.getAttribute('aria-expanded') !== 'true'));
+    const inside = el => el && (deptPanel.contains(el) || deptButton.contains(el));
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && deptButton.getAttribute('aria-expanded') === 'true') { setDept(false); deptButton.focus(); }
+      if (event.key !== 'Escape' || deptButton.getAttribute('aria-expanded') !== 'true') return;
+      const back = inside(document.activeElement);
+      setDept(false);
+      if (back) deptButton.focus();
     });
+    // Ao sair do conjunto botão + painel pelo teclado, o painel fecha e não cobre o próximo foco.
+    [deptButton, deptPanel].forEach(el => el.addEventListener('focusout', event => {
+      if (!inside(event.relatedTarget)) setDept(false);
+    }));
     document.addEventListener('click', event => {
       if (!deptPanel.contains(event.target) && !deptButton.contains(event.target)) setDept(false);
     });
@@ -208,7 +230,11 @@
   if (bar && hero && quote && 'IntersectionObserver' in window) {
     let heroOut = false, quoteIn = false;
     const busy = new Set();
-    const update = () => bar.classList.toggle('is-visible', heroOut && !quoteIn && busy.size === 0);
+    const update = () => {
+      const show = heroOut && !quoteIn && busy.size === 0;
+      bar.classList.toggle('is-visible', show);
+      bar.inert = !show;
+    };
     new IntersectionObserver(e => { heroOut = !e[0].isIntersecting; update(); }).observe(hero);
     new IntersectionObserver(e => { quoteIn = e[0].isIntersecting; update(); }, {threshold: 0.15}).observe(quote);
     const hide = new IntersectionObserver(entries => {

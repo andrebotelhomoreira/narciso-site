@@ -55,3 +55,37 @@ As demais páginas do site não foram alteradas e continuam com `site.css`. Leva
   - o menu do celular abre com véu e fecha pelo botão, por Esc e ao tocar em link;
   - a barra de orçamento aparece fora do topo e some sobre o formulário;
   - campos com fonte ≥ 16 px; alvos de toque ≥ 24 px; sem rolagem horizontal de 360 a 1440 px nos dois temas.
+
+## Revisão do Codex (xhigh, sessão 01a2527b) e correções
+
+Veredito da primeira rodada: **REPROVADO** (sete achados importantes e dois detalhes, nenhum bloqueador). Todos foram corrigidos:
+
+| # | Achado | Correção |
+|---|---|---|
+| 1 | O menu do celular abria sem mover o foco. | Ao abrir, o foco vai para "Fechar" e o fundo fica `inert`. Ao fechar, por Esc, pelo botão ou por link, o foco volta ao botão do menu e o estado anterior de cada bloco é restaurado. O estado do menu continua no `site.js`. |
+| 2 | A barra de orçamento recolhida recebia foco. | A barra recolhida fica `inert` e com `visibility: hidden`. |
+| 3 | Entre 1001 e 1180 px, os atalhos ficavam sem nome e a faixa estourava. | Atalhos com `aria-label`. A lista de departamentos rola até 1180 px e mantém "Etapas da obra" e "Ofertas" visíveis. |
+| 4 | O painel "Todas as categorias" ficava fora de ordem e cobria o foco seguinte. | O painel vem logo depois do botão na ordem de foco e fecha quando o foco sai do conjunto. Esc só devolve o foco ao botão se o foco estiver no painel. |
+| 5 | Contrastes ficavam abaixo do mínimo. | Texto auxiliar `#5c6278` (5,5:1). Hover do botão no tema escuro `#a8450c` (5,96:1). Bordas de campo com token próprio (≥ 3:1 contra o branco e os fundos escuros). |
+| 6 | A vitrine do celular escondia descrições. | A introdução e as descrições dos cartões ficam sempre visíveis, sem corte. |
+| 7 | Havia lacunas no GA4. | `data-track` nos links equivalentes do painel, do menu, dos atalhos e da faixa, com os tipos fixos já aceitos pelo `site.js` (`category`, `calculator`, `guide`, `offer`, `stage`). Nenhum listener novo. |
+| 8 | Sem JavaScript, havia botões inoperantes e o menu continuava focável. | Os botões que dependem de script ficam ocultos (com o espaço reservado), e o menu fechado fica `visibility: hidden` também sem JS. |
+| 9 | O atributo `sizes` divergia do layout. | `sizes` da imagem principal corrigido para 1001–1180 px. Os cartões ganharam a variante de 320 px e `sizes` por faixa. |
+
+Verificação depois das correções:
+
+- Suítes: as mesmas da seção anterior, todas aprovadas.
+- Teste funcional completo: aprovado.
+- Teste de teclado e foco:
+  - foco no menu e fundo inerte;
+  - Tab preso no menu;
+  - Esc devolve o foco;
+  - barra recolhida inerte;
+  - descrições visíveis;
+  - atalhos com nome;
+  - faixa cabe em 1100 px;
+  - Tab entra no painel e o fecha ao sair;
+  - Esc fora do painel não move o foco;
+  - `data-track` nos links novos;
+  - controles ocultos sem JS.
+- Capturas em 1440, 1280, 1100, 768, 390 e 360 px, nos dois temas, sem rolagem horizontal.

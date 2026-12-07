@@ -5,7 +5,7 @@
    - home.js: busca (#searchPanel[hidden]), painel de departamentos (.dept-panel.is-open), barra inferior (.mbar.is-visible). */
 :root {
   --bg: #ffffff; --bg-2: #f3f4f7; --bg-3: #eceef4; --card: #ffffff; --line: #e1e4ea; --line-2: #cfd3dd;
-  --ink: #10142b; --ink-2: #4a5068; --ink-3: #6b7189;
+  --ink: #10142b; --ink-2: #4a5068; --ink-3: #5c6278; --field: #7d8298;
   --navy: #000062; --navy-ink: #ffffff; --title: #000062;
   --orange: #f26b1d; --cta: #bf4d10; --cta-h: #a1400c; --accent: #b3480d;
   --hero: #eef0f7; --offer: #fff1e7; --shadow: 0 1px 2px rgba(16,20,43,.06), 0 8px 24px rgba(16,20,43,.06);
@@ -17,7 +17,7 @@
   --bg: #0c0f1f; --bg-2: #11152a; --bg-3: #171c36; --card: #151a32; --line: #252b4a; --line-2: #343b60;
   --ink: #eceef7; --ink-2: #b1b6cc; --ink-3: #8d93ad;
   --navy: #07093a; --navy-ink: #ffffff; --title: #f2f3fb;
-  --cta: #c4510f; --cta-h: #d65e18; --accent: #ffa56e;
+  --cta: #c4510f; --cta-h: #a8450c; --accent: #ffa56e; --field: #6f7699;
   --hero: #151a34; --offer: #26190f; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.25);
   color-scheme: dark;
 }
@@ -449,8 +449,6 @@ p { margin: 0; }
   .brand-txt strong { font-size: 26px; }
   .hd-icon { width: 40px; height: 40px; }
 }
-.js .menu-mobile { visibility: hidden; }
-.js .menu-mobile.open { visibility: visible; }
 .menu-mobile { transition: transform .25s ease, visibility 0s linear .25s; }
 .menu-mobile.open { transition: transform .25s ease; }
 @media (min-width: 761px) { .menu-mobile, .scrim { display: none; } }
@@ -461,3 +459,27 @@ p { margin: 0; }
   .brand-txt strong { font-size: 27px; }
   .brand-txt small { font-size: 9px; letter-spacing: .05em; margin-top: 5px; }
 }
+
+/* Revisão Codex (01a2527b) */
+/* 5. Bordas dos campos com contraste de 3:1 */
+.search input, .field input, .field select, .field textarea { border-color: var(--field); }
+/* 6. Vitrine: descrições sempre visíveis (sem corte de texto) */
+.cat-body p { display: block; -webkit-line-clamp: unset; overflow: visible; }
+@media (max-width: 760px) {
+  #produtos .sec-head p { display: block; }
+  .cat-body p { display: block; font-size: 13.5px; }
+}
+/* 3. Faixa de departamentos rola antes de faltar espaço */
+@media (max-width: 1180px) {
+  .dept-links { overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; }
+  .dept-links::-webkit-scrollbar { display: none; }
+}
+/* 4. Painel ancorado na faixa inteira, mesmo dentro da linha */
+.dept { position: relative; }
+/* 2. Barra móvel recolhida: invisível também para teclado e leitores de tela */
+.mbar { visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
+.mbar.is-visible { visibility: visible; transition: transform .25s ease; }
+/* 8. Sem JavaScript: controles que dependem de script não aparecem (espaço reservado, sem deslocamento) e o menu fechado não recebe foco */
+html:not(.js) .hd-menu, html:not(.js) .dept-all { visibility: hidden; }
+.menu-mobile { visibility: hidden; }
+.menu-mobile.open { visibility: visible; }
