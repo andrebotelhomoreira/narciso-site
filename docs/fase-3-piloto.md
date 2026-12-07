@@ -217,26 +217,45 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 ## 6. Desempenho medido
 
 **Método:**
-- Chrome sem interface, com 4G lento emulado (562,5 ms de latência, 180 KB/s) e CPU 4× mais lenta.
+- Chrome sem interface, com 4G lento emulado (562,5 ms de latência, 180 KB/s).
+- CPU 4× mais lenta, salvo onde indicado.
 - Produção e Deploy Preview em ordem intercalada, na mesma rede e no mesmo momento.
-- Mediana de 5 a 7 cargas.
+- Mediana de 7 a 9 cargas.
 - GA, WhatsApp e o script de colaboração da Netlify bloqueados. Esse script só existe no preview.
-- A home serve de controle: ela é igual nos dois ambientes.
-- Medido em 06/12/2026, versão `64862d9`. São medições de laboratório, não dados de usuários reais.
+- A home serve de controle: só a troca de arquivos de estilo a diferencia.
+- Medido em 07/12/2026, versão `704ef5b`. São medições de laboratório, não dados de usuários reais.
 
 | Página | Largura | Produção (LCP) | Preview (LCP) | Diferença | Transferido | CLS |
 |---|---|---|---|---|---|---|
-| Alvenaria | 390 px | 2216 ms (H1) | 2396 ms (H1) | +180 ms | 285 → 243 KB | 0 → 0 |
-| Alvenaria | 1440 px | 2376 ms (imagem) | 2612 ms (imagem) | +236 ms | 224 → 243 KB | 0 → 0 |
-| Home, controle | 390 px | 2220 ms | 2272 ms | +52 ms | igual | 0 |
-| Home, controle | 1440 px | 2432 ms | 2500 ms | +68 ms | igual | 0,009 |
+| Alvenaria | 390 px | 1968 ms (H1) | 2116 ms (H1) | +148 ms | 285 → 243 KB | 0 → 0 |
+| Alvenaria | 1440 px, CPU 4× | 2256 ms (imagem) | 2520 ms (imagem) | +264 ms | 224 → 192 KB | 0 → 0 |
+| Alvenaria | 1440 px, CPU normal | 2036 ms (imagem) | 1816 ms (imagem) | **−220 ms** | 224 → 192 KB | 0 → 0 |
+| Home, controle | 390 px | 1980 ms | 2008 ms | +28 ms | 381 → 386 KB | 0 |
+| Home, controle | 1440 px | 2440 ms | 2420 ms | −20 ms | 365 → 370 KB | 0,009 |
 
-**Leitura dos números:**
-- A página nova tem mais conteúdo e carrega `home.css`, `categoria.css` e `home.js`.
-- No celular, transfere 15% menos dados que a antiga, porque a imagem do hero agora é escolhida pelo tamanho real.
-- O custo líquido, descontado o controle, é de cerca de 130 a 170 ms de LCP nessas condições extremas.
-- Antes do `content-visibility`, a diferença no celular era de cerca de 600 ms.
-- CLS acumulado rolando a página inteira, em passos de 400 px, 3 cargas: 0,0000 no celular e 0,0003 no desktop, contra 0,0000 e 0,0000 em produção. A reserva de 900 px por seção não provoca deslocamentos visíveis.
+**Investigação do aumento de LCP.** Testes A/B com o HTML reescrito só no navegador do teste. Nada foi publicado.
+
+- **Imagem do hero no desktop:** **corrigido.**
+  - Com densidade 1, a imagem é exibida com 470 px, mas o `srcset` só oferecia 420 e 720 px. O navegador baixava 108 KB, disputando a rede com o CSS e os scripts novos.
+  - A variante de 480 px (58 KB) foi acrescentada ao `srcset` e ao `preload`. Ela ainda é maior que o tamanho exibido, então não há perda de qualidade.
+  - Celular e telas de alta densidade continuam escolhendo 720 ou 960 px.
+  - Resultado: com CPU normal, o LCP do desktop ficou 220 ms **melhor** que o da produção.
+- **O que sobra só aparece com CPU 4× mais lenta**, e é tempo de layout da primeira pintura.
+  - A página nova tem 564 elementos e cerca de 9,1 mil caracteres de texto no HTML inicial, contra 243 elementos e 4,1 mil caracteres da antiga.
+  - Cortar o HTML depois do hero recupera toda a diferença. Esconder seções com `display:none` também.
+  - Esconder qualquer seção isolada recupera só 50 a 130 ms: o custo está espalhado pelo conteúdo.
+  - Recuperar o resto exigiria tirar conteúdo indexável do HTML inicial, o que não foi autorizado. **Não foi feito.**
+- **Hipóteses testadas e descartadas** (diferença dentro do ruído):
+  - prioridade e remoção dos scripts;
+  - fontes da web;
+  - decodificação síncrona da imagem;
+  - sombra, máscara e moldura do hero;
+  - sprite de ícones;
+  - `text-wrap:balance`;
+  - `content-visibility` em outras formas;
+  - reserva da barra de rolagem;
+  - tamanho do HTML na rede (o mesmo HTML com as seções num comentário carrega como o hero sozinho).
+- **CLS** acumulado rolando a página inteira, em passos de 400 px, 3 cargas: 0,0000 no celular e 0,0003 no desktop, contra 0,0000 e 0,0000 em produção.
 
 ## 7. Modelos e revisão
 
@@ -248,23 +267,28 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 | Diagnóstico | high | 01a24da2 | Escolha do piloto |
 | Implementação, rodada 1 | high | 01a24dc4 | Reprovado, 7 achados, corrigidos em `c46ce19` |
 | Implementação, rodada 2 | high | 01a24dcc | Reprovado: rolagem do foco, testes e documentos. Corrigido em `64862d9` |
-| Auditoria final | xhigh | 01a24deb | Reprovado: 2 bloqueios (UTM e menu); veja a seção 8 |
+| Auditoria final | xhigh | 01a24deb | Reprovado: 2 bloqueios (UTM e menu). Corrigidos em `2e102be` (política de campanhas) e no menu (foco) |
 
 ## 8. Pendências para decisão
 
-1. **Parâmetros UTM no GA4.** Esta regra é anterior, da fase 0, e vale para o site inteiro:
-   - `page_location` leva os `utm_*` da URL quando eles têm formato de código;
-   - um link montado com `utm_term=Maria_Silva` enviaria esse texto ao GA4.
-   - **Não foi alterado neste PR**, porque muda a medição de campanhas em todas as páginas.
-   - Opções:
-     - (a) aceitar só valores de uma lista de campanhas aprovadas;
-     - (b) enviar só `utm_source`, `utm_medium` e `utm_campaign` e descartar `utm_term` e `utm_content`;
-     - (c) manter como está e orientar quem cria os links.
-2. **Cabeçalho fixo.** O cabeçalho é `position:sticky`, mas não fica fixo em nenhuma página, nem na home publicada, porque `body{overflow-x:hidden}` anula o sticky. É anterior à fase 3 e não foi alterado.
-3. **Dimensões no GA4.** Registrar `page_category`, `cta_location` e `cta_item` (seção 3).
+1. **URLs do Perfil da Empresa no Google.**
+   - Os UTMs usados no Perfil não estão no repositório.
+   - Até serem informados, `google / organic` continua aceito, mas a campanha do Perfil é descartada.
+   - Basta enviar as URLs exatas (botão "Site" e outros links) para os códigos entrarem na lista ([politica-campanhas-ga4.md](politica-campanhas-ga4.md), seção 4).
+2. **Painel do GA4** (feito por quem administra a propriedade, separadamente). Veja a seção 8 de [politica-campanhas-ga4.md](politica-campanhas-ga4.md):
+   - registrar `page_category`, `cta_location` e `cta_item`;
+   - desligar a pesquisa no site da medição otimizada;
+   - ativar a ocultação de dados.
+3. **Cabeçalho fixo:** plano em [cabecalho-fixo-plano.md](cabecalho-fixo-plano.md). Implementação numa etapa isolada, depois da aprovação do piloto.
+4. **LCP com CPU 4× mais lenta:** a diferença restante vem do conteúdo indexável a mais (seção 6) e foi mantida.
 
 ## 9. Reversão
 
-- Toda a mudança está num único PR. `git revert` do merge restaura a página, `assets/construcao-alvenaria.css` e `site.js`.
+- Toda a mudança está num único PR. `git revert` do merge restaura:
+  - a página;
+  - `assets/construcao-alvenaria.css`;
+  - `home.css` e `home.js` como antes;
+  - `site.js`.
 - `site.js` é compatível nos dois sentidos: sem `data-page-category` e `data-cta`, os eventos ficam idênticos aos de antes.
+- A política de campanhas é a exceção: depois de um revert, os `utm_*` voltam à regra antiga (formato de código), e o endereço deixa de ser limpo.
 - A baseline de SEO volta junto com o revert, porque as aprovações "Fase 3" estão no mesmo PR.
