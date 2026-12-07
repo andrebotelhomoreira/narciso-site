@@ -202,6 +202,7 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 - No celular, transfere 15% menos dados que a antiga, porque a imagem do hero agora é escolhida pelo tamanho real.
 - O custo líquido, descontado o controle, é de cerca de 130 a 170 ms de LCP nessas condições extremas.
 - Antes do `content-visibility`, a diferença no celular era de cerca de 600 ms.
+- CLS acumulado rolando a página inteira, em passos de 400 px, 3 cargas: 0,0000 no celular e 0,0003 no desktop, contra 0,0000 e 0,0000 em produção. A reserva de 900 px por seção não provoca deslocamentos visíveis.
 
 ## 7. Modelos e revisão
 
