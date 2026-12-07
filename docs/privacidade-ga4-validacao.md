@@ -126,9 +126,9 @@ Medição intercalada, produção × Deploy Preview deste PR:
 | Categoria Construção e alvenaria (página atual) | 2184 ms | 2196 ms | 2196, 2560, 2016, 2244, 2036 |
 | Home | 2016 ms | 2136 ms | 2232, 2052, 2136, 5056, 1976 |
 
-- **Peso:** cerca de 3 KB a mais ().
+- **Peso:** cerca de 3 KB a mais (`site.js`).
 - **Leitura:** na categoria, a diferença é desprezível. Na home, os carregamentos do preview (1976 a 2232 ms, mais um ponto fora da curva) se sobrepõem aos da produção (1968 a 2180 ms). Com 5 amostras, não é possível afirmar nem descartar uma diferença dessa ordem.
-- O  carrega com  e não muda HTML nem CSS.
+- O `site.js` carrega com `defer` e não muda HTML nem CSS.
 
 ## 6. Riscos residuais
 
