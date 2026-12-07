@@ -29,7 +29,7 @@
 | Maiúsculas (`/MATERIAIS/`) e barra dupla (`/materiais//`) | Um 301 para a forma correta |
 | `/index.html` e `/<pasta>/index.html` | **200 sem redirecionamento**: conteúdo duplicado acessível. O `canonical` aponta para a URL com barra, o que resolve para o Google |
 | Loops | **Nenhum** em todas as variantes testadas |
-| Links internos das 33 páginas | Todos apontam para a URL final, sem redirecionamento nem erro |
+| Links internos das 33 páginas | Os links para páginas do site (sem contar arquivos e imagens) apontam para a URL final, sem redirecionamento nem erro.<br>Os endereços de imagem otimizada (`/.netlify/images?...`) dependem dos parâmetros e não foram testados aqui |
 
 ## 2. Erros históricos × problemas atuais
 

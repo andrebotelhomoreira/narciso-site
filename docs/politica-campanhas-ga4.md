@@ -169,7 +169,17 @@ Antes de carregar o `gtag.js`, o site:
 - quando a página volta do cache do navegador (`pageshow`);
 - **antes de cada evento** do site.
 
-Um fragmento digitado depois, como `#nome=...`, é retirado. Se a limpeza não se confirmar, ou se a referência deixar de ser a controlada, a medição para até o fim da navegação, com o desligamento oficial ativado.
+Um fragmento digitado depois, como `#nome=...`, é retirado. Se a limpeza não se confirmar, a medição para até o fim da navegação, com o desligamento oficial ativado. A limpeza deixa de se confirmar quando:
+- o caminho mudou depois da carga, por exemplo por `pushState` de outro código. O site não usa `pushState`;
+- a referência deixou de ser a controlada.
+
+**Caminho:** só rotas no formato do site (letras minúsculas, números, `-` e `/`). Uma página aberta com caminho fora desse formato não é medida, porque o caminho ficaria visível à tag.
+
+**Referência travada:** o valor controlado de `document.referrer` é definido sem possibilidade de troca (`configurable: false`). Outro script que tente redefini-lo recebe erro. Se outro código já tiver travado o campo antes, o site não consegue controlá-lo, e não há GA4 naquela navegação.
+
+**Limite conhecido:** entre uma mudança de endereço feita por outro código e a próxima conferência existe um intervalo curto, até o próximo evento do navegador ou do site.
+- O site não faz mudanças desse tipo.
+- No caso comum, um `#` digitado, o `page_location` enviado continua sem o fragmento.
 
 **Página 404: sem GA4.** O caminho digitado, que pode trazer e-mail ou telefone, continua na barra do navegador, e o `gtag.js` lê o endereço por conta própria (por exemplo, no diagnóstico `/td`). Por isso, a 404 não carrega o `gtag.js` nem registra eventos. A página e o WhatsApp funcionam normalmente.
 
@@ -267,7 +277,12 @@ Feitas por quem administra a propriedade. **A publicação depende delas.** Nada
 - **Não é preciso ligar a coleta principal para ver controles internos.**
 
 **Como confirmar:** `node scripts/verificar-ga4-painel.mjs` mostra a configuração **efetiva da tag**. Ele não envia eventos e não usa credenciais.
-- Cada linha lê um campo exato. Formato não reconhecido, tag desconhecida, tag repetida, destino adicional ou campo com tipo inesperado dão `INCONCLUSIVO`, nunca `OK`.
+- Cada linha lê um campo exato. Formato não reconhecido, tag desconhecida, tag repetida, regra de ativação desconhecida, destino adicional ou campo com tipo inesperado dão `INCONCLUSIVO` ou `PENDENTE`, nunca `OK`.
+- **Formato duvidoso contamina tudo:** se a leitura do arquivo não for confiável, nenhuma verificação fica `OK`.
+- **Ativação:** uma configuração só conta se a tag que a aplica é ativada por uma regra de carga da página (`gtm.init` ou `gtm.js`). Uma ocultação configurada numa tag que nenhuma regra ativa é `PENDENTE`.
+- **Lista de parâmetros ocultados:** lida como a própria tag lê, dividida por vírgula, sem aparar espaços nem mudar maiúsculas.
+  - `"nome, text"` **não** oculta `text`, porque o item é `" text"`.
+  - No painel, os parâmetros devem ser cadastrados sem espaços.
 - **Medição otimizada:** cada evento automático tem uma tag emissora própria (`__ccd_em_<recurso>`).
   - Evidência: ao desligar as páginas por mudança no histórico, `__ccd_em_page_view` saiu do arquivo, enquanto o campo genérico `vtp_enableHistoryEvents` de `__ogt_auto_events` continuou `true`.
   - Por isso, o verificador decide pelos emissores e mostra os campos genéricos só como informação.
@@ -291,7 +306,8 @@ Feitas por quem administra a propriedade. **A publicação depende delas.** Nada
 - isolamento: sem `URLSearchParams` ou com erro na preparação, os 5 formulários continuam funcionando, e o GA4 fica desligado;
 - campanha do Perfil da Empresa: aceita só com `google`/`organic`;
 - ferramentas de IA por hostname exato, esquemas e pacotes Android;
-- verificador do painel com configurações fictícias: nenhum `OK` sem o campo exato;
+- verificador do painel com configurações fictícias: nenhum `OK` sem o campo exato, sem a regra de ativação ou com tag repetida ou desconhecida;
+- caminho fora do formato, caminho alterado depois da carga, referência travada e `gtag` global somente leitura;
 - links de WhatsApp nativos, com eventos sem texto;
 - código e documento iguais (seções 2, 3, 5 e 9), incluindo as tabelas de IA e o pacote Android.
 

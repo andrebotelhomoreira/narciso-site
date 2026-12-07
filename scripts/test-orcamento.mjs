@@ -7,7 +7,7 @@ import vm from "node:vm";
 const js=fs.readFileSync(new URL("../assets/site.js",import.meta.url),"utf8");
 const NUMBER="https://wa.me/5527999259494";
 
-function page({fields={},form,host="localhost",search="",hash="",referrer="",pathname="/pagina/",is404=false,gtag,pageCategory,formCta,links=[],ids=[],history,USP=URLSearchParams}){
+function page({fields={},form,host="localhost",search="",hash="",referrer="",pathname="/pagina/",is404=false,gtag,pageCategory,formCta,links=[],ids=[],history,USP=URLSearchParams,lockReferrer=false,readonlyGtag=false}){
  const make=(id,value="")=>({id,value,hidden:true,focused:false,attrs:{},handlers:{},classList:{add(){},remove(){},toggle(){}},
   addEventListener(k,f){(this.handlers[k]??=[]).push(f)},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},focus(){this.focused=true},querySelectorAll:()=>[]});
  const els={};
@@ -20,8 +20,11 @@ function page({fields={},form,host="localhost",search="",hash="",referrer="",pat
  // replaceState de verdade: o endereço muda (como no navegador), e o teste pode simular API ausente ou com falha.
  window.history=history!==undefined?history:{state:null,replaceState(st,t,u){replaced.push(u);const x=new URL(u,"https://"+host);Object.assign(window.location,{pathname:x.pathname,search:x.search,hash:x.hash,href:x.href})}};
  const document=Object.assign(doc,{body:pageCategory===undefined?undefined:{dataset:{pageCategory}},documentElement:{classList:{add(){}},dataset:{},hasAttribute:n=>n==="data-404"&&is404},title:"Título",referrer,getElementById:id=>els[id]||null,querySelectorAll:sel=>sel==="a[href]"?links:[],createElement:()=>({}),head:{appendChild:s=>scripts.push(s.src)}});
+ // Ambientes hostis: referência já travada por outro código; gtag global somente leitura.
+ if(lockReferrer)Object.defineProperty(document,"referrer",{configurable:false,writable:false,value:referrer});
+ if(readonlyGtag)Object.defineProperty(window,"gtag",{configurable:false,get:()=>undefined});
  vm.runInNewContext(js,{window,document,URL,URLSearchParams:USP,Date,Intl,encodeURIComponent,WeakMap,localStorage:{getItem:()=>null,setItem(){}},setTimeout:f=>timers.push(f)});
- const calls=()=>Array.from(window.dataLayer,a=>Array.from(a));
+ const calls=()=>Array.from(window.dataLayer||[],a=>Array.from(a));
  // Muda o endereço sem passar pelo site (fragmento digitado, voltar no histórico) e dispara o evento da janela.
  const go=(type,{hash:h,search:q}={},ev={})=>{if(h!==undefined)window.location.hash=h;if(q!==undefined)window.location.search=q;window.location.href="https://"+host+window.location.pathname+window.location.search+window.location.hash;for(const f of winHandlers[type]||[])f(ev)};
  return {window,go,doc,els,opened,scripts,timers,replaced,popups,calls,events:()=>calls().filter(a=>a[0]==="event"),config:()=>calls().find(a=>a[0]==="config")[2],
@@ -187,12 +190,37 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
     q.window.location.hash="";q.click(NUMBER);assert.equal(q.events().length,antes,nome+": desligado até o fim da navegação");
    }
   }
-  // Referência redefinida por outro script depois da carga: a medição para.
+  // Referência travada desde a inicialização: outro script não consegue trocá-la depois.
   const r=page({host:"narcisomaterial.com.br",referrer:"https://maria-silva.exemplo.com/"});
-  Object.defineProperty(r.doc,"referrer",{configurable:true,get:()=>"https://maria-silva.exemplo.com/"});
-  Object.defineProperty(r.doc,"referrer",{configurable:false,writable:false,value:"https://maria-silva.exemplo.com/"});
-  r.click(NUMBER);assert.equal(r.events().length,0,"referência suja depois da carga: sem evento");
-  assert.ok(!/maria|exemplo/i.test(JSON.stringify(r.calls())));
+  assert.equal(r.doc.referrer,"");
+  assert.throws(()=>Object.defineProperty(r.doc,"referrer",{configurable:true,get:()=>"https://maria-silva.exemplo.com/"}),TypeError);
+  assert.equal(r.doc.referrer,"","referência continua a controlada");
+  r.click(NUMBER);assert.equal(r.events().length,1,"medição continua");assert.ok(!/maria|exemplo/i.test(JSON.stringify(r.calls())));
+  // Referência já travada por outro código antes do site: sem como controlar, sem GA4.
+  const lk=page({...cases[0],host:"narcisomaterial.com.br",referrer:"https://maria-silva.exemplo.com/",lockReferrer:true});
+  assert.equal(lk.scripts.length,0);assert.equal(lk.calls().length,0);assert.equal(lk.window["ga-disable-G-QGH5GMDCHL"],true);
+  lk.fire(cases[0].form,"submit");assert.equal(lk.opened.length,1,"pedido continua");
+  // Caminho alterado depois da carga (pushState de terceiros, voltar no histórico): a medição para.
+  for(const via of ["popstate","evento"]){
+   const pth=page({host:"narcisomaterial.com.br",pathname:"/materiais/"});
+   if(via==="popstate")pth.go("popstate",{},{});
+   pth.window.location.pathname="/joana-sentinela/27999990000/";
+   if(via==="popstate")pth.go("popstate");
+   pth.click(NUMBER);assert.equal(pth.events().length,0,"caminho alterado ("+via+"): sem evento");
+   assert.equal(pth.window["ga-disable-G-QGH5GMDCHL"],true);assert.ok(!/joana|2799/.test(JSON.stringify(pth.calls())));
+  }
+ }
+ // Caminho fora do formato do site na carga (ficaria visível à tag): sem GA4, com o pedido funcionando.
+ for(const pathname of ["/x%40y/","/Joana/","/a b/","/joana.sentinela@exemplo.invalid/"]){
+  const u=page({...cases[0],host:"narcisomaterial.com.br",pathname});
+  assert.equal(u.scripts.length,0,pathname);assert.equal(u.calls().length,0,pathname);
+  u.fire(cases[0].form,"submit");assert.equal(u.opened.length,1,pathname+": pedido continua");
+ }
+ // gtag global somente leitura (conflito com outro código): só o Analytics para; formulários continuam.
+ for(const c of cases){
+  const ro=page({...c,host:"narcisomaterial.com.br",readonlyGtag:true});
+  assert.equal(ro.scripts.length,0);ro.fire(c.form,"input");assert.equal(ro.fire(c.form,"submit"),true,c.form+": instalado");
+  assert.equal(text(ro.opened[0]),c.expected,c.form+": pedido montado");
  }
  // Isolamento: erro em qualquer ponto da preparação (ex.: navegador sem URLSearchParams) desliga só o Analytics.
  for(const [nome,USP] of [["sem URLSearchParams",null],["URLSearchParams com erro",function(){throw Error("x")}]]){
@@ -298,7 +326,7 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
   lost.click(NUMBER+"?text=Oi");lost.fire("quoteForm","input");lost.fire("quoteForm","submit");
   assert.equal(lost.opened.length,1,"404: pedido continua");assert.equal(lost.calls().length,0);
  }
- assert.equal(page({pathname:"/x%40y/"}).config().page_location,"https://localhost/");
+ assert.equal(page({pathname:"/x%40y/"}).calls().length,0,"caminho fora do formato: sem GA4");
 }
 // Falha do analytics não impede o pedido; página antiga em cache não gera pedido em dobro.
 {
@@ -318,8 +346,10 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
   {function:"__ccd_conversion_marking",vtp_instanceDestinationId:"G-QGH5GMDCHL"},
   {function:"__ccd_auto_redact",vtp_redactEmail:true,vtp_redactQueryParams:"text",vtp_instanceDestinationId:"G-QGH5GMDCHL"},
   {function:"__dest_ga",vtp_destinationId:"G-QGH5GMDCHL"},{function:"__gct",vtp_trackingId:"G-QGH5GMDCHL"},{function:"__ccd_ga_last",vtp_instanceDestinationId:"G-QGH5GMDCHL"}];
- const gt=tags=>"(function(){var data = "+JSON.stringify({resource:{version:"1",macros:[],tags}},null,1)+";\n})();";
- const est=(tags,nome)=>{const r=avaliar(typeof tags==="string"?tags:gt(tags));const c=r.find(x=>x.nome.startsWith(nome));assert.ok(c,"verificação ausente: "+nome);return c.estado};
+ // Regras como no arquivo real: cada tag acrescentada num evento de carga (gtm.init / gtm.js).
+ const loadRules=tags=>[[["if",0],["add",...tags.map((_,i)=>i)]]];
+ const gt=(tags,rules=loadRules(tags),predicates=[{function:"_eq",arg0:["macro",0],arg1:"gtm.init"},{function:"_eq",arg0:["macro",0],arg1:"gtm.js"}])=>"(function(){var data = "+JSON.stringify({resource:{version:"1",macros:[{function:"__e"}],tags,predicates,rules}},null,1)+";\n})();";
+ const est=(tags,nome,rules,predicates)=>{const r=avaliar(typeof tags==="string"?tags:gt(tags,rules,predicates));const c=r.find(x=>x.nome.startsWith(nome));assert.ok(c,"verificação ausente: "+nome);return c.estado};
  const mod=f=>{const t=base();f(t);return t};
  const T=n=>t=>t.find(x=>x.function===n);
  // Configuração publicada hoje: emissores desligados, ocultação de text ligada, detecção automática ainda ligada na tag.
@@ -343,13 +373,25 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
  assert.equal(est(semEm(t=>{delete T("__ogt_auto_events")(t).vtp_enableOutboundClick}),"Cliques de saída"),"INCONCLUSIVO");
  assert.equal(est(mod(t=>{t.push({...T("__ogt_auto_events")(t)})}),"Cliques de saída"),"INCONCLUSIVO");
  // Ocultação de text: só o item exato da lista do campo exato.
- for(const [v,e] of [["text","OK"],[" nome , TEXT ,q","OK"],["customer-text","PENDENTE"],["texts","PENDENTE"],["nome,q","PENDENTE"],["","PENDENTE"],[["text"],"INCONCLUSIVO"],[true,"INCONCLUSIVO"]])
+ for(const [v,e] of [["text","OK"],["nome,text,q","OK"],[" nome , TEXT ,q","PENDENTE"],["nome, text","PENDENTE"],["TEXT","PENDENTE"],["customer-text","PENDENTE"],["texts","PENDENTE"],["nome,q","PENDENTE"],["","PENDENTE"],[["text"],"INCONCLUSIVO"],[true,"INCONCLUSIVO"]])
   assert.equal(est(mod(t=>{T("__ccd_auto_redact")(t).vtp_redactQueryParams=v}),"Ocultação do parâmetro"),e,"redactQueryParams="+JSON.stringify(v));
  assert.equal(est(mod(t=>{delete T("__ccd_auto_redact")(t).vtp_redactQueryParams;T("__ccd_auto_redact")(t).vtp_redactText=true}),"Ocultação do parâmetro"),"PENDENTE","chave parecida não conta");
  // E-mail: true booleano na tag de ocultação; "true" em texto ou em outra tag não conta.
  assert.equal(est(mod(t=>{T("__ccd_auto_redact")(t).vtp_redactEmail="true"}),"Ocultação de e-mail"),"PENDENTE");
  assert.equal(est(mod(t=>{T("__ccd_auto_redact")(t).vtp_redactEmail=false;T("__gct")(t).vtp_redactEmail=true}),"Ocultação de e-mail"),"PENDENTE");
  assert.equal(est(mod(t=>{t.splice(t.findIndex(x=>x.function==="__ccd_auto_redact"),1)}),"Ocultação de e-mail"),"PENDENTE");
+ // Regra de ativação: ocultação configurada mas não ativada não conta; regra em formato desconhecido = inconclusivo.
+ {const t=base(),ri=t.findIndex(x=>x.function==="__ccd_auto_redact");const rules=[[["if",0],["add",...t.map((_,i)=>i).filter(i=>i!==ri)]]];
+  assert.equal(est(t,"Ocultação do parâmetro",rules),"PENDENTE","regra que ativa a ocultação removida");assert.equal(est(t,"Ocultação de e-mail",rules),"PENDENTE");}
+ {const t=base();const rules=[[["if",0],["unless",1],["add",...t.map((_,i)=>i)]]];
+  assert.equal(est(t,"Regras de ativação",rules),"INCONCLUSIVO");assert.equal(est(t,"Ocultação do parâmetro",rules),"INCONCLUSIVO");assert.equal(est(t,"Cliques de saída",rules),"INCONCLUSIVO");}
+ {const t=base();const preds=[{function:"_eq",arg0:["macro",0],arg1:"gtm.click"},{function:"_eq",arg0:["macro",0],arg1:"gtm.js"}];
+  assert.equal(est(t,"Ocultação do parâmetro",undefined,preds),"INCONCLUSIVO","ativação só em clique não é ativação na carga");}
+ // Tag repetida ou desconhecida contamina o resultado: nenhum OK global.
+ for(const t of [mod(t=>{t.push({function:"__gct",vtp_trackingId:"G-QGH5GMDCHL"})}),mod(t=>{t.push({function:"__ccd_em_outbound"})})]){
+  const r=avaliar(gt(t));assert.ok(r.some(c=>c.estado==="INCONCLUSIVO"));
+  assert.ok(!r.some(c=>c.estado==="OK"&&/Cliques|Interações|Ocultação|Detecção|Páginas/.test(c.nome)),"formato duvidoso não deixa nenhuma checagem em OK");
+ }
  // Formato: tag desconhecida, destino adicional e arquivo ilegível nunca viram OK.
  assert.equal(est(mod(t=>{t.push({function:"__ccd_em_outbound"})}),"Só tags conhecidas"),"INCONCLUSIVO");
  assert.equal(est(mod(t=>{t.push({function:"__ogt_user_data_v3",vtp_isEnabled:true})}),"Só tags conhecidas"),"INCONCLUSIVO");

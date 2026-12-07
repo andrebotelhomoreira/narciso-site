@@ -203,7 +203,10 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 
 **Requisições reais do GA4** (07/12/2026, 13h30, depois da auditoria administrativa do painel).
 - O `gtag.js` verdadeiro foi usado, com a configuração atual da propriedade.
-- Todas as requisições ao Google e ao WhatsApp foram interceptadas e **canceladas antes de sair da máquina**, com o método da seção 12 de `politica-campanhas-ga4.md`.
+- As requisições da página ao Google e as navegações da aba principal ao WhatsApp foram interceptadas e **canceladas antes de sair da máquina**, com o método da seção 12 de `politica-campanhas-ga4.md`.
+- **Limites da captura:**
+  - o download da biblioteca `gtag.js` e das fontes foi liberado, porque é o que permite testar a biblioteca real, e não leva dados da visita;
+  - abas novas abertas por Ctrl+clique e pelo botão do meio (WhatsApp) não passam pela interceptação, mas só levam dados fictícios ao WhatsApp, nunca ao Google.
 - Todos os dados são fictícios.
 
 Visita de teste: `utm_*` não aprovados, `utm_source` repetido com nome, `gclid=Maria_Silva_27-90000-0000`, `msclkid`, `fbclid`, `nome`, `email`, `tel`, `q` e o fragmento `#nome=Joana%20Sentinela&tel=...`.
@@ -227,9 +230,9 @@ Resultado das verificações:
 - **Sem dados do usuário:** nenhuma chave de dados fornecidos pelo usuário (`em`, `ec_mode` ou `user_data`), mesmo com e-mail, telefone e endereço fictícios enviados nos formulários.
   - As chaves presentes são as da biblioteca: `_eu`, `gcd`, `pscdl` e as demais de sessão e dispositivo.
 - **Destinos:** `/g/collect` e o diagnóstico `googletagmanager.com/a`, os dois sem termos fictícios.
-  - Cada evento aparece nos dois endereços de coleta do Google (`google-analytics.com` e `google.com`). Isso também acontece com o site em produção.
+  - A biblioteca envia a dois endereços de coleta do Google (`google-analytics.com` e `google.com`), também em produção. A divisão varia: no PR e na produção, alguns eventos foram aos dois, e outros, como `whatsapp_click`, só ao primeiro. Todos foram interceptados.
 
-**Comparação com o site em produção, mesma visita e mesma interceptação:** a produção hoje envia ao Google:
+**Comparação com o site em produção, mesma visita e mesma interceptação:** a página de categoria em produção é a antiga, então os cliques do roteiro não se aplicam a ela. Ainda assim, só com o carregamento, a produção hoje envia ao Google:
 - o endereço com nome, telefone, IDs de clique e UTMs não aprovados (`dl` com `tel=27999990000`, `utm_term=Maria_Silva` etc.);
 - a referência completa, como o subdomínio com o nome;
 - na 404, o telefone digitado no caminho.
@@ -261,7 +264,9 @@ O PR elimina os três casos.
   - O endereço é limpo antes de o `gtag.js` carregar. O `#` só fica se for uma âncora existente.
   - Se a limpeza não puder ser confirmada, o GA4 não inicia naquela navegação, e o resto do site funciona normalmente.
   - A preparação do GA4 é isolada: um erro nela só desliga o Analytics. Formulários, calculadoras, menu e WhatsApp continuam funcionando.
-  - Depois da carga, o endereço é limpo de novo a cada mudança e antes de cada evento. Se não der, a medição para, com o desligamento oficial do Google Analytics.
+  - Depois da carga, o endereço é limpo de novo a cada mudança e antes de cada evento. Se não der, a medição para, com o desligamento oficial do Google Analytics. Isso inclui um caminho alterado depois da carga.
+  - Caminho fora do formato das rotas do site: sem GA4 naquela página.
+  - A referência controlada fica travada: nenhum outro script consegue trocá-la depois.
   - **A página 404 deixa de ser medida**, porque o caminho digitado ficaria visível para a tag.
   - Ferramentas de IA viram categorias próprias. O Perfil da Empresa no Google mantém a campanha.
 - **Links de WhatsApp:** nativos, como em produção, com a mensagem no `href`.
@@ -340,7 +345,8 @@ O PR elimina os três casos.
 | Implementação, rodada 2 | high | 01a24dcc | Reprovado: rolagem do foco, testes e documentos. Corrigido em `64862d9` |
 | Auditoria final | xhigh | 01a24deb | Reprovado: 2 bloqueios (UTM e menu). Menu corrigido em `17151e6`; UTM resolvido em `2e102be` (opção A) |
 | Auditoria final 2 | xhigh | 01a24eab | Reprovado: referência lida pelo `gtag.js`, texto do WhatsApp em cliques automáticos, IDs de clique e falha segura. Corrigido em `0964b05` |
-| Auditoria final 3 | xhigh | 01a2508e | Reprovado. Resolvidos: WhatsApp nativo, IDs de clique e `sizes`. Bloqueios: verificador com falso `OK` possível, 404 com o caminho visível à tag, endereço não revalidado depois da carga e falha anterior à limpeza desligando os formulários. Corrigidos no commit seguinte |
+| Auditoria final 3 | xhigh | 01a2508e | Reprovado. Resolvidos: WhatsApp nativo, IDs de clique e `sizes`. Bloqueios: verificador com falso `OK` possível, 404 com o caminho visível à tag, endereço não revalidado depois da carga e falha anterior à limpeza desligando os formulários. Corrigidos em `ff11e1c` |
+| Revisão focada | xhigh | 01a25169 | Reprovado, sem riscos críticos. 404 resolvida. Restavam:<br>- o verificador, que ignorava as regras de ativação, aparava espaços como a tag não faz e aceitava tag repetida;<br>- o caminho alterado depois da carga e a referência redefinível;<br>- o `gtag` criado fora do bloco protegido;<br>- a pendência da tag (administrativa).<br>Os itens técnicos foram corrigidos no commit seguinte |
 
 ## 8. Condições para publicar e pendências
 

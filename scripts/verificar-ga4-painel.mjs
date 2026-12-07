@@ -50,6 +50,26 @@ export function avaliar(js) {
   const otherIds = ids.filter(i => i !== ID);
   if (unknown.length) add('Só tags conhecidas no gtag.js', 'INCONCLUSIVO', 'tags desconhecidas: ' + unknown.join(', '), 'avaliar cada tag nova antes de publicar');
   else add('Só tags conhecidas no gtag.js', 'OK', tags.length + ' tags, todas conhecidas', '');
+  const fns = tags.map(t => t && t.function);
+  const dup = [...new Set(fns.filter((f, i) => fns.indexOf(f) !== i))];
+  if (dup.length) add('Nenhuma tag repetida', 'INCONCLUSIVO', 'repetidas: ' + dup.join(', '), 'conferir a tag do Google');
+  else add('Nenhuma tag repetida', 'OK', 'cada tag aparece uma vez', '');
+
+  // Regras de ativação: uma tag só roda se uma regra a acrescentar ("add") num evento de carga da página
+  // (gtm.init ou gtm.js). Qualquer outra forma de regra ou condição torna a leitura inconclusiva.
+  const rules = Array.isArray(data.resource.rules) ? data.resource.rules : null;
+  const preds = Array.isArray(data.resource.predicates) ? data.resource.predicates : [];
+  const macros = Array.isArray(data.resource.macros) ? data.resource.macros : [];
+  const loadPred = k => { const p = preds[k]; return Boolean(p && p.function === '_eq' && Array.isArray(p.arg0) && p.arg0[0] === 'macro' && macros[p.arg0[1]] && macros[p.arg0[1]].function === '__e' && (p.arg1 === 'gtm.init' || p.arg1 === 'gtm.js')); };
+  const rulesOk = Boolean(rules) && rules.every(rule => Array.isArray(rule) && rule.every(c => Array.isArray(c) && (c[0] === 'add' || (c[0] === 'if' && c.slice(1).every(loadPred)))));
+  if (rulesOk) add('Regras de ativação reconhecidas', 'OK', (rules || []).length + ' regras, só por carga da página', '');
+  else add('Regras de ativação reconhecidas', 'INCONCLUSIVO', 'regra ou condição em formato não reconhecido', 'conferir manualmente');
+  // 'sim' = acrescentada por uma regra de carga; 'nao' = nenhuma regra a acrescenta; 'inconclusivo' = regras desconhecidas.
+  const active = tag => {
+    if (!rulesOk) return 'inconclusivo';
+    const idx = tags.indexOf(tag);
+    return rules.some(rule => rule.some(c => c[0] === 'add' && c.slice(1).indexOf(idx) !== -1)) ? 'sim' : 'nao';
+  };
   if (dest.length !== 1 || dest[0].vtp_destinationId !== ID) add('Destino único ' + ID, 'INCONCLUSIVO', dest.length + ' tags __dest_ga', 'conferir a tag do Google');
   else if (otherIds.length) add('Destino único ' + ID, 'PENDENTE', 'outros destinos na tag: ' + otherIds.join(', '), 'Tag do Google › Destinos (Google Ads, GTM etc.)');
   else add('Destino único ' + ID, 'OK', 'nenhum outro destino (Google Ads, GTM, Floodlight)', '');
@@ -92,19 +112,26 @@ export function avaliar(js) {
     add('Ocultação de e-mail ligada', 'INCONCLUSIVO', '__ccd_auto_redact repetida', redOnde);
     add('Ocultação do parâmetro de consulta "text"', 'INCONCLUSIVO', '__ccd_auto_redact repetida', redOnde);
   } else {
+    const on = red ? active(red) : 'nao';
+    const redState = ok => on === 'inconclusivo' ? 'INCONCLUSIVO' : (ok && on === 'sim' ? 'OK' : 'PENDENTE');
+    const ativ = red ? ' (tag ' + (on === 'sim' ? 'ativada na carga da página' : on === 'nao' ? 'NÃO ativada por nenhuma regra' : 'com ativação não reconhecida') + ')' : '';
     if (!red) add('Ocultação de e-mail ligada', 'PENDENTE', 'tag de ocultação ausente', redOnde + ' › E-mail');
-    else if (red.vtp_redactEmail === true) add('Ocultação de e-mail ligada', 'OK', 'vtp_redactEmail=true', '');
-    else add('Ocultação de e-mail ligada', 'PENDENTE', 'vtp_redactEmail=' + JSON.stringify(red.vtp_redactEmail), redOnde + ' › E-mail');
+    else add('Ocultação de e-mail ligada', redState(red.vtp_redactEmail === true), 'vtp_redactEmail=' + JSON.stringify(red.vtp_redactEmail) + ativ, redOnde + ' › E-mail');
     const raw = red ? red.vtp_redactQueryParams : undefined;
     if (!red || raw === undefined) add('Ocultação do parâmetro de consulta "text"', 'PENDENTE', 'nenhum parâmetro de consulta configurado', redOnde + ' › Parâmetros de consulta');
     else if (typeof raw !== 'string') add('Ocultação do parâmetro de consulta "text"', 'INCONCLUSIVO', 'vtp_redactQueryParams com tipo inesperado: ' + typeof raw, redOnde);
     else {
-      const list = raw.split(',').map(v => v.trim().toLowerCase()).filter(Boolean);
+      // Mesma leitura da tag: divide por vírgula, sem aparar espaços nem mudar maiúsculas (" text" não é "text").
+      const list = raw.split(',');
       const rec = ['nome', 'name', 'email', 'e-mail', 'telefone', 'tel', 'phone', 'whatsapp', 'q', 's', 'search', 'query', 'busca'].filter(k => list.indexOf(k) === -1);
-      if (list.indexOf('text') !== -1) add('Ocultação do parâmetro de consulta "text"', 'OK', 'lista: ' + list.join(', '), '');
-      else add('Ocultação do parâmetro de consulta "text"', 'PENDENTE', 'lista sem "text": ' + (list.join(', ') || 'vazia'), redOnde + ' › Parâmetros de consulta');
-      add('Demais parâmetros recomendados ocultados', rec.length ? 'PENDENTE' : 'OK', rec.length ? 'faltam: ' + rec.join(', ') : 'todos', rec.length ? redOnde + ' › Parâmetros de consulta' : '', false);
+      add('Ocultação do parâmetro de consulta "text"', redState(list.indexOf('text') !== -1), 'lista: ' + JSON.stringify(list) + ativ, redOnde + ' › Parâmetros de consulta (sem espaços: "text,nome,q")');
+      add('Demais parâmetros recomendados ocultados', rec.length ? 'PENDENTE' : redState(true), rec.length ? 'faltam: ' + rec.join(', ') : 'todos' + ativ, redOnde + ' › Parâmetros de consulta', false);
     }
+  }
+  // Formato duvidoso contamina tudo: nenhuma verificação fica OK se a leitura do arquivo não for confiável.
+  const formato = ['Só tags conhecidas no gtag.js', 'Nenhuma tag repetida', 'Regras de ativação reconhecidas', 'Destino único ' + ID];
+  if (out.some(c => formato.indexOf(c.nome) !== -1 && c.estado === 'INCONCLUSIVO')) {
+    out.forEach(c => { if (c.estado === 'OK' && formato.indexOf(c.nome) === -1) { c.estado = 'INCONCLUSIVO'; c.evidencia += ' — formato do arquivo não confiável'; } });
   }
   return out;
 }

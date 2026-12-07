@@ -97,8 +97,6 @@
   const track = (() => {
     const measurementId = 'G-QGH5GMDCHL';
     const isProduction = window.location.hostname === 'narcisomaterial.com.br';
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
 
     // ISOLAMENTO: toda a preparação do Analytics roda dentro de um try. Qualquer erro (navegador antigo, API ausente,
     // bloqueio) só deixa esta navegação sem medição; menu, formulários, calculadoras e WhatsApp continuam normais.
@@ -117,6 +115,9 @@
       // PÁGINA 404: sem Analytics. O endereço digitado (que pode trazer nome, e-mail ou telefone) continua na barra do
       // navegador e ficaria visível para leituras próprias do gtag.js. A 404 funciona normalmente, só não é medida.
       if (document.documentElement.hasAttribute('data-404')) return false;
+      // Fila do GA4: criada só aqui, dentro do bloco protegido (um gtag somente leitura, por exemplo, só desliga a medição).
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
 
       // REFERÊNCIA DE ORIGEM (docs/politica-campanhas-ga4.md, seção 5). O endereço de quem indicou a visita nunca é
       // enviado: só uma categoria fixa. Para as origens das listas, o page_referrer é a origem fixa da categoria (o GA4
@@ -223,8 +224,11 @@
         });
         return out;
       };
-      const safePath = path => /^\/[a-z0-9/-]*(index\.html)?$/.test(path) ? path : '/';
-      pagePath = safePath(window.location.pathname);
+      // Caminho: só rotas no formato do site. Um caminho fora do formato (que poderia trazer dado pessoal) continuaria
+      // na barra do navegador, visível à tag: nesse caso, sem medição. O caminho também não pode mudar depois (abaixo).
+      const initialPath = window.location.pathname;
+      if (!/^\/[a-z0-9/-]*(index\.html)?$/.test(initialPath)) return false;
+      pagePath = initialPath;
       const allowedParams = campaignParams();
       const pageLocation = () => {
         const url = new URL(pagePath, window.location.origin);
@@ -237,6 +241,7 @@
       const cleanAddress = () => {
         try {
           const loc = window.location;
+          if (loc.pathname !== initialPath) return false; // caminho alterado depois da carga: não há como limpar
           const clean = new URLSearchParams();
           allowedParams.forEach(([key, val]) => clean.set(key, val));
           const query = clean.toString() ? '?' + clean.toString() : '';
@@ -258,7 +263,8 @@
       const safeReferrer = referrerOrigin || '';
       const cleanReferrer = () => {
         try {
-          if (document.referrer !== safeReferrer) Object.defineProperty(document, 'referrer', {configurable: true, get: () => safeReferrer});
+          // Não configurável: nenhum outro script consegue trocar o valor depois (a tentativa falha).
+          if (document.referrer !== safeReferrer) Object.defineProperty(document, 'referrer', {configurable: false, get: () => safeReferrer});
           return document.referrer === safeReferrer;
         } catch (e) { return false; }
       };
