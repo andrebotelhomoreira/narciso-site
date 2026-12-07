@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Narciso · Fase 2.1 · Comparar propostas de redesign</title>
+<meta name="description" content="Protótipos não publicados da Fase 2.1: duas direções visuais para a home da Narciso Material de Construção.">
+<link rel="canonical" href="https://narcisomaterial.com.br/prototipos/">
+<link rel="icon" href="/assets/logo.webp" type="image/webp">
+<style>
+  :root { color-scheme: light dark; --bg: #f4f5f8; --card: #fff; --ink: #11172d; --muted: #565d75; --line: #dde0e8; --accent: #b3480d; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0c0f1f; --card: #151a32; --ink: #eceef7; --muted: #a9aec4; --line: #2a3050; --accent: #ffa56e; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+  .wrap { width: min(1160px, 100% - 40px); margin: 0 auto; padding: 48px 0 64px; }
+  header { display: flex; gap: 16px; align-items: center; margin-bottom: 28px; }
+  header img { width: 52px; height: 52px; border-radius: 8px; }
+  h1 { font-size: clamp(24px, 3vw, 34px); line-height: 1.15; margin: 0; }
+  .sub { color: var(--muted); margin: 4px 0 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .card figure { margin: 0; aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .card figure img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .card .body { padding: 22px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .tag { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  h2 { margin: 0; font-size: 22px; }
+  ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15px; display: grid; gap: 4px; }
+  .actions { display: flex; gap: 10px; margin-top: auto; padding-top: 10px; flex-wrap: wrap; }
+  .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px; font-weight: 650; text-decoration: none; border: 1.5px solid var(--line); color: var(--ink); }
+  .actions a.primary { background: #bf4d10; border-color: #bf4d10; color: #fff; }
+  table { width: 100%; border-collapse: collapse; margin-top: 32px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { width: 22%; color: var(--muted); font-weight: 600; }
+  thead th { color: var(--ink); background: var(--bg); }
+  .note { margin-top: 24px; color: var(--muted); font-size: 14px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } table { font-size: 14px; } th, td { padding: 10px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="/assets/logo.webp" width="150" height="150" alt="Logo Narciso"><div><h1>Fase 2.1: duas direções para a home da Narciso</h1><p class="sub">Protótipos navegáveis, não publicados. Mesmo conteúdo, links e formulário da home atual; direção visual diferente.</p></div></header>
+  <div class="grid">
+    <article class="card">
+      <figure><img src="shots/a-1440-light-top.jpeg" width="1440" height="900" alt="Primeira tela da proposta A em 1440 px" loading="lazy"></figure>
+      <div class="body">
+        <p class="tag">Proposta A</p>
+        <h2>Balcão digital: varejo comercial contemporâneo</h2>
+        <ul>
+          <li>Busca larga no cabeçalho e barra de departamentos com “Todas as categorias”.</li>
+          <li>Hero compacto com cartão de orçamento rápido ao lado: o pedido aparece na primeira tela.</li>
+          <li>Grade uniforme de categorias (4 colunas; 2 no celular), cartões de mesma proporção.</li>
+          <li>Uma família tipográfica (Archivo); azul-marinho e laranja da marca em superfícies claras.</li>
+        </ul>
+        <div class="actions"><a class="primary" href="a/">Abrir proposta A</a></div>
+      </div>
+    </article>
+    <article class="card">
+      <figure><img src="shots/b-1440-light-top.jpeg" width="1440" height="900" alt="Primeira tela da proposta B em 1440 px" loading="lazy"></figure>
+      <div class="body">
+        <p class="tag">Proposta B</p>
+        <h2>Armazém do Vale: varejo regional premium</h2>
+        <ul>
+          <li>Cabeçalho de texto enxuto; busca em painel próprio e também num “balcão” logo abaixo do hero.</li>
+          <li>Hero editorial com ficha da loja (endereço, WhatsApp, entrega) e mosaico de imagens.</li>
+          <li>Categorias como índice numerado com imagem que acompanha o item em foco.</li>
+          <li>Serifada (Source Serif 4) + grotesca (Schibsted Grotesk); fundo de pedra calcária e tijolo.</li>
+        </ul>
+        <div class="actions"><a class="primary" href="b/">Abrir proposta B</a></div>
+      </div>
+    </article>
+  </div>
+  <table>
+    <thead><tr><th></th><th>A · Balcão digital</th><th>B · Armazém do Vale</th></tr></thead>
+    <tbody>
+      <tr><th>Sensação</th><td>Loja grande, organizada e direta.</td><td>Loja de bairro estabelecida, com curadoria.</td></tr>
+      <tr><th>Navegação</th><td>Busca e departamentos sempre visíveis no topo.</td><td>Menu de texto curto; busca em painel e no balcão.</td></tr>
+      <tr><th>Categorias</th><td>Grade de cartões com “Ver categoria” e “Orçar”.</td><td>Lista numerada; imagem grande que muda conforme o foco.</td></tr>
+      <tr><th>Orçamento</th><td>Cartão fixo no hero + faixa com formulário.</td><td>“Folha de pedido” com linhas, notas ao lado.</td></tr>
+      <tr><th>Densidade</th><td>Alta: mais informação por tela.</td><td>Média: mais respiro, títulos maiores.</td></tr>
+      <tr><th>Dependência de fotos</th><td>Baixa: funciona com as imagens atuais.</td><td>Alta: ganha muito com fotos profissionais da loja.</td></tr>
+      <tr><th>Celular</th><td>Busca em largura total, atalhos em pílulas, barra inferior de orçamento.</td><td>Hero tipográfico, lista com miniaturas, botão flutuante de orçamento.</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Nos dois protótipos: noindex; sem Google Analytics (site.js não é carregado); o formulário monta a mesma mensagem de WhatsApp da home atual. Temas claro e escuro pelo botão de tema. Imagens: recortes das imagens atuais do site, sem os textos promocionais; as fotos das churrasqueiras são as fotos reais já publicadas.</p>
+</div>
+</body>
+</html>
