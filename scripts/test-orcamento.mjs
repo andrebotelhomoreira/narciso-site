@@ -382,7 +382,13 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
    ["modelo repetido em data.runtime",[TPL([GUARD]),TPL([GUARD])]],
    ["modelo repetido, um sem a saída",[TPL([GUARD]),TPL([])]],
    // Reprodução da revisão 01a251c8: modelo válido fora de data.runtime (outro campo do bloco).
-   ["modelo em outro campo do bloco",[],{blob:[TPL([GUARD])]}]]){
+   ["modelo em outro campo do bloco",[],{blob:[TPL([GUARD])]}],
+   // Reprodução 01a251ce: bloco que executa uma segunda declaração (sem a saída) e substitui a primeira.
+   ["redefinição por instrução [13, ...]",[TPL([GUARD]),[13,TPL([])]]],
+   ["redefinição por atribuição dentro de um módulo",[TPL([GUARD]),[52,"__module_x",[3,"__ogt_1p_data_v2",[15,"x"]]]]],
+   ["instrução solta no runtime",[TPL([GUARD]),[2,[15,"a"],"x",[7]]]],
+   ["nomes repetidos no runtime",[TPL([GUARD]),[52,"__module_x",[8]],[52,"__module_x",[8]]]],
+   ["declaração com nome não textual",[TPL([GUARD]),[50,["__ogt_1p_data_v2"],[46,"a"]]]]]){
    assert.equal(det(gt(v2,undefined,undefined,runtime,extra)),"INCONCLUSIVO",nome);
   }
   // Modelo válido só como texto fora do bloco "var data": não conta.
