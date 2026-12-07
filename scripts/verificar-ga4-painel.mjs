@@ -33,22 +33,19 @@ export function lerDados(js) {
 // Saída antecipada do modelo __ogt_1p_data_v2, como servido em 07/12/2026 (versão 2 da tag):
 //   [50,"__ogt_1p_data_v2",[46,"a"], <declarações de função [50,...]>, [22,[28,[17,[15,"a"],"isEnabled"]],[46,[53,[2,[15,"a"],"gtmOnSuccess",[7]],[36]]]], ...]
 // = function(a){ function o(){...} function p(){...} if (!a.isEnabled) { a.gtmOnSuccess(); return; } ... }
+// O modelo é lido na ESTRUTURA do bloco "var data" (data.runtime, onde a tag procura a função pelo nome), nunca por
+// busca de texto: modelo em outro campo, ausente ou repetido em data.runtime = não comprovado.
 // Devolve true só se o modelo existir uma única vez e essa for a primeira instrução executável; senão, o motivo.
 const EARLY_EXIT = JSON.stringify([22, [28, [17, [15, 'a'], 'isEnabled']], [46, [53, [2, [15, 'a'], 'gtmOnSuccess', [7]], [36]]]]);
 export function earlyExit(js) {
-  const head = '[50,"__ogt_1p_data_v2",';
-  const at = js.indexOf(head);
-  if (at < 0) return 'modelo ausente';
-  if (js.indexOf(head, at + 1) >= 0) return 'modelo repetido';
-  let depth = 0, k = at;
-  for (; k < js.length; k++) {
-    const c = js[k];
-    if (c === '"') { k++; while (k < js.length && js[k] !== '"') { if (js[k] === '\\') k++; k++; } continue; }
-    if (c === '[') depth++;
-    else if (c === ']') { depth--; if (depth === 0) break; }
-  }
-  let tpl;
-  try { tpl = JSON.parse(js.slice(at, k + 1)); } catch (e) { return 'modelo ilegível'; }
+  const data = lerDados(js);
+  const runtime = data && Array.isArray(data.runtime) ? data.runtime : null;
+  if (!runtime) return 'data.runtime ausente ou ilegível';
+  const found = runtime.filter(x => Array.isArray(x) && x[1] === '__ogt_1p_data_v2');
+  if (!found.length) return 'modelo ausente de data.runtime';
+  if (found.length > 1) return 'modelo repetido em data.runtime';
+  const tpl = found[0];
+  if (tpl[0] !== 50) return 'modelo com forma inesperada';
   if (JSON.stringify(tpl[2]) !== '[46,"a"]') return 'parâmetros do modelo inesperados';
   const first = tpl.slice(3).find(st => !(Array.isArray(st) && st[0] === 50));
   return JSON.stringify(first) === EARLY_EXIT ? true : 'primeira instrução não é a saída antecipada';
@@ -161,8 +158,12 @@ export function avaliar(js) {
     add('Ocultação do parâmetro de consulta "text"', 'INCONCLUSIVO', '__ccd_auto_redact repetida', redOnde);
   } else {
     const on = red ? active(red) : 'nao';
-    const redState = ok => on === 'inconclusivo' ? 'INCONCLUSIVO' : (ok && on === 'sim' ? 'OK' : 'PENDENTE');
-    const ativ = red ? ' (tag ' + (on === 'sim' ? 'ativada na carga da página' : on === 'nao' ? 'NÃO ativada por nenhuma regra' : 'com ativação não reconhecida') + ')' : '';
+    // A ocultação é registrada por destino (vtp_instanceDestinationId) e aplicada aos envios desse destino:
+    // sem o ID exato da propriedade, a regra pode rodar sem proteger os envios a G-QGH5GMDCHL.
+    const forUs = Boolean(red) && red.vtp_instanceDestinationId === ID;
+    const redState = ok => on === 'inconclusivo' ? 'INCONCLUSIVO' : (ok && on === 'sim' && forUs ? 'OK' : 'PENDENTE');
+    const ativ = red ? ' (tag ' + (on === 'sim' ? 'ativada na carga da página' : on === 'nao' ? 'NÃO ativada por nenhuma regra' : 'com ativação não reconhecida') +
+      (forUs ? ', destino ' + ID : ', destino ' + JSON.stringify(red.vtp_instanceDestinationId) + ' ≠ ' + ID) + ')' : '';
     if (!red) add('Ocultação de e-mail ligada', 'PENDENTE', 'tag de ocultação ausente', redOnde + ' › E-mail');
     else add('Ocultação de e-mail ligada', redState(red.vtp_redactEmail === true), 'vtp_redactEmail=' + JSON.stringify(red.vtp_redactEmail) + ativ, redOnde + ' › E-mail');
     const raw = red ? red.vtp_redactQueryParams : undefined;
