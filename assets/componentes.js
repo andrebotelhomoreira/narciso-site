@@ -1,11 +1,13 @@
-// Busca da home: filtra, no próprio navegador, uma lista fixa de páginas do site (categorias, calculadoras, guias).
-// O texto digitado não sai do navegador: o campo não tem "name", nada vai para a URL nem para o GA4.
-// Sem JavaScript, o botão "Buscar" leva para /materiais/ (todas as categorias).
+// Comportamento dos componentes compartilhados (componentes.css), usado pela home e pelas páginas de categoria:
+// 1. Âncoras: as seções abaixo da dobra usam content-visibility; antes de rolar até uma âncora, a página passa a ter
+//    layout completo (classe hx-full), senão o destino pousaria fora do lugar.
+// 2. Busca do cabeçalho: filtra, no próprio navegador, uma lista fixa de páginas do site (categorias, calculadoras,
+//    guias). O texto digitado não sai do navegador: o campo não tem "name", nada vai para a URL nem para o GA4.
+//    Sem JavaScript, o botão "Buscar" leva para /materiais/ (todas as categorias).
 (() => {
   'use strict';
-  // As seções abaixo da dobra usam content-visibility (home.css). Antes de rolar até uma âncora, a página
-  // passa a ter layout completo (classe hx-full), senão o destino pousaria fora do lugar. Endereços que já chegam
-  // com # recebem a classe por um script de uma linha no <head> do index.html, antes da rolagem do navegador.
+  // Endereços que já chegam com # recebem a classe hx-full por um script de uma linha no <head> da página, antes da
+  // rolagem do navegador.
   const full = () => document.documentElement.classList.add('hx-full');
   // Endereço com #: depois que as fontes carregam, o texto muda de altura; reposiciona o destino se o visitante
   // ainda não rolou a página por conta própria.

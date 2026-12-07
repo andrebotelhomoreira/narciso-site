@@ -139,7 +139,7 @@ for (const id of ['alv-material', 'alv-stage', 'alv-items', 'alv-district']) {
 for (const m of form.matchAll(/<label for="([^"]+)"/g)) check(new RegExp('<(input|select|textarea)[^>]*\\sid="' + m[1] + '"').test(form), 'rótulo aponta para campo inexistente: ' + m[1]);
 check(/<textarea[^>]*id="alv-items"[^>]*aria-describedby="[^"]*\balv-form-error\b/.test(form) && /<p[^>]*id="alv-form-error"[^>]*role="alert"[^>]*hidden/.test(form), 'mensagem de erro da lista ausente ou não associada ao campo');
 
-// Contrato com os scripts: ids que home.js (busca) e site.js (menu, tema, ano) exigem, e âncoras usadas como destino.
+// Contrato com os scripts: ids que componentes.js (busca) e site.js (menu, tema, ano) exigem, e âncoras usadas como destino.
 // Os ids são lidos das tags reais (sem scripts e comentários) e precisam ser únicos.
 const ids = [...body.matchAll(/<[a-zA-Z][^>]*?\sid="([^"]+)"/g)].map(m => m[1]);
 const dupIds = ids.filter((id, i) => ids.indexOf(id) !== i);
@@ -167,7 +167,12 @@ const preload = (html.match(/<link rel="preload" as="image"[^>]*>/) || [''])[0];
 const heroImg = (body.match(/<figure class="hx-hero-media"><img[^>]*>/) || [''])[0];
 const attr = (tag, a) => (tag.match(new RegExp('\\s' + a + '="([^"]*)"')) || [])[1];
 check(Boolean(preload) && attr(preload, 'imagesrcset') === attr(heroImg, 'srcset') && attr(preload, 'imagesizes') === attr(heroImg, 'sizes') && attr(preload, 'href') === attr(heroImg, 'src'), 'preload da imagem do hero ausente ou diferente do <img>');
-check(/<script[^>]*src="\/assets\/site\.js[^"]*"[^>]*defer/.test(html) &&/<script[^>]*src="\/assets\/home\.js[^"]*"[^>]*defer/.test(html), 'site.js e home.js precisam ser carregados com defer');
+check(/<script[^>]*src="\/assets\/site\.js[^"]*"[^>]*defer/.test(html) &&/<script[^>]*src="\/assets\/componentes\.js[^"]*"[^>]*defer/.test(html), 'site.js e componentes.js precisam ser carregados com defer');
+// Componentes compartilhados: a categoria usa componentes.css + categoria.css, nunca os arquivos exclusivos da home.
+const sheets = [...html.matchAll(/<link rel="stylesheet" href="\/assets\/([a-z-]+)\.css/g)].map(m => m[1]);
+check(JSON.stringify(sheets) === JSON.stringify(['site', 'componentes', 'categoria']), 'folhas de estilo da categoria: site, componentes e categoria, nesta ordem (encontrado: ' + sheets.join(', ') + ')');
+check(!/assets\/home\.(css|js)/.test(html), 'a categoria não pode depender de home.css nem de home.js');
+check(/<body class="cx-page hx-page"/.test(html), 'body da categoria precisa das classes cx-page e hx-page');
 
 // Nada de preço, avaliação, horário, estoque garantido ou nova condição comercial.
 const visible = norm(html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' '));
