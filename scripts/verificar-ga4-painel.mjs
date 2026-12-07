@@ -36,19 +36,25 @@ export function lerDados(js) {
 // O modelo é lido na ESTRUTURA do bloco "var data" (data.runtime, onde a tag procura a função pelo nome), nunca por
 // busca de texto: modelo em outro campo, ausente ou repetido em data.runtime = não comprovado.
 // Devolve true só se o modelo existir uma única vez e essa for a primeira instrução executável; senão, o motivo.
-const EARLY_EXIT = JSON.stringify([22, [28, [17, [15, 'a'], 'isEnabled']], [46, [53, [2, [15, 'a'], 'gtmOnSuccess', [7]], [36]]]]);
-export function earlyExit(js) {
-  const data = lerDados(js);
+// Forma do arquivo servido: data.runtime só com declarações de primeiro nível ([50, nome, ...] funções e
+// [52, nome, ...] módulos), nomes de texto e únicos. Qualquer outra instrução (por exemplo, um bloco que execute
+// uma segunda declaração e a substitua) não é interpretada. Devolve true ou o motivo.
+export function runtimeFormat(data) {
   const runtime = data && Array.isArray(data.runtime) ? data.runtime : null;
   if (!runtime) return 'data.runtime ausente ou ilegível';
-  // Forma do arquivo servido: data.runtime só com declarações de primeiro nível ([50, nome, ...] funções e
-  // [52, nome, ...] módulos), nomes de texto e únicos. Qualquer outra instrução (por exemplo, um bloco que execute
-  // uma segunda declaração do modelo e o substitua) não é interpretada. E o nome do modelo só pode aparecer uma
-  // vez em todo o runtime, na própria declaração: nenhuma outra parte pode reatribuí-lo.
   const decl = x => Array.isArray(x) && (x[0] === 50 || x[0] === 52) && typeof x[1] === 'string';
   if (!runtime.every(decl)) return 'data.runtime com instrução que não é declaração';
   const names = runtime.map(x => x[1]);
   if (new Set(names).size !== names.length) return 'data.runtime com nomes repetidos';
+  return true;
+}
+const EARLY_EXIT = JSON.stringify([22, [28, [17, [15, 'a'], 'isEnabled']], [46, [53, [2, [15, 'a'], 'gtmOnSuccess', [7]], [36]]]]);
+export function earlyExit(js) {
+  const data = lerDados(js);
+  const form = runtimeFormat(data);
+  if (form !== true) return form;
+  const runtime = data.runtime;
+  // O nome do modelo só pode aparecer uma vez em todo o runtime, na própria declaração: nenhuma outra parte pode reatribuí-lo.
   if (JSON.stringify(runtime).split('"__ogt_1p_data_v2"').length - 1 !== 1) return 'nome do modelo citado fora da declaração';
   const found = runtime.filter(x => x[1] === '__ogt_1p_data_v2');
   if (!found.length) return 'modelo ausente de data.runtime';
@@ -78,8 +84,22 @@ export function avaliar(js) {
   const dest = by('__dest_ga');
   const ids = [...new Set((JSON.stringify(data.resource).match(/\b(?:AW|DC|GTM|GT|UA|G)-[A-Z0-9]{4,}\b/g) || []))];
   const otherIds = ids.filter(i => i !== ID);
-  if (unknown.length) add('Só tags conhecidas no gtag.js', 'INCONCLUSIVO', 'tags desconhecidas: ' + unknown.join(', '), 'avaliar cada tag nova antes de publicar');
-  else add('Só tags conhecidas no gtag.js', 'OK', tags.length + ' tags, todas conhecidas', '');
+  // Macros: cada uma na forma exata do arquivo publicado (função e conjunto de campos). Uma macro desconhecida,
+  // mesmo sem referência, indica um formato que este verificador não leu: INCONCLUSIVO.
+  const MACRO_KEYS = {__e: ['function'], __c: ['function', 'vtp_value'], __f: ['function', 'vtp_component'],
+    __u: ['function', 'vtp_component', 'vtp_enableIgnoreEmptyQueryParam', 'vtp_enableMultiQueryKeys']};
+  const allMacros = data.resource.macros;
+  const macroOk = m => Boolean(m) && typeof m === 'object' && typeof m.function === 'string' &&
+    Object.prototype.hasOwnProperty.call(MACRO_KEYS, m.function) && Object.keys(m).length === MACRO_KEYS[m.function].length &&
+    MACRO_KEYS[m.function].every(k => Object.prototype.hasOwnProperty.call(m, k));
+  const badMacros = Array.isArray(allMacros) ? allMacros.filter(m => !macroOk(m)) : null;
+  const rt = runtimeFormat(data);
+  const fmtNome = 'Só tags conhecidas, macros e data.runtime no formato publicado';
+  if (unknown.length) add(fmtNome, 'INCONCLUSIVO', 'tags desconhecidas: ' + unknown.join(', '), 'avaliar cada tag nova antes de publicar');
+  else if (!badMacros) add(fmtNome, 'INCONCLUSIVO', 'resource.macros ausente ou ilegível', 'conferir manualmente');
+  else if (badMacros.length) add(fmtNome, 'INCONCLUSIVO', 'macros fora da forma publicada: ' + JSON.stringify(badMacros).slice(0, 200), 'avaliar antes de publicar');
+  else if (rt !== true) add(fmtNome, 'INCONCLUSIVO', rt, 'avaliar antes de publicar');
+  else add(fmtNome, 'OK', tags.length + ' tags conhecidas; ' + allMacros.length + ' macros na forma publicada; data.runtime só com declarações', '');
   const fns = tags.map(t => t && t.function);
   const dup = [...new Set(fns.filter((f, i) => fns.indexOf(f) !== i))];
   if (dup.length) add('Nenhuma tag repetida', 'INCONCLUSIVO', 'repetidas: ' + dup.join(', '), 'conferir a tag do Google');
@@ -125,7 +145,9 @@ export function avaliar(js) {
     const info = field + '=' + (generic === undefined ? 'ausente' : generic);
     if (auto === 'repetida') return add(nome, 'INCONCLUSIVO', '__ogt_auto_events repetida', onde, obrigatorio);
     if (list.length) return add(nome, 'PENDENTE', 'emissor ' + fn + ' presente (' + info + ')', onde, obrigatorio);
-    if (usesEmitters) return add(nome, 'OK', 'emissor ' + fn + ' ausente (informativo: ' + info + ')', '', obrigatorio);
+    // Os três campos obrigatórios existem na estrutura publicada de __ogt_auto_events; a pesquisa no site não tem campo genérico.
+    if (usesEmitters && obrigatorio && typeof generic !== 'boolean') return add(nome, 'INCONCLUSIVO', 'emissor ausente, mas ' + info + ' na tag __ogt_auto_events: estrutura incompleta', onde, obrigatorio);
+    if (usesEmitters) return add(nome, 'OK', 'emissor ' + fn + ' ausente, com os demais emissores presentes (lido também: ' + info + ')', '', obrigatorio);
     if (generic === false) return add(nome, 'OK', info, '', obrigatorio);
     if (generic === true) return add(nome, 'PENDENTE', info, onde, obrigatorio);
     return add(nome, 'INCONCLUSIVO', 'sem emissores e ' + info, onde, obrigatorio);
@@ -140,13 +162,13 @@ export function avaliar(js) {
   //    executável, a saída antecipada "se !isEnabled: gtmOnSuccess(); return". Nesse caso a detecção automática
   //    (isAutoEnabled, detectUserProvidedData) nunca é lida, e a ausência de vtp_isAutoEnabled é esperada.
   //    Sem essa saída comprovada no código servido, vtp_isEnabled=false sozinho é INCONCLUSIVO.
-  //  - NÃO CARREGADA: a tag inteira ausente (com todas as demais tags conhecidas).
+  //  - NÃO CARREGADA: a tag inteira ausente. Sem nenhum campo lido, não há evidência da configuração: INCONCLUSIVO.
   //  - Com vtp_isEnabled=true: vtp_isAutoEnabled precisa ser false (booleano); true = PENDENTE.
   const pii = one('__ogt_1p_data_v2');
   const piiNome = 'Detecção automática de dados do usuário desligada na tag';
   const piiOnde = 'Tag do Google › Configurações › dados fornecidos pelo usuário (detecção automática)';
   if (pii === 'repetida') add(piiNome, 'INCONCLUSIVO', '__ogt_1p_data_v2 repetida', piiOnde);
-  else if (!pii) add(piiNome, 'OK', 'não carregada: a tag __ogt_1p_data_v2 está ausente (todas as tags são conhecidas)', '');
+  else if (!pii) add(piiNome, 'INCONCLUSIVO', 'não carregada: a tag __ogt_1p_data_v2 está ausente; sem campo lido, a configuração não é comprovada', piiOnde);
   else if (typeof pii.vtp_isEnabled !== 'boolean') add(piiNome, 'INCONCLUSIVO', 'vtp_isEnabled ausente ou com tipo inesperado', piiOnde);
   else if (pii.vtp_isEnabled === false) {
     const guard = earlyExit(js);
@@ -187,7 +209,7 @@ export function avaliar(js) {
     }
   }
   // Formato duvidoso contamina tudo: nenhuma verificação fica OK se a leitura do arquivo não for confiável.
-  const formato = ['Só tags conhecidas no gtag.js', 'Nenhuma tag repetida', 'Regras de ativação reconhecidas', 'Destino único ' + ID];
+  const formato = [fmtNome, 'Nenhuma tag repetida', 'Regras de ativação reconhecidas', 'Destino único ' + ID];
   if (out.some(c => formato.indexOf(c.nome) !== -1 && c.estado === 'INCONCLUSIVO')) {
     out.forEach(c => { if (c.estado === 'OK' && formato.indexOf(c.nome) === -1) { c.estado = 'INCONCLUSIVO'; c.evidencia += ' — formato do arquivo não confiável'; } });
   }

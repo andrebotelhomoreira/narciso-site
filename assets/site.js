@@ -175,10 +175,14 @@
       const campaignParams = () => {
         const out = [];
         const query = new URLSearchParams(window.location.search);
-        const source = query.has('utm_source') ? pick(campaignPolicy.utm_source, query.get('utm_source')) : null;
-        const medium = query.has('utm_medium') ? pick(campaignPolicy.utm_medium, query.get('utm_medium')) : null;
-        const alone = query.getAll('utm_source').length === 1 &&
-          Object.keys(campaignPolicy).every(k => k === 'utm_source' || !query.has(k)) ? pick(sourceOnly, query.get('utm_source')) : null;
+        // Chave da política repetida (ex.: dois utm_source): todos os utm_* descartados, sem "a primeira vale".
+        const repeated = Object.keys(campaignPolicy).some(k => query.getAll(k).length > 1);
+        const source = !repeated && query.has('utm_source') ? pick(campaignPolicy.utm_source, query.get('utm_source')) : null;
+        const medium = !repeated && query.has('utm_medium') ? pick(campaignPolicy.utm_medium, query.get('utm_medium')) : null;
+        // Origem sozinha: utm_source deve ser o ÚNICO parâmetro utm_* do endereço (inclusive não padrão, como utm_extra).
+        const utmKeys = [];
+        query.forEach((val, key) => { if (key.toLowerCase().indexOf('utm_') === 0) utmKeys.push(key); });
+        const alone = !repeated && utmKeys.length === 1 && utmKeys[0] === 'utm_source' ? pick(sourceOnly, query.get('utm_source')) : null;
         const seen = Object.create(null);
         query.forEach((val, key) => {
           if (seen[key]) return; seen[key] = true;

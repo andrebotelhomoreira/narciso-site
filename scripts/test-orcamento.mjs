@@ -119,10 +119,15 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
  for(const q of ["gclid="+GCLID,"fbclid="+FBCLID,"gbraid="+GBRAID,"wbraid="+GBRAID,"dclid="+GCLID,"msclkid=12345678abcd4ef08abc123456789abc","srsltid=AfmBOoq1x2y3z4","_gl=1*abc123*_ga*MTIz","gclid=Maria_Silva_27-90000-0000","ttclid=abc123def456ghi","li_fat_id=abc-123","twclid=abc123def"])
   assert.equal(loc("?utm_source=google&utm_medium=cpc&"+q),"?utm_source=google&utm_medium=cpc","ID de clique descartado: "+q);
  assert.ok(/const clickIds = \{\};/.test(js),"nenhum ID de clique habilitado no código");
- // Codificação e duplicidade: valor decodificado antes da comparação; chave repetida vale a primeira; nada inventado.
+ // Codificação e duplicidade: valor decodificado antes da comparação; chave utm_* repetida = todos os utm_* descartados.
  assert.equal(loc("?utm_source=go%6Fgle&utm_medium=organic"),"?utm_source=google&utm_medium=organic");
  assert.equal(loc("?utm%5Fsource=google&utm_medium=organic"),"?utm_source=google&utm_medium=organic");
- assert.equal(loc("?utm_source=google&utm_source=Maria_Silva&utm_medium=organic&utm_medium=27999990000"),"?utm_source=google&utm_medium=organic");
+ assert.equal(loc("?utm_source=google&utm_source=Maria_Silva&utm_medium=organic&utm_medium=27999990000"),"");
+ for(const q of ["utm_source=google&utm_medium=organic&utm_medium=organic","utm_source=google&utm_source=google&utm_medium=organic",
+  "utm_source=google&utm_medium=organic&utm_campaign=google_business_profile&utm_campaign=google_business_profile",
+  // Reprodução da revisão 01a251f0: origem repetida preservava a campanha do Perfil da Empresa.
+  "utm_source=google&utm_medium=organic&utm_source=chatgpt.com&utm_campaign=google_business_profile"])
+  assert.equal(loc("?"+q),"","chave repetida: "+q);
  assert.equal(loc("?utm_source=Maria_Silva&utm_source=google&utm_medium=organic"),"");
  assert.equal(loc("?utm_source=google+maria&utm_medium=organic"),"");assert.equal(loc("?utm_source=%EF%BD%87oogle&utm_medium=organic"),"");
  // Perfil da Empresa no Google: a URL exata cadastrada no Perfil passa inteira; a campanha só vale com google/organic.
@@ -139,7 +144,9 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
  assert.equal(loc("?utm_source=ChatGPT.com&nome=Joana&tel=27999990000&gclid="+GCLID),"?utm_source=chatgpt.com","só o utm_source; o resto sai");
  for(const q of ["utm_source=chatgpt.com&utm_medium=organic","utm_source=chatgpt.com&utm_medium=referral","utm_source=chatgpt.com&utm_campaign=google_business_profile",
   "utm_source=chatgpt.com&utm_content=x","utm_source=chatgpt.com&utm_term=Maria","utm_source=chatgpt.com&utm_id=123","utm_source=chatgpt.com&utm_source=google",
-  "utm_source=google&utm_source=chatgpt.com","utm_source=chatgpt.com.exemplo.com","utm_source=fake-chatgpt.com","utm_source=chatgpt","utm_source=chat.openai.com","utm_medium=organic&utm_source=chatgpt.com"])
+  "utm_source=google&utm_source=chatgpt.com","utm_source=chatgpt.com.exemplo.com",
+  // Reprodução da revisão 01a251f0: utm_* não padrão junto (utm_extra) também desfaz a origem sozinha.
+  "utm_source=chatgpt.com&utm_extra=x","utm_extra=x&utm_source=chatgpt.com","utm_source=chatgpt.com&UTM_Medium=organic","utm_source=chatgpt.com&utm_source=chatgpt.com","utm_source=fake-chatgpt.com","utm_source=chatgpt","utm_source=chat.openai.com","utm_medium=organic&utm_source=chatgpt.com"])
   assert.equal(loc("?"+q),"","chatgpt.com fora da forma aprovada: "+q);
  // Lista sourceOnly igual ao documento, e fora de utm_source (não forma combinação com mídia).
  {const so=js.match(/const sourceOnly = \[([^\]]*)\]/)[1].split(",").map(v=>v.trim().replace(/'/g,"")).filter(Boolean);
@@ -384,9 +391,16 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
   }
   // Modelo válido só como texto fora do bloco "var data": não conta.
   assert.equal(det(gt(v2,undefined,undefined,[])+"\nvar m=["+JSON.stringify(TPL([GUARD]))+"];"),"INCONCLUSIVO","modelo fora do bloco");
-  // Tag inteira ausente: "não carregada", diferente de "desativada".
+  // Tag inteira ausente: "não carregada", diferente de "desativada"; sem campo lido, INCONCLUSIVO (revisão 01a251f0).
   const sem=avaliar(gt(mod(t=>{t.splice(t.findIndex(x=>x.function==="__ogt_1p_data_v2"),1)}))).find(c=>c.nome.startsWith("Detecção automática"));
-  assert.equal(sem.estado,"OK");assert.match(sem.evidencia,/não carregada/);}
+  assert.equal(sem.estado,"INCONCLUSIVO");assert.match(sem.evidencia,/não carregada/);
+  // Reprodução da revisão 01a251f0: bloco [13,…] no runtime com vtp_isEnabled=true e vtp_isAutoEnabled=false.
+  {const t=mod(t=>{const p=T("__ogt_1p_data_v2")(t);p.vtp_isEnabled=true;p.vtp_isAutoEnabled=false});
+   const r=avaliar(gt(t,undefined,undefined,[TPL([GUARD]),[13,[41,"__ogt_1p_data_v2"],[3,"__ogt_1p_data_v2",[51,"",[7]]]]]));
+   assert.equal(r.find(c=>c.nome.startsWith("Só tags conhecidas")).estado,"INCONCLUSIVO");
+   assert.ok(!r.some(c=>c.estado==="OK"&&c.obrigatorio&&!/conhecidas|repetida|Destino/.test(c.nome)),"runtime fora da forma: nenhum OK");
+   // A mesma configuração com o runtime na forma publicada continua lida pelo campo.
+   assert.equal(avaliar(gt(t)).find(c=>c.nome.startsWith("Detecção automática")).estado,"OK");}}
  assert.equal(est(mod(t=>{t.push({...T("__ogt_1p_data_v2")(t),vtp_isEnabled:false})}),"Detecção automática"),"INCONCLUSIVO");
  // Reprodução da revisão 01a251c8: ocultação sem o destino da propriedade não protege os envios a G-QGH5GMDCHL.
  for(const [nome,fn] of [["sem destino",r=>{delete r.vtp_instanceDestinationId}],["destino vazio",r=>{r.vtp_instanceDestinationId=""}],["destino em minúsculas",r=>{r.vtp_instanceDestinationId="g-qghgmdcl"}]]){
@@ -402,6 +416,10 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
  assert.equal(est(semEm(()=>{}),"Cliques de saída"),"PENDENTE");
  assert.equal(est(semEm(t=>{T("__ogt_auto_events")(t).vtp_enableOutboundClick=false}),"Cliques de saída"),"OK");
  assert.equal(est(semEm(t=>{delete T("__ogt_auto_events")(t).vtp_enableOutboundClick}),"Cliques de saída"),"INCONCLUSIVO");
+ // Reprodução da revisão 01a251f0: com emissores, apagar o campo genérico não pode manter o OK (estrutura incompleta).
+ for(const [nome,campo] of [["Cliques de saída","vtp_enableOutboundClick"],["Interações com formulários","vtp_enableForm"],["Páginas por mudança","vtp_enableHistoryEvents"]])
+  assert.equal(est(mod(t=>{delete T("__ogt_auto_events")(t)[campo]}),nome),"INCONCLUSIVO",campo);
+ assert.equal(est(mod(t=>{t.splice(t.findIndex(x=>x.function==="__ogt_auto_events"),1)}),"Cliques de saída"),"INCONCLUSIVO","__ogt_auto_events ausente");
  assert.equal(est(mod(t=>{t.push({...T("__ogt_auto_events")(t)})}),"Cliques de saída"),"INCONCLUSIVO");
  // Ocultação de text: só o item exato da lista do campo exato.
  for(const [v,e] of [["text","OK"],["nome,text,q","OK"],[" nome , TEXT ,q","PENDENTE"],["nome, text","PENDENTE"],["TEXT","PENDENTE"],["customer-text","PENDENTE"],["texts","PENDENTE"],["nome,q","PENDENTE"],["","PENDENTE"],[["text"],"INCONCLUSIVO"],[true,"INCONCLUSIVO"]])
@@ -444,6 +462,19 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
    assert.equal(r.find(c=>c.nome.startsWith("Regras de ativação")).estado,"INCONCLUSIVO",nome);
    assert.ok(!r.some(c=>c.estado==="OK"&&c.obrigatorio&&!/conhecidas|repetida|Destino/.test(c.nome)),nome+": nenhum OK");
   }
+  // Reprodução da revisão 01a251f0: macro desconhecida, mesmo sem referência, ou macro conhecida fora da forma.
+  for(const [nome,fn] of [
+   ["macro desconhecida sem referência",r=>{r.macros.push({function:"__unknown"})}],
+   ["__c com campo extra",r=>{r.macros.push({function:"__c",vtp_value:"x",vtp_extra:1})}],
+   ["__u sem campo",r=>{r.macros.push({function:"__u",vtp_component:"URL"})}],
+   ["macro não objeto",r=>{r.macros.push("__e")}],
+   ["macros ausentes",r=>{delete r.macros}]]){
+   const r=avaliar(variant(fn));
+   assert.equal(r.find(c=>c.nome.startsWith("Só tags conhecidas")).estado,"INCONCLUSIVO",nome);
+   assert.ok(!r.some(c=>c.estado==="OK"&&c.obrigatorio&&!/conhecidas|repetida|Destino/.test(c.nome)),nome+": nenhum OK");
+  }
+  // As formas publicadas de __c, __u e __f são aceitas.
+  assert.equal(avaliar(variant(r=>{r.macros.push({function:"__c",vtp_value:"x"},{function:"__f",vtp_component:"URL"},{function:"__u",vtp_component:"URL",vtp_enableIgnoreEmptyQueryParam:true,vtp_enableMultiQueryKeys:false})})).find(c=>c.nome.startsWith("Só tags conhecidas")).estado,"OK");
   // Mesma configuração com a regra no formato real: tudo OK (o teste acima não passa por acaso).
   assert.deepEqual(avaliar(gt(t)).filter(c=>c.obrigatorio&&c.estado!=="OK").map(c=>c.nome),[]);}
  // Tag repetida ou desconhecida contamina o resultado: nenhum OK global.

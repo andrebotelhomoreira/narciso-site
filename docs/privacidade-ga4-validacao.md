@@ -7,7 +7,8 @@
 ## 1. O que entra
 
 - **Endereço limpo antes do GA4:**
-  - só UTMs de listas fechadas, válidos em conjunto (`utm_source` e `utm_medium`);
+  - só UTMs de listas fechadas, válidos em conjunto (`utm_source` e `utm_medium`), ou `utm_source=chatgpt.com` sozinho;
+  - chave `utm_*` repetida descarta todos os `utm_*`;
   - fragmento (`#...`) retirado, salvo âncoras do próprio site;
   - qualquer outro parâmetro (nome, e-mail, telefone, busca, texto) é descartado do `page_location` e da barra do navegador.
 - **Perfil da Empresa no Google:** a URL exata autorizada (`utm_source=google&utm_medium=organic&utm_campaign=google_business_profile`).
@@ -40,9 +41,9 @@ Arquivo servido em `googletagmanager.com/gtag/js?id=G-QGH5GMDCHL`, baixado às 1
 
 | Item | Resultado do verificador | Evidência |
 |---|---|---|
-| Só tags conhecidas, nenhuma repetida, regras só por carga | OK | 13 tags; 2 regras (`gtm.init`, `gtm.js`) |
+| Só tags conhecidas, macros e `data.runtime` na forma publicada, nenhuma tag repetida, regras só por carga | OK | 13 tags; 8 macros; 42 declarações no `runtime`; 2 regras (`gtm.init`, `gtm.js`) |
 | Destino único `G-QGH5GMDCHL` | OK | nenhum Google Ads, GTM ou Floodlight |
-| Cliques de saída, formulários, histórico, pesquisa no site | OK | emissores `__ccd_em_*` ausentes |
+| Cliques de saída, formulários, histórico, pesquisa no site | OK | emissores `__ccd_em_*` correspondentes ausentes, com os demais emissores presentes; campos genéricos lidos em `__ogt_auto_events` |
 | Dados fornecidos pelo usuário na tag | **OK, desativada** | `vtp_isEnabled=false`. O modelo servido tem como primeira instrução `if (!isEnabled) { gtmOnSuccess(); return; }` |
 | Ocultação de e-mail e de `text` | OK | `vtp_redactEmail=true`; `text` entre 16 chaves; destino `G-QGH5GMDCHL` |
 | Demais parâmetros recomendados | recomendado, não obrigatório | fora da lista da tag: `e-mail`, `tel`, `whatsapp`, `q`, `s`, `search`, `query`, `busca`. O site já os retira do endereço |
@@ -55,7 +56,7 @@ Arquivo servido em `googletagmanager.com/gtag/js?id=G-QGH5GMDCHL`, baixado às 1
   - A ocultação só conta com o destino exato `G-QGH5GMDCHL`.
 - **Situações distintas no verificador:**
   - desativada: `vtp_isEnabled=false` com a saída antecipada comprovada;
-  - não carregada: a tag inteira ausente;
+  - não carregada: a tag inteira ausente (mostrada como tal, mas `INCONCLUSIVO`, porque nenhum campo foi lido);
   - inconclusiva: qualquer outra forma.
 
 **Cache:** o arquivo tem `Cache-Control: private, max-age=900` (15 minutos). A cópia analisada foi baixada mais de 3 horas depois da publicação da versão 2.

@@ -45,9 +45,11 @@
 
 | Regra | Valores | Condição |
 |---|---|---|
-| Origem aceita sozinha | `chatgpt.com` | Decisão do dono em 07/12/2026. Vale só como **único** parâmetro de campanha, uma única vez: `?utm_source=chatgpt.com`. Com `utm_medium`, `utm_campaign` ou qualquer outro `utm_*`, ou repetido, todos os `utm_*` são descartados. Não faz parte da lista de `utm_source`, então nunca forma combinação com mídia ou campanha |
+| Origem aceita sozinha | `chatgpt.com` | Decisão do dono em 07/12/2026. Vale só como **único** parâmetro de campanha, uma única vez: `?utm_source=chatgpt.com`. Com `utm_medium`, `utm_campaign` ou qualquer outro `utm_*`, inclusive não padrão como `utm_extra`, ou repetido, todos os `utm_*` são descartados. Não faz parte da lista de `utm_source`, então nunca forma combinação com mídia ou campanha |
 
 Qualquer parâmetro fora destas tabelas é descartado. Isso inclui `utm_` não padrão (`utm_extra`), `q`, `nome`, `email`, `tel` e qualquer outro.
+
+**Chave repetida:** se `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` ou `utm_id` aparecer mais de uma vez no endereço, **todos** os `utm_*` são descartados. Nenhuma das cópias é escolhida.
 
 ## 3. IDs de clique publicitários: todos desativados
 
@@ -279,6 +281,7 @@ Feitas por quem administra a propriedade. **A publicação depende delas.** Nada
 **Como confirmar:** `node scripts/verificar-ga4-painel.mjs` mostra a configuração **efetiva da tag**. Ele não envia eventos e não usa credenciais.
 - Cada linha lê um campo exato. Formato não reconhecido, tag desconhecida, tag repetida, regra de ativação desconhecida, destino adicional ou campo com tipo inesperado dão `INCONCLUSIVO` ou `PENDENTE`, nunca `OK`.
 - **Formato duvidoso contamina tudo:** se a leitura do arquivo não for confiável, nenhuma verificação fica `OK`.
+- **Forma publicada:** além das tags conhecidas, cada macro precisa ter a função e os campos exatos do arquivo publicado (`__e`, `__c`, `__u`, `__f`), e `data.runtime` só pode ter declarações de primeiro nível com nomes únicos. Uma macro desconhecida, mesmo sem uso, ou qualquer outra instrução no `runtime` dá `INCONCLUSIVO` em tudo.
 - **Ativação:** uma configuração só conta se a tag que a aplica é ativada por uma regra de carga da página (`gtm.init` ou `gtm.js`). Uma ocultação configurada numa tag que nenhuma regra ativa é `PENDENTE`.
   - Só a forma do arquivo publicado é interpretada: cada regra com **um** `if` e **um** predicado de carga, mais um `add` com índices de tags existentes.
   - Qualquer outra forma dá `INCONCLUSIVO`: `if` com várias condições (que podem ser impossíveis), `add` sem `if`, índice inexistente ou cláusula extra.
@@ -289,14 +292,14 @@ Feitas por quem administra a propriedade. **A publicação depende delas.** Nada
   - No painel, os parâmetros devem ser cadastrados sem espaços.
 - **Medição otimizada:** cada evento automático tem uma tag emissora própria (`__ccd_em_<recurso>`).
   - Evidência: ao desligar as páginas por mudança no histórico, `__ccd_em_page_view` saiu do arquivo, enquanto o campo genérico `vtp_enableHistoryEvents` de `__ogt_auto_events` continuou `true`.
-  - Por isso, o verificador decide pelos emissores e mostra os campos genéricos só como informação.
+  - Por isso, o verificador decide pelos emissores. Mesmo assim, nos três itens obrigatórios (cliques de saída, formulários e histórico), o campo genérico precisa estar presente e ser booleano: sem ele, a estrutura está incompleta e o resultado é `INCONCLUSIVO`. A pesquisa no site não tem campo genérico na estrutura publicada.
   - Se o arquivo não usar emissores, vale o campo genérico.
 - **Dados do usuário:** três situações distintas.
   - **Desativada:** `vtp_isEnabled=false`, **e** o modelo servido da tag (`__ogt_1p_data_v2`) tem como primeira instrução executável a saída antecipada `if (!isEnabled) { gtmOnSuccess(); return; }`. A detecção automática nem é lida, e por isso `vtp_isAutoEnabled` some do arquivo (versão 2). Sem essa saída comprovada, `vtp_isEnabled=false` sozinho dá `INCONCLUSIVO`.
     - O modelo é lido na estrutura do bloco `var data`, em `data.runtime`, onde a tag procura a função pelo nome. Nunca por busca de texto.
     - Modelo ausente de `data.runtime`, repetido ou só em outro campo do arquivo dá `INCONCLUSIVO`.
     - `data.runtime` precisa ter só declarações de primeiro nível (funções `50` e módulos `52`), com nomes únicos, e o nome do modelo só pode aparecer na própria declaração. Qualquer instrução capaz de redefinir o modelo depois dá `INCONCLUSIVO`.
-  - **Não carregada:** a tag `__ogt_1p_data_v2` inteira ausente, com todas as demais conhecidas.
+  - **Não carregada:** a tag `__ogt_1p_data_v2` inteira ausente. O verificador mostra "não carregada", mas, sem nenhum campo lido, o resultado é `INCONCLUSIVO`, nunca `OK`.
   - Com `vtp_isEnabled=true`, é preciso `vtp_isAutoEnabled=false` (booleano). `true` dá `PENDENTE`, e campo ausente dá `INCONCLUSIVO`.
 - **Saída:** 0 = tudo OK; 1 = algo obrigatório pendente; 3 = nada pendente, mas algo inconclusivo; 2 = arquivo não baixado.
 - O Google guarda o arquivo em cache por até 15 minutos.
