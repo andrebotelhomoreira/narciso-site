@@ -12767,6 +12767,688 @@
         }
       ],
       "reason": "Fase 2: rodapé reorganizado muda a ordem dos links de WhatsApp; todos os destinos e mensagens anteriores mantidos"
+    },
+    {
+      "page": "/materiais/construcao-alvenaria/",
+      "field": "headings",
+      "expected": [
+        {
+          "level": 1,
+          "text": "Cimento, areia, brita e alvenaria em Vila Velha"
+        },
+        {
+          "level": 2,
+          "text": "Da fundação à alvenaria"
+        },
+        {
+          "level": 3,
+          "text": "Cimento"
+        },
+        {
+          "level": 3,
+          "text": "Areia"
+        },
+        {
+          "level": 3,
+          "text": "Brita"
+        },
+        {
+          "level": 3,
+          "text": "Blocos e tijolos"
+        },
+        {
+          "level": 3,
+          "text": "Argamassas"
+        },
+        {
+          "level": 3,
+          "text": "Outros insumos"
+        },
+        {
+          "level": 3,
+          "text": "Produtos já divulgados pela loja"
+        },
+        {
+          "level": 4,
+          "text": "Cimento Nassau"
+        },
+        {
+          "level": 4,
+          "text": "Argamassa ACIII"
+        },
+        {
+          "level": 2,
+          "text": "Qual material para cada etapa?"
+        },
+        {
+          "level": 3,
+          "text": "Fundação e estrutura"
+        },
+        {
+          "level": 3,
+          "text": "Levantamento de paredes"
+        },
+        {
+          "level": 3,
+          "text": "Contrapiso e regularização"
+        },
+        {
+          "level": 3,
+          "text": "Assentamento de pisos"
+        },
+        {
+          "level": 2,
+          "text": "Calcule antes de cotar."
+        },
+        {
+          "level": 2,
+          "text": "Antes de cotar"
+        },
+        {
+          "level": 3,
+          "text": "Etapa e uso"
+        },
+        {
+          "level": 3,
+          "text": "Quantidade e unidade"
+        },
+        {
+          "level": 3,
+          "text": "Condições de atendimento"
+        },
+        {
+          "level": 2,
+          "text": "Mande sua lista. A gente confere."
+        },
+        {
+          "level": 3,
+          "text": "Monte seu pedido de alvenaria"
+        },
+        {
+          "level": 2,
+          "text": "Antes de comprar"
+        },
+        {
+          "level": 2,
+          "text": "Para planejar a compra"
+        },
+        {
+          "level": 2,
+          "text": "Ofertas e histórico de preços"
+        },
+        {
+          "level": 2,
+          "text": "Outros materiais para sua obra"
+        },
+        {
+          "level": 3,
+          "text": "Explore"
+        },
+        {
+          "level": 3,
+          "text": "Categorias"
+        },
+        {
+          "level": 3,
+          "text": "Planejar a obra"
+        },
+        {
+          "level": 3,
+          "text": "Contato"
+        }
+      ],
+      "reason": "Fase 3: categoria piloto ganha seções (vitrine divulgada, etapas, calculadoras, orçamento, guias); todos os títulos anteriores mantidos (scripts/test-categoria-piloto.mjs)"
+    },
+    {
+      "page": "/materiais/construcao-alvenaria/",
+      "field": "jsonLd",
+      "expected": [
+        {
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "CollectionPage",
+              "@id": "https://narcisomaterial.com.br/materiais/construcao-alvenaria/#webpage",
+              "url": "https://narcisomaterial.com.br/materiais/construcao-alvenaria/",
+              "name": "Cimento, Areia, Brita e Alvenaria em Vila Velha | Narciso",
+              "description": "Cimento, areia, brita, blocos e argamassas em Vila Velha. Consulte tipos, quantidades e preços na Narciso, no Vale Encantado, pelo WhatsApp.",
+              "inLanguage": "pt-BR",
+              "about": {
+                "@id": "https://narcisomaterial.com.br/#loja"
+              },
+              "mainEntity": {
+                "@type": "ItemList",
+                "name": "Materiais básicos e alvenaria",
+                "itemListElement": [
+                  {
+                    "@type": "ListItem",
+                    "position": 1,
+                    "name": "Cimento"
+                  },
+                  {
+                    "@type": "ListItem",
+                    "position": 2,
+                    "name": "Areia"
+                  },
+                  {
+                    "@type": "ListItem",
+                    "position": 3,
+                    "name": "Brita"
+                  },
+                  {
+                    "@type": "ListItem",
+                    "position": 4,
+                    "name": "Blocos e tijolos"
+                  },
+                  {
+                    "@type": "ListItem",
+                    "position": 5,
+                    "name": "Argamassas"
+                  },
+                  {
+                    "@type": "ListItem",
+                    "position": 6,
+                    "name": "Materiais de apoio"
+                  }
+                ]
+              }
+            },
+            {
+              "@type": "BreadcrumbList",
+              "itemListElement": [
+                {
+                  "@type": "ListItem",
+                  "position": 1,
+                  "name": "Início",
+                  "item": "https://narcisomaterial.com.br/"
+                },
+                {
+                  "@type": "ListItem",
+                  "position": 2,
+                  "name": "Materiais",
+                  "item": "https://narcisomaterial.com.br/materiais/"
+                },
+                {
+                  "@type": "ListItem",
+                  "position": 3,
+                  "name": "Construção e alvenaria",
+                  "item": "https://narcisomaterial.com.br/materiais/construcao-alvenaria/"
+                }
+              ]
+            },
+            {
+              "@type": "FAQPage",
+              "@id": "https://narcisomaterial.com.br/materiais/construcao-alvenaria/#faq",
+              "isPartOf": {
+                "@id": "https://narcisomaterial.com.br/materiais/construcao-alvenaria/#webpage"
+              },
+              "mainEntity": [
+                {
+                  "@type": "Question",
+                  "name": "A Narciso vende cimento, areia, brita e blocos?",
+                  "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Sim. A Narciso trabalha com esses materiais básicos e produtos de alvenaria. Consulte no WhatsApp os tipos, as marcas e a disponibilidade atual."
+                  }
+                },
+                {
+                  "@type": "Question",
+                  "name": "Como peço orçamento para uma construção?",
+                  "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Envie sua lista com itens, quantidades, unidades e especificações. Assim a equipe poderá conferir preços e disponibilidade."
+                  }
+                },
+                {
+                  "@type": "Question",
+                  "name": "Posso incluir argamassa e outros itens na mesma lista?",
+                  "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Sim. Encaminhe todos os itens necessários em uma única mensagem; a equipe confirma as opções disponíveis."
+                  }
+                },
+                {
+                  "@type": "Question",
+                  "name": "Onde fica a loja?",
+                  "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "A Narciso fica na Rua Barra Nova, 195, no Vale Encantado, em Vila Velha – ES."
+                  }
+                },
+                {
+                  "@type": "Question",
+                  "name": "A Narciso trabalha com cimento Nassau?",
+                  "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "A Narciso já divulgou o cimento Nassau em saco de 50 kg. Consulte pelo WhatsApp o tipo, o preço atual e a disponibilidade antes de comprar."
+                  }
+                },
+                {
+                  "@type": "Question",
+                  "name": "Como calculo quantos tijolos ou blocos comprar?",
+                  "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Use a calculadora de tijolos da Narciso com as medidas da parede, das aberturas e da peça escolhida. O resultado é uma estimativa: confirme a quantidade com o profissional responsável pela obra."
+                  }
+                },
+                {
+                  "@type": "Question",
+                  "name": "A calculadora de concreto informa quantos sacos de cimento comprar?",
+                  "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Não. Ela calcula o volume da peça em metros cúbicos. A quantidade de cimento, areia e brita depende do traço definido pelo responsável técnico; envie o volume e o traço no orçamento."
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "reason": "Fase 3: CollectionPage e BreadcrumbList intactos; acrescentado FAQPage igual às perguntas visíveis (scripts/test-categoria-piloto.mjs)"
+    },
+    {
+      "page": "/materiais/construcao-alvenaria/",
+      "field": "mainText",
+      "expected": "Início / Materiais / Construção e alvenaria Narciso · Vale Encantado / Vila Velha Cimento, areia, brita e alvenaria em Vila Velha Da base à primeira parede, encontre opções de cimento, areia, brita, blocos, tijolos e argamassas na Narciso Material de Construção. Mande sua lista pelo WhatsApp e confirme preços e disponibilidade. Pedir orçamentoCalcular quantidades Vá direto ao material: CimentoAreiaBritaBlocos e tijolosArgamassas Rua Barra Nova, 195 · Vale Encantado, Vila Velha · Abrir rota no Maps · Ver todas as categorias → Imagem divulgada pela Narciso Fundação · estrutura · alvenaria Loja física no Vale EncantadoRua Barra Nova, 195 · Vila Velha Orçamento pelo WhatsAppEnvie a lista; a equipe confere Calculadoras gratuitasTijolos, concreto e argamassa Da fundação à alvenariaCimento, areia, brita, blocos e argamassas Materiais para a sua obra Da fundação à alvenaria A Narciso é uma loja completa para construção e reforma. Consulte modelos, medidas, preços e disponibilidade diretamente com a equipe. As opções variam conforme o estoque. Cimento Consulte tipos, marcas e embalagens adequadas à etapa da obra. Informe quantidade em sacos e aplicação desejada. Informe no pedido: quantidade em sacos · aplicação Cotar cimento Areia Para preparo de argamassa, concreto ou assentamento, informe finalidade e volume. O tipo e a granulometria dependem da aplicação. Informe no pedido: finalidade · volume Cotar areia Brita A escolha da brita depende do serviço e das características do projeto. Consulte a quantidade e as opções disponíveis. Informe no pedido: serviço · quantidade Cotar britaVolume de concreto Blocos e tijolos Confira modelo, dimensões, quantidade e especificações antes de fechar a compra. Informe no pedido: modelo · dimensões · quantidade Cotar blocosCalcular tijolos Argamassas Consulte opções para assentamento, regularização e acabamento conforme o sistema indicado. Informe no pedido: uso · sistema indicado · quantidade Cotar argamassaArgamassa para pisos Outros insumos Envie sua lista completa de materiais para fundação, alvenaria e execução da obra; nossa equipe confere os itens. Informe no pedido: lista completa · bairro da obra Enviar minha lista Vitrine da Narciso Produtos já divulgados pela loja Itens que a própria Narciso apresentou na vitrine ou em campanhas. Não é um estoque em tempo real: tipo, preço atual e disponibilidade são confirmados no atendimento. Cimento · 50 kg Cimento Nassau Divulgado na imagem desta página e anunciado na campanha de 27/11/2026. Consultar cimento Nassau Argamassa · 20 kg Argamassa ACIII Anunciada na campanha de 27/11/2026. O anúncio não informou a marca; confirme a indicação de uso com a equipe. Consultar argamassa ACIII Os preços anunciados em 27/11/2026 valeram só naquela data e estão no histórico da campanha. Como escolher Qual material para cada etapa? Um roteiro para organizar o pedido. Quantidades, traços e tipos são definidos pelo projeto e pelo profissional responsável. 01 Fundação e estrutura Concreto com cimento, areia e brita no traço definido pelo responsável técnico. Volume de concreto 02 Levantamento de paredes Blocos ou tijolos e argamassa de assentamento. Informe a área das paredes e o modelo da peça. Tijolos e blocos por m² 03 Contrapiso e regularização Cimento e areia ou argamassa indicada para o serviço. Informe a área e a espessura definidas pelo profissional. Lista de materiais por etapa 04 Assentamento de pisos Argamassa colante do tipo indicado pelo fabricante do revestimento (AC I, AC II ou AC III). Argamassa para pisos Pisos e revestimentos Para dimensionamento, escolha de materiais e cálculo de volumes, siga as orientações de um profissional habilitado. O conteúdo desta página não substitui um projeto técnico. Calculadoras de materiais Calcule antes de cotar. Estimativas gratuitas para chegar ao orçamento com a quantidade mais próxima do necessário. Ao terminar o cálculo, a calculadora monta a mensagem com o resultado para você enviar pelo WhatsApp. Confirme medidas e consumo com o profissional responsável. Ver todas as calculadoras Tijolos e blocosQuantidade por m² de parede, com aberturas e perdas ConcretoVolume em m³ para peças retangulares ArgamassaQuilos e sacos para assentamento de pisos e revestimentos Planejamento da compra Antes de cotar 1 Etapa e uso Informe se é fundação, estrutura, levantamento, contrapiso ou acabamento. Siga o projeto e a orientação técnica. 2 Quantidade e unidade Sacos, peças, metros cúbicos e medidas ajudam a realizar uma cotação mais precisa. 3 Condições de atendimento Preços, marcas e volumes disponíveis são confirmados no orçamento. A entrega não tem cobrança de frete nos bairros atendidos; informe o bairro da obra para verificar cobertura e prazo. Fale com a Narciso Mande sua lista. A gente confere. Solicite preços para cimento, areia, brita, blocos e outros materiais de construção em Vila Velha. A equipe confirma as opções de acordo com a sua lista. Sem cadastro: a mensagem abre no seu WhatsApp Informe quantidades, unidades e medidas A loja confirma preço e disponibilidade Solicitar orçamento pelo WhatsApp Monte seu pedido de alvenaria Escolha o material e cole sua lista. Nada é salvo neste site. Material principalLista completa da obraCimentoAreiaBritaBlocos e tijolosArgamassas Etapa da obraAinda não seiFundação e estruturaLevantamento de paredesContrapiso e regularizaçãoReboco e acabamento Sua lista de materiaisInclua quantidades e unidades (sacos, m³, peças). Escreva os materiais da sua lista para montar o pedido. Bairro da obra (opcional) Abrir pedido no WhatsApp O WhatsApp abre com a mensagem pronta para você revisar e enviar. Este formulário não registra dados no site. Dúvidas frequentes Antes de comprar Orientações rápidas para organizar a compra dos materiais básicos da sua obra. A Narciso vende cimento, areia, brita e blocos? Sim. A Narciso trabalha com esses materiais básicos e produtos de alvenaria. Consulte no WhatsApp os tipos, as marcas e a disponibilidade atual. Como peço orçamento para uma construção? Envie sua lista com itens, quantidades, unidades e especificações. Assim a equipe poderá conferir preços e disponibilidade. Posso incluir argamassa e outros itens na mesma lista? Sim. Encaminhe todos os itens necessários em uma única mensagem; a equipe confirma as opções disponíveis. Onde fica a loja? A Narciso fica na Rua Barra Nova, 195, no Vale Encantado, em Vila Velha – ES. A Narciso trabalha com cimento Nassau? A Narciso já divulgou o cimento Nassau em saco de 50 kg. Consulte pelo WhatsApp o tipo, o preço atual e a disponibilidade antes de comprar. Como calculo quantos tijolos ou blocos comprar? Use a calculadora de tijolos da Narciso com as medidas da parede, das aberturas e da peça escolhida. O resultado é uma estimativa: confirme a quantidade com o profissional responsável pela obra. A calculadora de concreto informa quantos sacos de cimento comprar? Não. Ela calcula o volume da peça em metros cúbicos. A quantidade de cimento, areia e brita depende do traço definido pelo responsável técnico; envie o volume e o traço no orçamento. Guias relacionados Para planejar a compra Conteúdos da Narciso que ajudam a comparar, organizar a lista e conversar com a loja sabendo o que pedir. Ver todos os guias Guia de compraOnde comprar cimento em Vila Velha? Guia de reformaLista de materiais para reforma por etapa OrçamentoComo organizar a lista de materiais para uma obra em Vila Velha Campanhas com data Ofertas e histórico de preços Consulte as campanhas da Narciso e os valores anunciados por data. Ver ofertas e histórico de preços. Complete sua lista Outros materiais para sua obra FerramentasHidráulicaElétrica e cabosTintas e pinturaRevestimentosChurrasqueirasGuia de reforma",
+      "reason": "Fase 3: redesign da categoria piloto; textos anteriores mantidos e novos blocos adicionados (scripts/test-categoria-piloto.mjs)"
+    },
+    {
+      "page": "/materiais/construcao-alvenaria/",
+      "field": "internalLinks",
+      "expected": [
+        {
+          "href": "#conteudo",
+          "text": "Pular para o conteúdo"
+        },
+        {
+          "href": "/#inicio",
+          "text": "NarcisoMaterial de construção"
+        },
+        {
+          "href": "/",
+          "text": "Início"
+        },
+        {
+          "href": "/materiais/",
+          "text": "Materiais"
+        },
+        {
+          "href": "/#etapas",
+          "text": "Etapas da obra"
+        },
+        {
+          "href": "/calculadoras/",
+          "text": "Calculadoras"
+        },
+        {
+          "href": "/blog/",
+          "text": "Guias"
+        },
+        {
+          "href": "/ofertas/",
+          "text": "Ofertas"
+        },
+        {
+          "href": "/#sobre",
+          "text": "A Narciso"
+        },
+        {
+          "href": "/#contato",
+          "text": "Contato"
+        },
+        {
+          "href": "#orcamento",
+          "text": "Pedir orçamento"
+        },
+        {
+          "href": "/materiais/construcao-alvenaria/",
+          "text": "Cimento e alvenaria"
+        },
+        {
+          "href": "/materiais/ferramentas/",
+          "text": "Ferramentas"
+        },
+        {
+          "href": "/materiais/hidraulica/",
+          "text": "Hidráulica"
+        },
+        {
+          "href": "/materiais/eletrica/",
+          "text": "Elétrica"
+        },
+        {
+          "href": "/materiais/revestimentos/",
+          "text": "Pisos e revestimentos"
+        },
+        {
+          "href": "/materiais/tintas/",
+          "text": "Tintas"
+        },
+        {
+          "href": "/churrasqueiras-vila-velha/",
+          "text": "Churrasqueiras"
+        },
+        {
+          "href": "/",
+          "text": "Início"
+        },
+        {
+          "href": "/materiais/",
+          "text": "Materiais"
+        },
+        {
+          "href": "#calcular",
+          "text": "Calcular quantidades"
+        },
+        {
+          "href": "#cimento",
+          "text": "Cimento"
+        },
+        {
+          "href": "#areia",
+          "text": "Areia"
+        },
+        {
+          "href": "#brita",
+          "text": "Brita"
+        },
+        {
+          "href": "#blocos",
+          "text": "Blocos e tijolos"
+        },
+        {
+          "href": "#argamassas",
+          "text": "Argamassas"
+        },
+        {
+          "href": "/materiais/",
+          "text": "Ver todas as categorias →"
+        },
+        {
+          "href": "/calculadoras/concreto/",
+          "text": "Volume de concreto"
+        },
+        {
+          "href": "/calculadoras/tijolos/",
+          "text": "Calcular tijolos"
+        },
+        {
+          "href": "/calculadoras/argamassa/",
+          "text": "Argamassa para pisos"
+        },
+        {
+          "href": "/ofertas/black-friday-2026/",
+          "text": "histórico da campanha"
+        },
+        {
+          "href": "/calculadoras/concreto/",
+          "text": "Volume de concreto"
+        },
+        {
+          "href": "/calculadoras/tijolos/",
+          "text": "Tijolos e blocos por m²"
+        },
+        {
+          "href": "/blog/lista-de-materiais-para-reforma/",
+          "text": "Lista de materiais por etapa"
+        },
+        {
+          "href": "/calculadoras/argamassa/",
+          "text": "Argamassa para pisos"
+        },
+        {
+          "href": "/materiais/revestimentos/",
+          "text": "Pisos e revestimentos"
+        },
+        {
+          "href": "/calculadoras/",
+          "text": "Ver todas as calculadoras"
+        },
+        {
+          "href": "/calculadoras/tijolos/",
+          "text": "Tijolos e blocosQuantidade por m² de parede, com aberturas e perdas"
+        },
+        {
+          "href": "/calculadoras/concreto/",
+          "text": "ConcretoVolume em m³ para peças retangulares"
+        },
+        {
+          "href": "/calculadoras/argamassa/",
+          "text": "ArgamassaQuilos e sacos para assentamento de pisos e revestimentos"
+        },
+        {
+          "href": "/blog/",
+          "text": "Ver todos os guias"
+        },
+        {
+          "href": "/blog/onde-comprar-cimento-vila-velha/",
+          "text": "Guia de compraOnde comprar cimento em Vila Velha?"
+        },
+        {
+          "href": "/blog/lista-de-materiais-para-reforma/",
+          "text": "Guia de reformaLista de materiais para reforma por etapa"
+        },
+        {
+          "href": "/blog/como-organizar-lista-materiais-obra-vila-velha/",
+          "text": "OrçamentoComo organizar a lista de materiais para uma obra em Vila Velha"
+        },
+        {
+          "href": "/ofertas/",
+          "text": "Ver ofertas e histórico de preços"
+        },
+        {
+          "href": "/materiais/ferramentas/",
+          "text": "Ferramentas"
+        },
+        {
+          "href": "/materiais/hidraulica/",
+          "text": "Hidráulica"
+        },
+        {
+          "href": "/materiais/eletrica/",
+          "text": "Elétrica e cabos"
+        },
+        {
+          "href": "/materiais/tintas/",
+          "text": "Tintas e pintura"
+        },
+        {
+          "href": "/materiais/revestimentos/",
+          "text": "Revestimentos"
+        },
+        {
+          "href": "/churrasqueiras-vila-velha/",
+          "text": "Churrasqueiras"
+        },
+        {
+          "href": "/blog/lista-de-materiais-para-reforma/",
+          "text": "Guia de reforma"
+        },
+        {
+          "href": "/#inicio",
+          "text": "NarcisoMaterial de construção"
+        },
+        {
+          "href": "#orcamento",
+          "text": "Pedir orçamento"
+        },
+        {
+          "href": "/#inicio",
+          "text": "Início"
+        },
+        {
+          "href": "/#produtos",
+          "text": "Produtos"
+        },
+        {
+          "href": "/#etapas",
+          "text": "Etapas da obra"
+        },
+        {
+          "href": "/#sobre",
+          "text": "A Narciso"
+        },
+        {
+          "href": "/#orcamento",
+          "text": "Orçamento na página inicial"
+        },
+        {
+          "href": "/#duvidas",
+          "text": "Dúvidas"
+        },
+        {
+          "href": "/materiais/",
+          "text": "Todas as categorias de materiais"
+        },
+        {
+          "href": "/ofertas/",
+          "text": "Ofertas e histórico de preços"
+        },
+        {
+          "href": "/materiais/construcao-alvenaria/",
+          "text": "Materiais básicos e alvenaria"
+        },
+        {
+          "href": "/materiais/ferramentas/",
+          "text": "Ferramentas"
+        },
+        {
+          "href": "/materiais/revestimentos/",
+          "text": "Pisos e revestimentos"
+        },
+        {
+          "href": "/materiais/hidraulica/",
+          "text": "Hidráulica"
+        },
+        {
+          "href": "/materiais/tintas/",
+          "text": "Tintas e pintura"
+        },
+        {
+          "href": "/materiais/eletrica/",
+          "text": "Materiais elétricos e cabos"
+        },
+        {
+          "href": "/churrasqueiras-vila-velha/",
+          "text": "Churrasqueiras"
+        },
+        {
+          "href": "/calculadoras/",
+          "text": "Calculadoras de materiais"
+        },
+        {
+          "href": "/calculadoras/concreto/",
+          "text": "Calculadora de concreto"
+        },
+        {
+          "href": "/calculadoras/tijolos/",
+          "text": "Calculadora de tijolos"
+        },
+        {
+          "href": "/calculadoras/argamassa/",
+          "text": "Calculadora de argamassa"
+        },
+        {
+          "href": "/calculadoras/pisos/",
+          "text": "Calculadora de pisos"
+        },
+        {
+          "href": "/calculadoras/tinta/",
+          "text": "Calculadora de tinta"
+        },
+        {
+          "href": "/blog/",
+          "text": "Guias de construção e reforma"
+        },
+        {
+          "href": "/blog/lista-de-materiais-para-reforma/",
+          "text": "Lista de materiais para reforma"
+        },
+        {
+          "href": "/blog/onde-comprar-cimento-vila-velha/",
+          "text": "Onde comprar cimento em Vila Velha →"
+        },
+        {
+          "href": "/blog/material-de-construcao-cobilandia/",
+          "text": "Guia de reforma em Cobilândia"
+        },
+        {
+          "href": "/material-construcao-vale-encantado/",
+          "text": "Material de construção no Vale Encantado"
+        },
+        {
+          "href": "/blog/vale-encantado-mercado-imobiliario-obras-vila-velha/",
+          "text": "Mercado imobiliário e obras no Vale Encantado"
+        },
+        {
+          "href": "#calcular",
+          "text": "Calcular"
+        }
+      ],
+      "reason": "Fase 3: cabeçalho e rodapé da home, calculadoras e guias relacionados; todos os destinos anteriores mantidos (scripts/test-categoria-piloto.mjs)"
+    },
+    {
+      "page": "/materiais/construcao-alvenaria/",
+      "field": "waLinks",
+      "expected": [
+        {
+          "href": "https://wa.me/5527999259494",
+          "text": "(27) 99925-9494"
+        },
+        {
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1!%20Quero%20um%20or%C3%A7amento%20de%20cimento%2C%20areia%2C%20brita%2C%20blocos%2C%20argamassas%20e%20outros%20materiais%20de%20constru%C3%A7%C3%A3o.%20Podem%20confirmar%20pre%C3%A7os%20e%20disponibilidade%3F",
+          "text": "Pedir orçamento"
+        },
+        {
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1!%20Vim%20pela%20p%C3%A1gina%20de%20alvenaria%20da%20Narciso%20e%20quero%20cotar%20cimento.%20Podem%20confirmar%20tipos%2C%20pre%C3%A7o%20e%20disponibilidade%3F",
+          "text": "Cotar cimento"
+        },
+        {
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1!%20Vim%20pela%20p%C3%A1gina%20de%20alvenaria%20da%20Narciso%20e%20quero%20cotar%20areia.%20Podem%20confirmar%20op%C3%A7%C3%B5es%2C%20pre%C3%A7o%20e%20disponibilidade%3F",
+          "text": "Cotar areia"
+        },
+        {
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1!%20Vim%20pela%20p%C3%A1gina%20de%20alvenaria%20da%20Narciso%20e%20quero%20cotar%20brita.%20Podem%20confirmar%20op%C3%A7%C3%B5es%2C%20pre%C3%A7o%20e%20disponibilidade%3F",
+          "text": "Cotar brita"
+        },
+        {
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1!%20Vim%20pela%20p%C3%A1gina%20de%20alvenaria%20da%20Narciso%20e%20quero%20cotar%20blocos%20ou%20tijolos.%20Podem%20confirmar%20modelos%2C%20pre%C3%A7o%20e%20disponibilidade%3F",
+          "text": "Cotar blocos"
+        },
+        {
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1!%20Vim%20pela%20p%C3%A1gina%20de%20alvenaria%20da%20Narciso%20e%20quero%20cotar%20argamassa.%20Podem%20confirmar%20tipos%2C%20pre%C3%A7o%20e%20disponibilidade%3F",
+          "text": "Cotar argamassa"
+        },
+        {
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1!%20Vim%20pela%20p%C3%A1gina%20de%20alvenaria%20da%20Narciso%20e%20quero%20enviar%20a%20lista%20de%20materiais%20da%20minha%20obra.%20Podem%20conferir%20pre%C3%A7os%20e%20disponibilidade%3F",
+          "text": "Enviar minha lista"
+        },
+        {
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20na%20p%C3%A1gina%20de%20alvenaria%20da%20Narciso%20o%20cimento%20Nassau%2050%20kg.%20Podem%20confirmar%20tipo%2C%20pre%C3%A7o%20atual%20e%20disponibilidade%3F",
+          "text": "Consultar cimento Nassau"
+        },
+        {
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20na%20p%C3%A1gina%20de%20alvenaria%20da%20Narciso%20a%20argamassa%20ACIII%2020%20kg.%20Podem%20confirmar%20marca%2C%20pre%C3%A7o%20atual%20e%20disponibilidade%3F",
+          "text": "Consultar argamassa ACIII"
+        },
+        {
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1!%20Quero%20um%20or%C3%A7amento%20de%20cimento%2C%20areia%2C%20brita%2C%20blocos%2C%20argamassas%20e%20outros%20materiais%20de%20constru%C3%A7%C3%A3o.%20Podem%20confirmar%20pre%C3%A7os%20e%20disponibilidade%3F",
+          "text": "Solicitar orçamento pelo WhatsApp"
+        },
+        {
+          "href": "https://wa.me/5527999259494",
+          "text": "(27) 99925-9494"
+        },
+        {
+          "href": "https://wa.me/5527999259494",
+          "text": ""
+        },
+        {
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1!%20Quero%20um%20or%C3%A7amento%20de%20cimento%2C%20areia%2C%20brita%2C%20blocos%2C%20argamassas%20e%20outros%20materiais%20de%20constru%C3%A7%C3%A3o.%20Podem%20confirmar%20pre%C3%A7os%20e%20disponibilidade%3F",
+          "text": "Orçamento de alvenaria"
+        }
+      ],
+      "reason": "Fase 3: botões de cotação por material e barra fixa da categoria; todos os links e mensagens anteriores mantidos (scripts/test-categoria-piloto.mjs)"
     }
   ]
 }

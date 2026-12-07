@@ -1,8 +1,8 @@
-// Testa a busca da home (assets/home.js) sem navegador: sinônimos, plurais, acentos, maiúsculas e termos curtos.
+// Testa a busca do cabeçalho (assets/componentes.js, usada pela home e pelas categorias) sem navegador: sinônimos, plurais, acentos, maiúsculas e termos curtos.
 // Uso: node scripts/test-home-busca.mjs
 import fs from 'node:fs';
 
-const src = fs.readFileSync(new URL('../assets/home.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../assets/componentes.js', import.meta.url), 'utf8');
 const start = src.indexOf('const pages = [');
 const pagesSrc = src.slice(start, src.indexOf('];', start) + 2);
 const fnSrc = src.slice(src.indexOf('const accents'), src.indexOf('const summary'));
