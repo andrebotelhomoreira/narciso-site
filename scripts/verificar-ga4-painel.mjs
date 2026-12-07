@@ -1,34 +1,129 @@
-// Confere, sem enviar nenhum evento, as configurações do painel do GA4 que a política de privacidade exige
-// (docs/politica-campanhas-ga4.md, seção 10). O gtag.js publicado pelo Google embute a configuração atual da
-// propriedade; este script só baixa esse arquivo público e lê as chaves. Não usa credenciais nem altera nada.
-// Uso: node scripts/verificar-ga4-painel.mjs        (sai com código 1 se algo obrigatório estiver pendente)
+// Confere, sem enviar nenhum evento, as configurações do GA4 que a política de privacidade exige
+// (docs/politica-campanhas-ga4.md, seção 10). O gtag.js publicado pelo Google embute a configuração EFETIVA da tag
+// (a que roda no navegador do visitante); este script só baixa esse arquivo público e lê campos exatos.
+// Não usa credenciais, não lê a API de administração e não altera nada.
+//
+// Uso: node scripts/verificar-ga4-painel.mjs
+//   saída 0 = tudo OK; 1 = algo PENDENTE; 3 = nada pendente, mas algo INCONCLUSIVO; 2 = arquivo não baixado/lido.
 // O Google guarda o arquivo em cache por até 15 minutos: rode de novo se acabou de mudar o painel.
-const ID = 'G-QGH5GMDCHL';
-const res = await fetch('https://www.googletagmanager.com/gtag/js?id=' + ID, {headers: {'cache-control': 'no-cache'}});
-if (!res.ok) { console.error('Não foi possível baixar o gtag.js (' + res.status + ').'); process.exit(2); }
-const js = await res.text();
-// Lê o bloco de dados do contêiner ("var data = {...};") e as tags configuradas.
-const start = js.indexOf('var data = ');
-const end = js.indexOf('\n};', start);
-let data;
-try { data = JSON.parse(js.slice(start + 'var data = '.length, end + 2)); } catch (e) { console.error('Formato do gtag.js não reconhecido; confira manualmente no painel.'); process.exit(2); }
-const tags = (data.resource && data.resource.tags) || [];
-const tag = name => tags.find(t => t.function === name);
-const auto = tag('__ogt_auto_events') || {};
-const pii = tag('__ogt_1p_data_v2');
-const flat = JSON.stringify(data.resource || {});
-const redactKeys = [...new Set([...flat.matchAll(/"(vtp_[A-Za-z]*[Rr]edact[A-Za-z]*)":("[^"]*"|\[[^\]]*\]|true|false)/g)].map(m => m[1] + '=' + m[2].slice(0, 120)))];
-const queryRedaction = redactKeys.find(k => !/redactEmail/.test(k) && /(^|[^a-z])text([^a-z]|$)/i.test(k));
-const checks = [
-  ['Cliques de saída automáticos desligados', auto.vtp_enableOutboundClick === false, 'Medição otimizada › Cliques de saída'],
-  ['Interações com formulários desligadas', auto.vtp_enableForm === false, 'Medição otimizada › Interações com formulários'],
-  ['Coleta automática de dados fornecidos pelo usuário desligada', !pii || pii.vtp_isAutoEnabled === false || pii.vtp_isEnabled === false, 'Administrador › Coleta de dados › Coleta de dados fornecidos pelo usuário (detecção automática)'],
-  ['Ocultação de e-mail ligada', /vtp_redactEmail=true/.test(redactKeys.join(' ')), 'Fluxo de dados › Ocultar dados › E-mail'],
-  ['Ocultação do parâmetro de consulta "text"', Boolean(queryRedaction), 'Fluxo de dados › Ocultar dados › Parâmetros de consulta']
-];
-let pend = 0;
-for (const [nome, ok, onde] of checks) { console.log((ok ? 'OK       ' : 'PENDENTE ') + nome + (ok ? '' : '  →  ' + onde)); if (!ok) pend++; }
-console.log('\nChaves de ocultação encontradas: ' + (redactKeys.join(' | ') || 'nenhuma'));
-console.log('Medição otimizada: ' + Object.entries(auto).filter(([k]) => /^vtp_enable/.test(k)).map(([k, v]) => k.slice(10) + '=' + v).join(' '));
-if (pii) console.log('Dados fornecidos pelo usuário: ' + Object.entries(pii).filter(([k]) => /^vtp_(is|auto)/.test(k) && typeof pii[k] === 'boolean').map(([k, v]) => k.slice(4) + '=' + v).join(' '));
-process.exit(pend ? 1 : 0);
+//
+// Regras de leitura (para não aprovar o que não foi comprovado):
+//  - Cada verificação lê um campo exato de uma tag exata. Nada é aprovado por busca de texto solto.
+//  - Tag desconhecida, tag repetida, campo com tipo inesperado ou formato não reconhecido = INCONCLUSIVO.
+//  - Medição otimizada: quem emite cada evento automático é uma tag própria (__ccd_em_<recurso>). Evidência:
+//    em 07/12/2026, ao desligar no painel as páginas por mudança no histórico, __ccd_em_page_view saiu do arquivo,
+//    enquanto o campo genérico vtp_enableHistoryEvents de __ogt_auto_events continuou true. Os campos genéricos
+//    são mostrados só como informação. Se o arquivo não usar emissores (__ccd_em_*), vale o campo genérico.
+//  - A configuração da PROPRIEDADE (por exemplo, a coleta de dados fornecidos pelo usuário em Administrador ›
+//    Coleta de dados) não aparece aqui. Este script mostra a configuração da TAG; as duas não se confundem.
+import {pathToFileURL} from 'node:url';
+
+export const ID = 'G-QGH5GMDCHL';
+const KNOWN = new Set(['__ogt_auto_events', '__ogt_1p_data_v2', '__ccd_ga_first', '__set_product_settings', '__ccd_ga_regscope',
+  '__ccd_em_download', '__ccd_em_scroll', '__ccd_em_video', '__ccd_em_page_view', '__ccd_em_outbound_click', '__ccd_em_form',
+  '__ccd_em_site_search', '__ccd_conversion_marking', '__ccd_auto_redact', '__dest_ga', '__gct', '__ccd_ga_last']);
+
+export function lerDados(js) {
+  const start = js.indexOf('var data = ');
+  const end = start < 0 ? -1 : js.indexOf('\n};', start);
+  if (start < 0 || end < 0) return null;
+  try { return JSON.parse(js.slice(start + 'var data = '.length, end + 2)); } catch (e) { return null; }
+}
+
+// Devolve [{nome, estado: 'OK'|'PENDENTE'|'INCONCLUSIVO', obrigatorio, evidencia, onde}].
+export function avaliar(js) {
+  const out = [];
+  const add = (nome, estado, evidencia, onde, obrigatorio = true) => out.push({nome, estado, evidencia, onde, obrigatorio});
+  const data = lerDados(js);
+  const tags = data && data.resource && Array.isArray(data.resource.tags) ? data.resource.tags : null;
+  if (!tags) {
+    add('Formato do gtag.js reconhecido', 'INCONCLUSIVO', 'bloco "var data" ausente ou ilegível', 'conferir manualmente no painel');
+    return out;
+  }
+  const by = name => tags.filter(t => t && t.function === name);
+  const one = name => { const list = by(name); return list.length === 1 ? list[0] : (list.length ? 'repetida' : null); };
+
+  // Formato: só tags conhecidas, a tag da propriedade presente uma única vez, nenhum destino adicional.
+  const unknown = [...new Set(tags.map(t => t && t.function).filter(f => !KNOWN.has(f)))];
+  const dest = by('__dest_ga');
+  const ids = [...new Set((JSON.stringify(data.resource).match(/\b(?:AW|DC|GTM|GT|UA|G)-[A-Z0-9]{4,}\b/g) || []))];
+  const otherIds = ids.filter(i => i !== ID);
+  if (unknown.length) add('Só tags conhecidas no gtag.js', 'INCONCLUSIVO', 'tags desconhecidas: ' + unknown.join(', '), 'avaliar cada tag nova antes de publicar');
+  else add('Só tags conhecidas no gtag.js', 'OK', tags.length + ' tags, todas conhecidas', '');
+  if (dest.length !== 1 || dest[0].vtp_destinationId !== ID) add('Destino único ' + ID, 'INCONCLUSIVO', dest.length + ' tags __dest_ga', 'conferir a tag do Google');
+  else if (otherIds.length) add('Destino único ' + ID, 'PENDENTE', 'outros destinos na tag: ' + otherIds.join(', '), 'Tag do Google › Destinos (Google Ads, GTM etc.)');
+  else add('Destino único ' + ID, 'OK', 'nenhum outro destino (Google Ads, GTM, Floodlight)', '');
+
+  // Medição otimizada: emissor próprio quando o arquivo usa emissores; senão, o campo genérico.
+  const auto = one('__ogt_auto_events');
+  const usesEmitters = tags.some(t => t && /^__ccd_em_/.test(t.function));
+  const emitter = (nome, fn, field, onde, obrigatorio = true) => {
+    const list = by(fn);
+    const generic = auto && auto !== 'repetida' ? auto[field] : undefined;
+    const info = field + '=' + (generic === undefined ? 'ausente' : generic);
+    if (auto === 'repetida') return add(nome, 'INCONCLUSIVO', '__ogt_auto_events repetida', onde, obrigatorio);
+    if (list.length) return add(nome, 'PENDENTE', 'emissor ' + fn + ' presente (' + info + ')', onde, obrigatorio);
+    if (usesEmitters) return add(nome, 'OK', 'emissor ' + fn + ' ausente (informativo: ' + info + ')', '', obrigatorio);
+    if (generic === false) return add(nome, 'OK', info, '', obrigatorio);
+    if (generic === true) return add(nome, 'PENDENTE', info, onde, obrigatorio);
+    return add(nome, 'INCONCLUSIVO', 'sem emissores e ' + info, onde, obrigatorio);
+  };
+  emitter('Cliques de saída automáticos desligados', '__ccd_em_outbound_click', 'vtp_enableOutboundClick', 'Fluxo de dados › Medição otimizada › Cliques de saída');
+  emitter('Interações com formulários desligadas', '__ccd_em_form', 'vtp_enableForm', 'Fluxo de dados › Medição otimizada › Interações com formulários');
+  emitter('Páginas por mudança no histórico desligadas', '__ccd_em_page_view', 'vtp_enableHistoryEvents', 'Fluxo de dados › Medição otimizada › Visualizações de página › Mudanças no histórico');
+  emitter('Pesquisa no site desligada', '__ccd_em_site_search', 'vtp_enableSiteSearch', 'Fluxo de dados › Medição otimizada › Pesquisa no site', false);
+
+  // Dados fornecidos pelo usuário NA TAG. Dependência: com vtp_isEnabled=false, a detecção automática não roda,
+  // seja qual for vtp_isAutoEnabled. Com vtp_isEnabled=true, a detecção automática precisa estar false.
+  const pii = one('__ogt_1p_data_v2');
+  const piiOnde = 'Tag do Google › Configurações › dados fornecidos pelo usuário (detecção automática)';
+  if (pii === 'repetida') add('Detecção automática de dados do usuário desligada na tag', 'INCONCLUSIVO', '__ogt_1p_data_v2 repetida', piiOnde);
+  else if (!pii) add('Detecção automática de dados do usuário desligada na tag', 'OK', 'recurso ausente da tag (todas as tags são conhecidas)', '');
+  else if (typeof pii.vtp_isEnabled !== 'boolean' || typeof pii.vtp_isAutoEnabled !== 'boolean') add('Detecção automática de dados do usuário desligada na tag', 'INCONCLUSIVO', 'campos vtp_isEnabled/vtp_isAutoEnabled ausentes ou com tipo inesperado', piiOnde);
+  else if (pii.vtp_isEnabled === false) add('Detecção automática de dados do usuário desligada na tag', 'OK', 'vtp_isEnabled=false (o recurso inteiro está desligado na tag)', '');
+  else if (pii.vtp_isAutoEnabled === false) add('Detecção automática de dados do usuário desligada na tag', 'OK', 'vtp_isEnabled=true, vtp_isAutoEnabled=false', '');
+  else add('Detecção automática de dados do usuário desligada na tag', 'PENDENTE', 'vtp_isEnabled=true, vtp_isAutoEnabled=true' +
+    ['Email', 'Phone', 'Address'].map(k => ', auto' + k + '=' + pii['vtp_auto' + k + 'Enabled']).join(''), piiOnde);
+
+  // Ocultação: campos exatos da tag de ocultação.
+  const red = one('__ccd_auto_redact');
+  const redOnde = 'Fluxo de dados › Ocultar dados';
+  if (red === 'repetida') {
+    add('Ocultação de e-mail ligada', 'INCONCLUSIVO', '__ccd_auto_redact repetida', redOnde);
+    add('Ocultação do parâmetro de consulta "text"', 'INCONCLUSIVO', '__ccd_auto_redact repetida', redOnde);
+  } else {
+    if (!red) add('Ocultação de e-mail ligada', 'PENDENTE', 'tag de ocultação ausente', redOnde + ' › E-mail');
+    else if (red.vtp_redactEmail === true) add('Ocultação de e-mail ligada', 'OK', 'vtp_redactEmail=true', '');
+    else add('Ocultação de e-mail ligada', 'PENDENTE', 'vtp_redactEmail=' + JSON.stringify(red.vtp_redactEmail), redOnde + ' › E-mail');
+    const raw = red ? red.vtp_redactQueryParams : undefined;
+    if (!red || raw === undefined) add('Ocultação do parâmetro de consulta "text"', 'PENDENTE', 'nenhum parâmetro de consulta configurado', redOnde + ' › Parâmetros de consulta');
+    else if (typeof raw !== 'string') add('Ocultação do parâmetro de consulta "text"', 'INCONCLUSIVO', 'vtp_redactQueryParams com tipo inesperado: ' + typeof raw, redOnde);
+    else {
+      const list = raw.split(',').map(v => v.trim().toLowerCase()).filter(Boolean);
+      const rec = ['nome', 'name', 'email', 'e-mail', 'telefone', 'tel', 'phone', 'whatsapp', 'q', 's', 'search', 'query', 'busca'].filter(k => list.indexOf(k) === -1);
+      if (list.indexOf('text') !== -1) add('Ocultação do parâmetro de consulta "text"', 'OK', 'lista: ' + list.join(', '), '');
+      else add('Ocultação do parâmetro de consulta "text"', 'PENDENTE', 'lista sem "text": ' + (list.join(', ') || 'vazia'), redOnde + ' › Parâmetros de consulta');
+      add('Demais parâmetros recomendados ocultados', rec.length ? 'PENDENTE' : 'OK', rec.length ? 'faltam: ' + rec.join(', ') : 'todos', rec.length ? redOnde + ' › Parâmetros de consulta' : '', false);
+    }
+  }
+  return out;
+}
+
+async function main() {
+  let js;
+  try {
+    const res = await fetch('https://www.googletagmanager.com/gtag/js?id=' + ID, {headers: {'cache-control': 'no-cache'}});
+    if (!res.ok) throw Error('HTTP ' + res.status);
+    js = await res.text();
+  } catch (e) { console.error('Não foi possível baixar o gtag.js (' + e.message + ').'); process.exit(2); }
+  const r = avaliar(js);
+  for (const c of r) {
+    const tag = c.estado.padEnd(13);
+    console.log(tag + c.nome + (c.obrigatorio ? '' : ' (recomendado)') + '\n             ' + c.evidencia + (c.estado === 'OK' ? '' : '  →  ' + c.onde));
+  }
+  console.log('\nEsta é a configuração efetiva da TAG. A da propriedade (Administrador) não aparece aqui.');
+  console.log('Confirmação final: auditoria das requisições interceptadas (docs/politica-campanhas-ga4.md, seção 12).');
+  const req = r.filter(c => c.obrigatorio);
+  process.exit(req.some(c => c.estado === 'PENDENTE') ? 1 : req.some(c => c.estado === 'INCONCLUSIVO') ? 3 : 0);
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

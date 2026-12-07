@@ -5,17 +5,19 @@
 **Decisões do dono do site:**
 - campanhas: opção A, só valores previamente autorizados;
 - IDs de clique publicitários: opção A, todos descartados por enquanto;
-- referência: só categorias controladas;
-- início do GA4: falha segura;
+- referência: só categorias controladas, incluindo ferramentas de IA por hostname exato;
+- Perfil da Empresa no Google: URL exata autorizada (`google` / `organic` / `google_business_profile`);
+- início do GA4: falha segura, com a preparação isolada, sem GA4 na 404 e com nova limpeza a cada mudança de endereço;
 - links de WhatsApp: funcionamento nativo completo, com a coleta automática de cliques e formulários desligada no painel.
 
-**Fonte única:** `assets/site.js` (`campaignPolicy`, `clickIds` e `referrerPolicy`). As tabelas das seções 2, 3 e 5 repetem exatamente essas listas. O teste `scripts/test-orcamento.mjs` falha se código e documento divergirem.
+**Fonte única:** `assets/site.js` (`campaignPolicy`, `campaignPairs`, `clickIds`, `referrerPolicy`, `aiPolicy` e `appPolicy`). As tabelas das seções 2, 3 e 5 repetem exatamente essas listas. O teste `scripts/test-orcamento.mjs` falha se código e documento divergirem.
 
 ## 1. Regra
 
 1. **Nada é detectado ou adivinhado.** O site não tenta reconhecer nomes, telefones ou e-mails: ele aceita só valores de listas fechadas, e todo o resto é descartado.
 2. **Valor recusado some.** Ele nunca é trocado por outro valor, nem por uma campanha, origem ou sessão inventada.
 3. **Os `utm_*` valem em conjunto.** Sem `utm_source` **e** `utm_medium` aceitos, todos os `utm_*` daquela visita são descartados. Com os dois aceitos, cada um dos demais passa só se estiver na lista dele.
+   - Uma campanha aprovada vale só com a origem e a mídia para as quais foi aprovada (`campaignPairs`).
 4. **Maiúsculas, codificação e repetição:**
    - a comparação é feita depois de decodificar o valor (`%6F` vira `o`) e ignora maiúsculas;
    - o valor enviado é o da lista, sempre em minúsculas;
@@ -32,7 +34,7 @@
 |---|---|---|
 | `utm_source` | `google`, `bing`, `facebook`, `instagram`, `fb`, `ig`, `msg`, `an`, `meta`, `whatsapp`, `youtube` | Plataforma de origem. `fb`, `ig`, `msg` e `an` são os valores do parâmetro dinâmico `{{site_source_name}}` do Meta Ads |
 | `utm_medium` | `organic`, `cpc`, `paid`, `paid_social`, `social`, `referral`, `display`, `video`, `email` | Tipo de mídia, no vocabulário que o GA4 usa para os grupos de canais |
-| `utm_campaign` |  | Códigos de campanhas aprovadas. **Vazio:** nenhuma campanha aprovada ainda (veja a seção 4) |
+| `utm_campaign` | `google_business_profile` | Códigos de campanhas aprovadas (seção 4). `google_business_profile` só vale com `utm_source=google` e `utm_medium=organic` |
 | `utm_content` |  | Variações aprovadas de anúncio ou link. Vazio |
 | `utm_term` |  | Vazio de propósito: termo de pesquisa é texto livre. No Google Ads, os termos chegam ao GA4 pela vinculação das contas, sem passar pela URL |
 | `utm_id` |  | IDs de campanha aprovados. Vazio. Um ID de campanha do Google Ads tem 10 a 11 dígitos, o mesmo tamanho de um celular com DDD, então não há como aceitar "qualquer número" com segurança |
@@ -76,7 +78,7 @@ Qualquer outro ID não listado também é descartado, porque não está em nenhu
 ## 4. Como aprovar uma campanha nova
 
 1. Escolher um código curto, em minúsculas, sem nomes de pessoas, sem telefone e sem texto livre. Exemplo: `bf2027_cimento`.
-2. Acrescentar o código à lista em `assets/site.js` (`campaignPolicy`) **e** à tabela da seção 2, no mesmo commit.
+2. Acrescentar o código à lista em `assets/site.js` (`campaignPolicy`), com a origem e a mídia exigidas (`campaignPairs`), **e** à tabela da seção 2, no mesmo commit.
 3. Rodar `node scripts/test-orcamento.mjs`. Ele confere se código e documento estão iguais.
 4. Publicar **antes** de divulgar o link. Um link divulgado antes perde o código da campanha (fica só origem e mídia).
 
@@ -84,23 +86,36 @@ Qualquer outro ID não listado também é descartado, porque não está em nenhu
 
 **Google Ads:** ver a seção 3, item 6. UTM manual só com códigos aprovados.
 
-**Perfil da Empresa no Google:** **pendente.** As URLs do Perfil (botão "Site" e outros links) não estão no repositório. Enquanto elas não forem informadas:
-- `utm_source=google&utm_medium=organic` continuam aceitos;
-- o `utm_campaign` usado no Perfil é descartado, e a visita aparece como `google / organic`, sem a campanha.
-
-Basta informar as URLs exatas para os códigos entrarem na seção 2.
+**Perfil da Empresa no Google:** **aprovado em 07/12/2026.**
+- URL cadastrada no Perfil, conferida na auditoria administrativa: `https://narcisomaterial.com.br/?utm_source=google&utm_medium=organic&utm_campaign=google_business_profile`.
+- Os três valores passam exatamente como estão. Não há `utm_content`, `utm_term` nem `utm_id` nas URLs examinadas.
+- Se o Perfil ganhar outro link com outros códigos, eles precisam ser aprovados antes, pela regra acima.
 
 ## 5. Referência de origem
 
 O endereço de quem indicou a visita (`document.referrer`) **nunca** é enviado. O site o classifica numa categoria fixa:
 
+**Plataformas** (`referrerPolicy`): o domínio ou um subdomínio dele.
+
 | Categoria | Domínios reconhecidos (e seus subdomínios) | `page_referrer` enviado |
 |---|---|---|
-| `google` | `google.com`, `google.com.br`, `com.google.android.googlequicksearchbox` | `https://www.google.com/` |
+| `google` | `google.com`, `google.com.br` | `https://www.google.com/` |
 | `bing` | `bing.com` | `https://www.bing.com/` |
 | `facebook` | `facebook.com`, `fb.com`, `fb.me` | `https://www.facebook.com/` |
 | `instagram` | `instagram.com` | `https://www.instagram.com/` |
 | `whatsapp` | `whatsapp.com`, `wa.me` | `https://web.whatsapp.com/` |
+
+**Ferramentas de IA** (`aiPolicy`, para medir GEO e AEO): só o hostname exato. Subdomínios não contam, e esta lista é conferida antes da tabela acima.
+
+| Categoria | Hostnames exatos | `page_referrer` enviado |
+|---|---|---|
+| `chatgpt` | `chatgpt.com`, `chat.openai.com` | `https://chatgpt.com/` |
+| `gemini` | `gemini.google.com` | `https://gemini.google.com/` |
+| `perplexity` | `perplexity.ai`, `www.perplexity.ai` | `https://www.perplexity.ai/` |
+| `claude` | `claude.ai` | `https://claude.ai/` |
+| `copilot` | `copilot.microsoft.com` | `https://copilot.microsoft.com/` |
+
+**Aplicativos Android** (`appPolicy`): a referência `android-app://<pacote>` só é reconhecida pelo pacote exato. Hoje, só `com.google.android.googlequicksearchbox`, o app do Google, que vira `google`.
 
 Os outros casos:
 - **`outro`:** qualquer outro site. Nenhum `page_referrer`.
@@ -108,7 +123,14 @@ Os outros casos:
 - **`direct`:** sem referência. Nenhum `page_referrer`.
 
 **Regras:**
-- Um domínio só é reconhecido por igualdade ou como subdomínio. `notgoogle.com` e `google.com.exemplo.com` são `outro`.
+- **Plataformas:** um domínio só é reconhecido por igualdade ou como subdomínio. `notgoogle.com` e `google.com.exemplo.com` são `outro`. Só a própria empresa cria subdomínios de `google.com`, `facebook.com` etc.
+- **Ferramentas de IA:** só o hostname exato. `maria.chatgpt.com`, `chatgpt.com.exemplo.com`, `fake-claude.ai` e `claude.ai.exemplo.com` são `outro`.
+  - `gemini.google.com` é `gemini`. Outro subdomínio do Google, como `bard.google.com`, continua `google`.
+- **Esquemas:** só `http` e `https` para sites, e `android-app` só para os pacotes da lista. `ftp://www.google.com/` e `android-app://google.com/` são `outro`.
+- **Limites conhecidos:**
+  - o Copilot dentro do Bing (`bing.com/chat`) chega como `bing`, porque o caminho não é lido;
+  - as respostas de IA da busca do Google chegam como `google`;
+  - os apps de IA no celular só são reconhecidos se o pacote for acrescentado a `appPolicy`.
 - O `page_referrer` enviado é sempre a origem fixa da categoria, nunca o endereço real.
   - Assim, `l.facebook.com/l.php?u=...` vira `https://www.facebook.com/`.
   - Um subdomínio com nome ou telefone não sai.
@@ -117,7 +139,7 @@ Os outros casos:
 - **O `gtag.js` lê `document.referrer` por conta própria**, mesmo com `page_referrer` vazio. Isso foi verificado com a biblioteca real.
   - Por isso, antes de o `gtag.js` carregar, a página passa a expor em `document.referrer` só o valor da tabela, ou vazio.
   - Nenhum outro script do site usa `document.referrer`.
-- **Eventos do site:** o parâmetro existente `referrer_host` passa a levar a categoria (`google`, `bing`, `facebook`, `instagram`, `whatsapp`, `outro`, `interno` ou `direct`) em vez do domínio.
+- **Eventos do site:** o parâmetro existente `referrer_host` passa a levar a categoria (`google`, `bing`, `facebook`, `instagram`, `whatsapp`, `chatgpt`, `gemini`, `perplexity`, `claude`, `copilot`, `outro`, `interno` ou `direct`) em vez do domínio.
 
 ## 6. Endereço e início do GA4 (falha segura)
 
@@ -133,19 +155,36 @@ Antes de carregar o `gtag.js`, o site:
 
 **Se qualquer passo falhar, o GA4 não é iniciado naquela navegação.** Exemplos: navegador sem History API, erro de segurança ou endereço que não mudou.
 - O `gtag.js` não é carregado e nenhum evento é registrado.
+- O site também liga o desligamento oficial do Google Analytics (`window['ga-disable-G-QGH5GMDCHL'] = true`).
 - Formulários, calculadoras e WhatsApp funcionam normalmente.
 - Sem nada para limpar, a falta da History API não impede a medição.
 
+**Isolamento:** toda a preparação, incluindo os passos acima, a classificação da referência e a política de campanhas, roda dentro de um bloco protegido.
+- Um erro em qualquer ponto, como um navegador sem `URLSearchParams`, só desliga o Analytics daquela navegação.
+- Menu, formulários, calculadoras e WhatsApp são instalados de forma independente e continuam funcionando.
+
+**Depois do carregamento:** a mesma limpeza roda de novo:
+- quando o fragmento muda (`hashchange`);
+- ao voltar ou avançar (`popstate`);
+- quando a página volta do cache do navegador (`pageshow`);
+- **antes de cada evento** do site.
+
+Um fragmento digitado depois, como `#nome=...`, é retirado. Se a limpeza não se confirmar, ou se a referência deixar de ser a controlada, a medição para até o fim da navegação, com o desligamento oficial ativado.
+
+**Página 404: sem GA4.** O caminho digitado, que pode trazer e-mail ou telefone, continua na barra do navegador, e o `gtag.js` lê o endereço por conta própria (por exemplo, no diagnóstico `/td`). Por isso, a 404 não carrega o `gtag.js` nem registra eventos. A página e o WhatsApp funcionam normalmente.
+
 **Outros pontos verificados:**
 - Só `assets/site.js` inicia o GA4. Não há trecho do Google em nenhum HTML, e o `gtag.js` é inserido por esse script, depois da limpeza.
-- O site não usa `pushState`. A única mudança de histórico é a limpeza acima, antes do `gtag.js`.
-- **Páginas 404:** o `page_location` é `/404/`, nunca o caminho digitado.
+- O site não usa `pushState`. A única mudança de histórico é a limpeza acima.
+- A contagem automática de páginas por mudança no histórico está desligada no painel (seção 10).
 
 ## 7. Impacto na atribuição
 
 | Situação | Antes | Depois |
 |---|---|---|
-| Perfil da Empresa com `utm_source=google&utm_medium=organic` | Origem, mídia e campanha | Origem e mídia preservadas. A campanha é descartada até ser aprovada |
+| Perfil da Empresa (URL cadastrada) | `google / organic`, campanha `google_business_profile` | Igual: origem, mídia e campanha preservadas |
+| Ferramentas de IA (ChatGPT, Gemini, Perplexity, Claude, Copilot) | `chatgpt.com / referral` etc., quando o navegador envia a referência | `chatgpt.com / referral`, `gemini.google.com / referral`, `perplexity.ai / referral`, `claude.ai / referral` e `copilot.microsoft.com / referral`. Os subdomínios e caminhos de cada ferramenta ficam agrupados. O evento próprio guarda `referrer_host` com a categoria |
+| Link de ferramenta de IA com `utm_source=chatgpt.com` (sem `utm_medium`) | Regra antiga (formato de código) | UTM descartado: `chatgpt.com` não está na lista e falta `utm_medium`. A atribuição vem da referência, se houver. Sem referência, a visita aparece como direta. Ver a nota abaixo |
 | Busca orgânica no Google ou Bing (sem UTM) | `google / organic`, `bing / organic` | Igual |
 | Facebook e Instagram (links orgânicos, sem UTM) | `l.facebook.com / referral`, `l.instagram.com / referral` etc. | `facebook.com / referral` e `instagram.com / referral`: os subdomínios ficam agrupados. O canal continua sendo Organic Social |
 | Outros sites (`outro`) | `site.com / referral` | **`(direct) / (none)`** nos relatórios de aquisição. O evento próprio guarda `referrer_host=outro`, que permite contar essas visitas |
@@ -155,23 +194,29 @@ Antes de carregar o `gtag.js`, o site:
 | Link com `utm_campaign` não aprovado | Campanha enviada se tivesse "formato de código" | Campanha descartada. Origem e mídia ficam, se aprovadas |
 | `utm_source` desconhecido (por exemplo `insta`) | Enviado | Todos os `utm_*` descartados. O GA4 atribui pela categoria da referência |
 | `utm_term` ou `utm_content` com nome ou lista | **Enviado** (por exemplo `Maria_Silva`) | Descartado |
+| Página 404 | Medida, com `page_location=/404/` | **Não medida** |
 | Busca no endereço (`?q=...`) | **Enviada como `search_term`** pela busca no site automática do GA4 | Some do endereço antes de o GA4 carregar |
 
-**Leitura:** o único efeito visível nos relatórios de aquisição de hoje é que indicações de sites fora da lista passam a aparecer como acesso direto. Se esse grupo crescer, uma categoria nova pode ser aprovada na seção 5.
+**Leitura:**
+- O efeito mais visível nos relatórios de aquisição é que indicações de sites fora da lista passam a aparecer como acesso direto. Se esse grupo crescer, uma categoria nova pode ser aprovada na seção 5.
+- **Tráfego pago:** sem `gclid`, um clique pago do Google sem UTM aparece como `google / organic`. Um aumento de "orgânico" coincidente com anúncios ativos **não** comprova crescimento orgânico.
+- **IA:** a atribuição nativa depende de a ferramenta enviar a referência. O ChatGPT costuma acrescentar `utm_source=chatgpt.com` aos links, mas esse valor não está aprovado e chega sem `utm_medium`.
+  - Para aproveitá-lo, seria preciso aprovar uma regra própria, só para a origem, sem mídia.
+  - **Decisão pendente do dono.** Nada foi feito.
 
 ## 8. O que vai ao GA4
 
 | Dado | Regra no site |
 |---|---|
-| `page_location` | Caminho de uma rota do site (ou `/404/`) mais os `utm_*` aceitos. Nunca o endereço original nem o `#` |
+| `page_location` | Caminho de uma rota do site mais os `utm_*` aceitos. Nunca o endereço original nem o `#`. A 404 não é medida |
 | `page_referrer` | Só a origem fixa da categoria ou do próprio site (seção 5). Nada para `outro` e `direct` |
 | `page_title` | Título fixo da página |
 | `referrer_host` (eventos do site) | Só a categoria da seção 5 |
 | `whatsapp_click`, `quote_form_start`, `quote_request`, `contact_click`, `click_directions`, `select_content` | Só valores fixos do HTML ou de listas fechadas. Nunca o texto digitado, o nome, o bairro, as medidas, a lista de materiais ou a mensagem do WhatsApp |
-| Clique de saída automático (`click`, `link_url`) | **Depende do painel.** Os links de WhatsApp levam a mensagem no `href`, como sempre, para o pedido funcionar por qualquer caminho. Com "Cliques de saída" ligado, o GA4 pode coletar o `link_url` com o texto. **Precisa ficar desligado** (seção 10) |
-| Formulários automáticos (`form_start`, `form_submit`) | **Depende do painel.** Precisa ficar desligado (seção 10). Mesmo ligado, envia só o identificador e o destino do formulário (`https://wa.me/5527999259494` ou `/materiais/`), sem o conteúdo |
-| Dados fornecidos pelo usuário com detecção automática | **Depende do painel.** O recurso procura e-mails, telefones e endereços na página e os envia criptografados (hash). Precisa ficar desligado (seção 10) |
-| Busca no site automática (`view_search_results`) | Não ocorre: a busca do site não usa a URL, e parâmetros de busca são retirados do endereço |
+| Clique de saída automático (`click`, `link_url`) | **Desligado no painel** (seção 10). Os links de WhatsApp levam a mensagem no `href`, como sempre, para o pedido funcionar por qualquer caminho. Com "Cliques de saída" ligado, o GA4 poderia coletar o `link_url` com o texto. A ocultação do parâmetro `text` é a proteção complementar |
+| Formulários automáticos (`form_start`, `form_submit`) | **Desligado no painel** (seção 10). Ligado, enviaria só o identificador e o destino do formulário (`https://wa.me/5527999259494` ou `/materiais/`), sem o conteúdo. O `form_start` dos relatórios é histórico. O evento próprio do site é `quote_form_start` |
+| Dados fornecidos pelo usuário com detecção automática | **Propriedade: desligado. Tag publicada: ainda ligado** (seção 10). O recurso procura e-mails, telefones e endereços na página e os envia criptografados (hash). Nas requisições interceptadas, nenhum dado foi enviado |
+| Busca no site automática (`view_search_results`) | Desligada no painel. Além disso, a busca do site não usa a URL, e parâmetros de busca são retirados do endereço |
 
 **Links de WhatsApp:** o site não altera o `href` nem cancela o clique. O pedido vai completo por:
 - clique, Enter e toque;
@@ -201,36 +246,54 @@ Parâmetros aprovados. Todos são valores fixos do HTML, conferidos contra as li
 
 Feitas por quem administra a propriedade. **A publicação depende delas.** Nada aqui foi alterado pelo PR.
 
-1. **Medição otimizada** (Administrador › Fluxos de dados › Web › Medição otimizada):
-   - **Cliques de saída: desligar.** É o que impede o `link_url` com o texto do pedido;
-   - **Interações com formulários: desligar;**
-   - **Pesquisa no site:** recomendo desligar. O site não usa busca pela URL.
-2. **Ocultação de dados** (Fluxo de dados › Ocultar dados):
-   - **E-mail:** manter ligado (já está);
-   - **Parâmetros de consulta:** listar `text`, além de `nome`, `name`, `email`, `e-mail`, `telefone`, `tel`, `phone`, `whatsapp`, `q`, `s`, `search`, `query` e `busca`, como proteção complementar.
-3. **Coleta de dados fornecidos pelo usuário** (Administrador › Coleta de dados): **desligar a detecção automática.**
-   - Está ligada hoje, para e-mail, telefone e endereço. O recurso varre a página e os formulários e envia esses dados criptografados ao Google.
-   - Essa configuração não estava na lista combinada. Ela foi encontrada ao ler a configuração publicada e é necessária para cumprir a regra de não transmitir dados pessoais.
-4. **Dimensões personalizadas** (Administrador › Definições personalizadas, escopo Evento): `page_category`, `cta_location` e `cta_item`. Opcional: `referrer_host`, para contar as visitas `outro`.
-5. **Google Ads** (quando houver): seguir a seção 3 antes de anunciar.
+| # | Configuração | Onde | Exigência | Situação em 07/12/2026 |
+|---|---|---|---|---|
+| 1 | Cliques de saída | Fluxo de dados › Medição otimizada | **desligado** | Confirmado no painel (12h32) e na tag (13h30) |
+| 2 | Interações com formulários | Fluxo de dados › Medição otimizada | **desligado** | Confirmado no painel e na tag |
+| 3 | Visualizações de página por mudança no histórico | Fluxo de dados › Medição otimizada | **desligado** | Confirmado no painel e na tag |
+| 4 | Pesquisa no site | Fluxo de dados › Medição otimizada | recomendado desligar | Confirmado no painel e na tag |
+| 5 | Ocultação de e-mail | Fluxo de dados › Ocultar dados | **ligado** | Confirmado no painel e na tag |
+| 6 | Ocultação do parâmetro de consulta `text` | Fluxo de dados › Ocultar dados | **ligado** | Confirmado no painel e na tag |
+| 7 | Demais parâmetros: `nome`, `name`, `email`, `e-mail`, `telefone`, `tel`, `phone`, `whatsapp`, `q`, `s`, `search`, `query`, `busca` | Fluxo de dados › Ocultar dados | recomendado | Não configurados. O site já os retira do endereço antes do GA4 |
+| 8 | Coleta de dados fornecidos pelo usuário | Administrador › Coleta de dados | **desligado** | Confirmado no painel |
+| 9 | Detecção automática de dados fornecidos pelo usuário **na tag** | Configurações da tag do Google | **desligado** | **PENDENTE:** a tag publicada traz `vtp_isEnabled=true` e `vtp_isAutoEnabled=true` |
+| 10 | Dimensões `page_category`, `cta_location`, `cta_item` (escopo Evento) | Administrador › Definições personalizadas | registrar | Confirmado, sem duplicidade |
+| 11 | Google Ads | — | seguir a seção 3 antes de anunciar | Nenhum destino de Ads na tag |
 
-**Como confirmar:** `node scripts/verificar-ga4-painel.mjs`.
-- O script baixa o `gtag.js` público da propriedade, que embute a configuração atual, e mostra `OK` ou `PENDENTE` para os itens 1, 2 e 3. Não envia nenhum evento.
-- O Google guarda esse arquivo em cache por até 15 minutos.
-- **Limite:** o formato da chave de ocultação de parâmetros só será conhecido depois de configurado. Se o painel estiver certo e a linha continuar `PENDENTE`, o script precisa ser ajustado, e a confirmação fica pela auditoria de requisições (seção 12).
-- A pesquisa no site não aparece nesse arquivo e precisa ser conferida no painel.
-- **Situação em 07/12/2026:** os itens 1 (cliques de saída e formulários), 2 (parâmetro `text`) e 3 estão **PENDENTES**. O e-mail já está ocultado.
+**Propriedade × tag.** São configurações diferentes e não devem ser confundidas.
+- A **coleta de dados fornecidos pelo usuário** da propriedade (item 8) controla o processamento no GA4. Pela documentação da Admin API ([UserProvidedDataSettings](https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1alpha/UserProvidedDataSettings)), `automaticallyDetectedDataCollectionEnabled` só produz efeito com `userProvidedDataCollectionEnabled` ligado.
+- O `gtag.js` publicado, que roda no navegador do visitante, ainda traz o recurso ligado (item 9).
+- Nas requisições interceptadas não houve transmissão de dados do usuário. Mesmo assim, o item só vira `OK` quando a própria tag mostrar o recurso desligado.
+- **Não é preciso ligar a coleta principal para ver controles internos.**
+
+**Como confirmar:** `node scripts/verificar-ga4-painel.mjs` mostra a configuração **efetiva da tag**. Ele não envia eventos e não usa credenciais.
+- Cada linha lê um campo exato. Formato não reconhecido, tag desconhecida, tag repetida, destino adicional ou campo com tipo inesperado dão `INCONCLUSIVO`, nunca `OK`.
+- **Medição otimizada:** cada evento automático tem uma tag emissora própria (`__ccd_em_<recurso>`).
+  - Evidência: ao desligar as páginas por mudança no histórico, `__ccd_em_page_view` saiu do arquivo, enquanto o campo genérico `vtp_enableHistoryEvents` de `__ogt_auto_events` continuou `true`.
+  - Por isso, o verificador decide pelos emissores e mostra os campos genéricos só como informação.
+  - Se o arquivo não usar emissores, vale o campo genérico.
+- **Dados do usuário:** `vtp_isEnabled=false` basta. Com `vtp_isEnabled=true`, é preciso `vtp_isAutoEnabled=false`.
+- **Saída:** 0 = tudo OK; 1 = algo obrigatório pendente; 3 = nada pendente, mas algo inconclusivo; 2 = arquivo não baixado.
+- O Google guarda o arquivo em cache por até 15 minutos.
+- A configuração da propriedade (Administrador) não aparece no arquivo. Ela é conferida no painel ou pela Admin API, com credenciais, fora deste script.
+- **Confirmação final:** auditoria das requisições interceptadas (seção 12).
 
 ## 11. Testes
 
 `node scripts/test-orcamento.mjs`, sem navegador, cobre:
 - política de UTMs: casos aceitos e recusados, codificação, repetição e alfabetos diferentes;
 - descarte de todos os IDs de clique;
-- categorias de referência, incluindo subdomínios com nome e domínios parecidos;
+- categorias de referência, incluindo subdomínios com nome, domínios parecidos e ferramentas de IA;
 - limpeza do endereço e do fragmento;
 - falha segura: sem History API, com erro ou sem efeito;
+- página 404 sem GA4, com o desligamento oficial ativo e o pedido funcionando;
+- nova limpeza depois da carga: `hashchange`, `popstate`, `pageshow` e antes de cada evento, com a medição parando se a limpeza falhar;
+- isolamento: sem `URLSearchParams` ou com erro na preparação, os 5 formulários continuam funcionando, e o GA4 fica desligado;
+- campanha do Perfil da Empresa: aceita só com `google`/`organic`;
+- ferramentas de IA por hostname exato, esquemas e pacotes Android;
+- verificador do painel com configurações fictícias: nenhum `OK` sem o campo exato;
 - links de WhatsApp nativos, com eventos sem texto;
-- código e documento iguais (seções 2, 3, 5 e 9).
+- código e documento iguais (seções 2, 3, 5 e 9), incluindo as tabelas de IA e o pacote Android.
 
 A auditoria no navegador, com as requisições reais do GA4 interceptadas antes do envio, está na seção 12.
 
@@ -243,5 +306,6 @@ A auditoria no navegador, com as requisições reais do GA4 interceptadas antes 
 - **Nenhum evento chegou à propriedade de produção.**
 - Cada requisição ao Google é procurada pelos termos dos dados fictícios, já decodificados.
 - Todas as chaves de todas as requisições também são listadas, para achar dados criptografados (`em`, `ec_mode`), que não contêm o texto original.
+- A mesma visita é repetida contra o site em produção, para comparar.
 
 Os resultados da versão final estão em `docs/fase-3-piloto.md`, seção 4.

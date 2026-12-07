@@ -164,11 +164,13 @@ Só depois de aprovação, categoria a categoria.
 - `quote_category` (todos os 5 formulários) também passa por uma lista fechada por formulário, igual às opções do `<select>`. O teste confere que lista e HTML são iguais. Um valor fora da lista vira `outro`.
 - **Os campos do formulário nunca vão para o GA4:** texto digitado, lista, bairro, telefone e conteúdo da mensagem. Isso é verificado em `test-orcamento.mjs` e no teste de navegador.
 - **Privacidade:** a regra completa está em [politica-campanhas-ga4.md](politica-campanhas-ga4.md), com valores, impactos na atribuição e configurações obrigatórias do painel. Em resumo:
-  - campanhas só com valores autorizados;
+  - campanhas só com valores autorizados, incluindo a URL exata do Perfil da Empresa no Google (`google_business_profile`, só com `google`/`organic`);
   - IDs de clique publicitários descartados;
-  - referência só por categoria;
-  - GA4 iniciado só depois da limpeza confirmada do endereço e da referência (falha segura).
-- `referrer_host`, parâmetro já existente, passa a levar a categoria (`google`, `bing`, `facebook`, `instagram`, `whatsapp`, `outro`, `interno`, `direct`) em vez do domínio.
+  - referência só por categoria, incluindo ChatGPT, Gemini, Perplexity, Claude e Copilot por hostname exato;
+  - GA4 iniciado só depois da limpeza confirmada do endereço e da referência (falha segura), com a preparação isolada do resto do site;
+  - endereço limpo de novo a cada mudança (fragmento, voltar/avançar, cache) e antes de cada evento;
+  - página 404 sem GA4.
+- `referrer_host`, parâmetro já existente, passa a levar a categoria (`google`, `bing`, `facebook`, `instagram`, `whatsapp`, `chatgpt`, `gemini`, `perplexity`, `claude`, `copilot`, `outro`, `interno`, `direct`) em vez do domínio.
 - Clique no WhatsApp e envio do formulário são **intenção** (`lead_stage`), não venda nem orçamento recebido.
 - As outras páginas continuam enviando exatamente os mesmos parâmetros de antes.
 
@@ -184,10 +186,10 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 | Teste | O que cobre |
 |---|---|
 | `node scripts/test-categoria-piloto.mjs` | Preservação de SEO e conteúdo, `FAQPage` igual ao visível, links obrigatórios, `data-cta` na lista, cada WhatsApp com o próprio ancestral `data-cta`, rótulos ligados a campos existentes, mensagem de erro associada, ids exigidos pelos scripts, frase de frete exatamente uma vez, ausência de preço, avaliação, horário, estoque e condição comercial nova |
-| `node scripts/test-orcamento.mjs` | 5 formulários: mensagens, campos vazios, mensagem de erro da alvenaria, duplicidade, origem do pedido, listas fechadas (`page_category`, `cta_item`, `quote_category`), sincronia das listas com o HTML e privacidade. Também:<br>- a política de campanha: casos aceitos e recusados, codificação e repetição;<br>- o descarte de todos os IDs de clique;<br>- as categorias de referência;<br>- a limpeza do endereço e do fragmento;<br>- a falha segura (sem History API, com erro ou sem efeito);<br>- os links de WhatsApp nativos, com eventos sem texto;<br>- a igualdade entre o código e as tabelas de `politica-campanhas-ga4.md` |
+| `node scripts/test-orcamento.mjs` | 5 formulários: mensagens, campos vazios, mensagem de erro da alvenaria, duplicidade, origem do pedido, listas fechadas (`page_category`, `cta_item`, `quote_category`), sincronia das listas com o HTML e privacidade. Também:<br>- a política de campanha: casos aceitos e recusados, codificação e repetição;<br>- o descarte de todos os IDs de clique;<br>- as categorias de referência;<br>- a limpeza do endereço e do fragmento;<br>- a falha segura (sem History API, com erro ou sem efeito);<br>- a 404 sem GA4;<br>- a nova limpeza depois da carga (`hashchange`, `popstate`, `pageshow`, antes de cada evento) e o desligamento oficial;<br>- o isolamento (sem `URLSearchParams`: formulários funcionando, sem GA4);<br>- a campanha do Perfil da Empresa só com `google`/`organic`;<br>- as ferramentas de IA por hostname exato e os domínios parecidos;<br>- o verificador do painel sem falso `OK`;<br>- os links de WhatsApp nativos, com eventos sem texto;<br>- a igualdade entre o código e as tabelas de `politica-campanhas-ga4.md` |
 | `node scripts/test-seo-regression.mjs` | 33 páginas, 412 verificações, com 5 aprovações "Fase 3" só para esta página |
 | `test-home-busca`, `test-home-preservacao`, `test-guia-obra` | A home e as calculadoras não mudaram |
-| `node scripts/verificar-ga4-painel.mjs` | Configurações obrigatórias do painel do GA4, lidas do `gtag.js` público da propriedade. Não envia eventos |
+| `node scripts/verificar-ga4-painel.mjs` | Configuração **efetiva da tag** do GA4, lida de campos exatos do `gtag.js` público. Resultado `OK`, `PENDENTE` ou `INCONCLUSIVO`: formato, tag ou destino desconhecido nunca vira `OK`. Não envia eventos. A lógica é testada em `test-orcamento.mjs` com configurações fictícias |
 
 **Navegador**, local, com GA e WhatsApp bloqueados:
 - a 390 px, 13 dos 14 links de WhatsApp clicados por script: os 11 do conteúdo e da barra (com `data-cta`), mais o telefone da faixa superior (oculto nessa largura) e o ícone do rodapé, sem posição. Todos enviam `whatsapp_click` com `page_category`, e os 11 também com `cta_location` e, nos cartões, `cta_item` corretos;
@@ -199,29 +201,51 @@ Sem o registro, os dados só aparecem no DebugView e nas explorações a partir 
 - as 33 páginas carregadas com parâmetros e fragmento fictícios: nenhum erro de JavaScript, endereço limpo em todas e links de WhatsApp com a mensagem completa;
 - WhatsApp aberto com a mensagem completa em nova aba e na mesma aba, e `href` completo na página (menu de contexto, cópia, arraste).
 
-**Requisições reais do GA4** (07/12/2026). O `gtag.js` verdadeiro foi usado, e todas as requisições foram interceptadas e canceladas antes do envio, com o método da seção 12 de `politica-campanhas-ga4.md`.
+**Requisições reais do GA4** (07/12/2026, 13h30, depois da auditoria administrativa do painel).
+- O `gtag.js` verdadeiro foi usado, com a configuração atual da propriedade.
+- Todas as requisições ao Google e ao WhatsApp foram interceptadas e **canceladas antes de sair da máquina**, com o método da seção 12 de `politica-campanhas-ga4.md`.
+- Todos os dados são fictícios.
 
-Visita de teste:
-- `utm_campaign`, `utm_term`, `utm_content` e `utm_id` não aprovados;
-- `utm_source` repetido com nome;
-- `gclid=Maria_Silva_27-90000-0000`, `msclkid` e `fbclid`;
-- `nome`, `email`, `tel` e `q`;
-- fragmento `#nome=Joana%20Sentinela&tel=...`.
+Visita de teste: `utm_*` não aprovados, `utm_source` repetido com nome, `gclid=Maria_Silva_27-90000-0000`, `msclkid`, `fbclid`, `nome`, `email`, `tel`, `q` e o fragmento `#nome=Joana%20Sentinela&tel=...`.
 
-Na página, foram digitados busca, nome, bairro, e-mail, telefone e endereço nos formulários, e foram clicados os botões de WhatsApp: clique, Ctrl, botão do meio e mesma aba. A calculadora de concreto foi usada antes do clique no WhatsApp.
+Na página foram feitos:
+- busca, nome, bairro, e-mail, telefone e endereço digitados e enviados nos formulários;
+- WhatsApp com clique, Ctrl+clique e botão do meio.
 
-| Referência da visita | `dl` (endereço enviado) | `dr` (referência enviada) | Termos fictícios nas requisições ao Google |
-|---|---|---|---|
-| `https://joana-sentinela-27999990000.exemplo.com/perfil?email=...` | `/...?utm_source=google&utm_medium=organic` | nenhuma | nenhum |
-| `https://www.google.com.br/search?q=joana+sentinela+...` | igual | `https://www.google.com/` | nenhum |
-| sem referência | igual | nenhuma | nenhum |
+| Cenário | `dl` enviado | `dr` enviado | Eventos | Termos fictícios nas requisições |
+|---|---|---|---|---|
+| Categoria, referência Google com busca | `/materiais/construcao-alvenaria/?utm_source=google&utm_medium=organic` | `https://www.google.com/` | `page_view`, `whatsapp_click` ×3, `quote_form_start`, `quote_request` | nenhum |
+| Categoria, ChatGPT com caminho e busca | igual | `https://chatgpt.com/` | `page_view`, `whatsapp_click` | nenhum |
+| Categoria, subdomínio com nome e telefone | igual | nenhum | `page_view`, `whatsapp_click` | nenhum |
+| Categoria, `#nome=...&tel=...` digitado depois da carga | igual. O fragmento saiu da barra, e a âncora `#orcamento` ficou | nenhum | `page_view`, `whatsapp_click` | nenhum |
+| Home, URL exata do Perfil da Empresa | `/?utm_source=google&utm_medium=organic&utm_campaign=google_business_profile` | `https://www.google.com/` | `page_view`, `quote_form_start`, `quote_request` | nenhum |
+| 404 com e-mail e telefone no caminho | **nenhuma requisição ao Google**: `gtag.js` não carregado, fila vazia, desligamento oficial ativo | — | — | nenhum |
+| Tintas, formulário de outra página | `/materiais/tintas/` | nenhum | `page_view`, `quote_form_start`, `quote_request` | nenhum |
 
 Resultado das verificações:
-- **Endereço:** o endereço final da página ficou sem fragmento, sem IDs de clique e sem parâmetros recusados.
-- **Chaves das requisições:** todas foram listadas, e nenhuma é de dado criptografado (`em`, `ec_mode`). Os únicos destinos foram `/g/collect` e o diagnóstico `/td`, que leva só domínio e caminho.
-- **Eventos automáticos:** com a configuração atual do painel, a biblioteca do Google **não** emitiu `click` de saída nem `form_start` em nenhum caso, nem com o build de produção.
-  - Na madrugada anterior, com a mesma configuração, ela emitiu os dois, e o `link_url` levava `?text=`.
-  - **O comportamento do Google varia.** Por isso, a proteção do texto do WhatsApp depende das configurações do painel (seção 8).
+- **Sem eventos automáticos de saída ou de formulário:** nenhum `click` de saída, `form_start` ou `form_submit` automático em nenhum cenário.
+- **Sem dados do usuário:** nenhuma chave de dados fornecidos pelo usuário (`em`, `ec_mode` ou `user_data`), mesmo com e-mail, telefone e endereço fictícios enviados nos formulários.
+  - As chaves presentes são as da biblioteca: `_eu`, `gcd`, `pscdl` e as demais de sessão e dispositivo.
+- **Destinos:** `/g/collect` e o diagnóstico `googletagmanager.com/a`, os dois sem termos fictícios.
+  - Cada evento aparece nos dois endereços de coleta do Google (`google-analytics.com` e `google.com`). Isso também acontece com o site em produção.
+
+**Comparação com o site em produção, mesma visita e mesma interceptação:** a produção hoje envia ao Google:
+- o endereço com nome, telefone, IDs de clique e UTMs não aprovados (`dl` com `tel=27999990000`, `utm_term=Maria_Silva` etc.);
+- a referência completa, como o subdomínio com o nome;
+- na 404, o telefone digitado no caminho.
+
+O PR elimina os três casos.
+
+**`form_start` e `quote_form_start`:**
+- Nenhum HTML do site, nem em produção, tem Google Tag Manager ou outra tag. O único destino configurado na tag é `G-QGH5GMDCHL`.
+- O código do site não envia `form_start`. O `form_start` que aparece nos relatórios é o evento automático da medição otimizada, cujo desligamento no painel foi confirmado na auditoria administrativa de 07/12/2026.
+  - Na madrugada anterior, ele ainda disparava nos testes.
+  - Hoje, o emissor não existe mais na tag publicada.
+  - Os registros são históricos.
+- `quote_form_start` é o evento próprio do site: dispara na primeira digitação num dos 5 formulários, em produção e no PR. Isso foi conferido nas requisições interceptadas da home e da página de tintas.
+  - A falta de registros recentes é compatível com pouca digitação nos formulários: a maioria dos pedidos usa os botões de WhatsApp.
+  - Não há defeito na instrumentação.
+  - Nenhuma conversão fictícia foi enviada.
 
 ## 5. Mudanças que valem para todas as páginas
 
@@ -236,6 +260,10 @@ Resultado das verificações:
   - A referência vira uma categoria fixa. A página também expõe só esse valor em `document.referrer`, porque o `gtag.js` lê esse campo por conta própria.
   - O endereço é limpo antes de o `gtag.js` carregar. O `#` só fica se for uma âncora existente.
   - Se a limpeza não puder ser confirmada, o GA4 não inicia naquela navegação, e o resto do site funciona normalmente.
+  - A preparação do GA4 é isolada: um erro nela só desliga o Analytics. Formulários, calculadoras, menu e WhatsApp continuam funcionando.
+  - Depois da carga, o endereço é limpo de novo a cada mudança e antes de cada evento. Se não der, a medição para, com o desligamento oficial do Google Analytics.
+  - **A página 404 deixa de ser medida**, porque o caminho digitado ficaria visível para a tag.
+  - Ferramentas de IA viram categorias próprias. O Perfil da Empresa no Google mantém a campanha.
 - **Links de WhatsApp:** nativos, como em produção, com a mensagem no `href`.
   - O site só mede o clique e nunca altera nem cancela a navegação.
   - O botão do meio do mouse agora também gera `whatsapp_click`. Antes não era medido.
@@ -253,7 +281,7 @@ Resultado das verificações:
 - Mediana de 7 a 9 cargas.
 - GA, WhatsApp e o script de colaboração da Netlify bloqueados. Esse script só existe no preview.
 - A home serve de controle: só a troca de arquivos de estilo a diferencia.
-- Medido em 07/12/2026, versão `704ef5b`. São medições de laboratório, não dados de usuários reais.
+- Medido em 07/12/2026, versões `704ef5b` (primeira tabela) e `0964b05` (tabela final, com o `sizes` ajustado). São medições de laboratório, não dados de usuários reais.
 
 | Página | Largura | Produção (LCP) | Preview (LCP) | Diferença | Transferido | CLS |
 |---|---|---|---|---|---|---|
@@ -262,6 +290,19 @@ Resultado das verificações:
 | Alvenaria | 1440 px, CPU normal | 2036 ms (imagem) | 1816 ms (imagem) | **−220 ms** | 224 → 192 KB | 0 → 0 |
 | Home, controle | 390 px | 1980 ms | 2008 ms | +28 ms | 381 → 386 KB | 0 |
 | Home, controle | 1440 px | 2440 ms | 2420 ms | −20 ms | 365 → 370 KB | 0,009 |
+
+**Medição final** (`0964b05`, mesma rede e mesmo método):
+
+| Página | Largura | Produção (LCP) | Preview (LCP) | Diferença |
+|---|---|---|---|---|
+| Alvenaria | 390 px, CPU 4×, 9 cargas | 2108 ms | 2236 ms | +128 ms. Em outra rodada de 7 cargas: 2072 → 2084 ms, +12 ms |
+| Alvenaria | 1440 px, CPU 4× | 2436 ms | 2600 ms | +164 ms. Antes do ajuste: +264 ms |
+| Alvenaria | 1440 px, CPU normal, 9 cargas | 2064 ms | 1836 ms | **−228 ms** |
+| Home, controle | 390 px, 9 cargas | 2100 ms | 2112 ms | +12 ms |
+| Home, controle | 1440 px | 2248 ms | 2284 ms | +36 ms |
+
+- A primeira rodada da home a 390 px deu +332 ms, com amostras em dois patamares nas duas versões. A repetição com 9 cargas deu empate, então era ruído.
+- As mudanças seguintes, em `site.js` (privacidade), rodam depois da primeira pintura, porque o script é `defer`. Elas não mudam o HTML nem o CSS.
 
 **Investigação do aumento de LCP.** Testes A/B com o HTML reescrito só no navegador do teste. Nada foi publicado.
 
@@ -298,23 +339,41 @@ Resultado das verificações:
 | Implementação, rodada 1 | high | 01a24dc4 | Reprovado, 7 achados, corrigidos em `c46ce19` |
 | Implementação, rodada 2 | high | 01a24dcc | Reprovado: rolagem do foco, testes e documentos. Corrigido em `64862d9` |
 | Auditoria final | xhigh | 01a24deb | Reprovado: 2 bloqueios (UTM e menu). Menu corrigido em `17151e6`; UTM resolvido em `2e102be` (opção A) |
+| Auditoria final 2 | xhigh | 01a24eab | Reprovado: referência lida pelo `gtag.js`, texto do WhatsApp em cliques automáticos, IDs de clique e falha segura. Corrigido em `0964b05` |
+| Auditoria final 3 | xhigh | 01a2508e | Reprovado. Resolvidos: WhatsApp nativo, IDs de clique e `sizes`. Bloqueios: verificador com falso `OK` possível, 404 com o caminho visível à tag, endereço não revalidado depois da carga e falha anterior à limpeza desligando os formulários. Corrigidos no commit seguinte |
 
 ## 8. Condições para publicar e pendências
 
-**Bloqueiam a publicação.** São configurações do painel do GA4, feitas por quem administra a propriedade. Estão detalhadas na seção 10 de [politica-campanhas-ga4.md](politica-campanhas-ga4.md) e são conferidas com `node scripts/verificar-ga4-painel.mjs`. Em 07/12/2026, todas estavam **pendentes**:
+**Painel do GA4: auditoria administrativa de 07/12/2026, 12h32**, feita por quem administra a propriedade (563369120, fluxo 16304228679). Confirmados:
+- cliques de saída, interações com formulários, pesquisa no site e páginas por mudança no histórico **desligados**;
+- ocultação de e-mail e do parâmetro `text` **ligadas**;
+- coleta de dados fornecidos pelo usuário **desligada** na propriedade;
+- dimensões `page_category`, `cta_location` e `cta_item` registradas;
+- `quote_request` como evento principal.
 
-1. desligar **Cliques de saída** na medição otimizada;
-2. desligar **Interações com formulários** na medição otimizada;
-3. ocultar o parâmetro de consulta **`text`**, e os demais da lista;
-4. desligar a **detecção automática de dados fornecidos pelo usuário**: e-mail, telefone e endereço.
-   - Encontrada nesta rodada, ao ler a configuração publicada.
-   - Não estava na lista combinada, mas é necessária para não transmitir dados pessoais.
+**Conferência técnica independente, 13h30** (`node scripts/verificar-ga4-painel.mjs` e requisições interceptadas, seção 4):
 
-Depois de configurar, rodar o verificador e repetir a auditoria de requisições.
+| Configuração | Tag publicada | Requisições interceptadas |
+|---|---|---|
+| Cliques de saída | OK: emissor ausente | nenhum `click` automático |
+| Interações com formulários | OK: emissor ausente | nenhum `form_start` ou `form_submit` |
+| Páginas por mudança no histórico | OK: emissor removido depois da mudança no painel | — |
+| Ocultação do parâmetro `text` e de e-mail | OK: `text` e e-mail | — |
+| Destino único, sem Google Ads ou GTM | OK | só `G-QGH5GMDCHL` |
+| **Detecção automática de dados do usuário** | **PENDENTE**: a tag ainda traz `vtp_isEnabled=true` e `vtp_isAutoEnabled=true` | nenhum dado do usuário enviado, mesmo com e-mail, telefone e endereço fictícios enviados nos formulários |
+
+**O que falta (administrativo):** a configuração de dados fornecidos pelo usuário **da tag** ainda está ligada, embora a da propriedade esteja desligada.
+- Pela documentação da Admin API, a detecção automática só produz efeito com a coleta principal ligada. Isso fala do processamento na propriedade.
+- O arquivo que roda no navegador ainda tem o recurso ligado.
+- Recomendação: localizar o controle nas configurações da **tag do Google** (não da propriedade) e rodar o verificador até o item virar `OK`.
+- **Alternativa, por decisão do dono:** aceitar como evidência as requisições interceptadas, que não mostraram transmissão.
+
+**Decisões pendentes (não bloqueiam):**
+- **`utm_source=chatgpt.com`:** o ChatGPT costuma acrescentar esse parâmetro aos links, sem `utm_medium`. Hoje ele é descartado, e a atribuição vem da referência, quando enviada. Aceitá-lo exige uma regra própria, só para a origem. Veja a seção 7 da política.
+- **Ocultação complementar dos demais parâmetros** (`nome`, `email`, `tel`, `q` etc.): recomendada. O site já os retira do endereço antes de o GA4 carregar.
 
 **Não bloqueiam:**
-- **URLs do Perfil da Empresa no Google.** Até serem informadas, `google / organic` continua aceito, e a campanha do Perfil é descartada. Veja a seção 4 da política.
-- **Dimensões:** registrar `page_category`, `cta_location` e `cta_item`. Desligar a pesquisa no site é recomendado.
+- **Search Console:** diagnóstico inicial em [diagnostico-search-console-2026-12.md](diagnostico-search-console-2026-12.md), para uma correção futura de SEO técnico, fora deste PR.
 - **Cabeçalho fixo:** plano em [cabecalho-fixo-plano.md](cabecalho-fixo-plano.md), para uma etapa isolada.
 - **LCP com CPU 4× mais lenta:** a diferença restante vem do conteúdo indexável a mais (seção 6) e foi mantida, como aprovado.
 - **Teto do `srcset` do hero (960w):** é anterior a esta rodada.
@@ -333,6 +392,8 @@ Depois de configurar, rodar o verificador e repetir a auditoria de requisições
   - os `utm_*` e os IDs de clique voltam à regra antiga;
   - a referência volta a ser enviada como domínio;
   - o endereço deixa de ser limpo;
-  - a falha segura deixa de existir.
+  - a falha segura deixa de existir;
+  - a 404 volta a ser medida com o caminho digitado visível à tag;
+  - as categorias de IA e a campanha do Perfil da Empresa deixam de existir.
 - As configurações do painel do GA4 não dependem do código e continuam valendo.
 - A baseline de SEO volta junto com o revert, porque as aprovações "Fase 3" estão no mesmo PR.

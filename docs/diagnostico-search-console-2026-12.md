@@ -1,0 +1,53 @@
+# Diagnóstico inicial do Search Console (somente leitura)
+
+**Data:** 07/12/2026. **Escopo:** diagnóstico, sem nenhuma correção. Nada foi alterado no site, nas URLs ou na Netlify. Serve de base para uma etapa futura de SEO técnico, separada do PR #14.
+
+**Origem dos achados:** auditoria administrativa do Search Console (07/12/2026, 12h32).
+- 20 URLs indexadas e 17 não indexadas:
+  - 13 com erro de redirecionamento, detectados a partir de 10/11/2026;
+  - 2 com redirecionamento;
+  - 2 detectadas e ainda não indexadas.
+- Sitemap processado, com 33 URLs.
+- Homepage indexada, com solicitação de indexação feita.
+- Registros de 404 em `/assets/og-image.jpg`, `/favicon.ico` e arquivos `apple-app-site-association`.
+
+**Método da verificação:**
+- Requisições `GET` ao site público, seguindo cada redirecionamento manualmente até 10 saltos.
+- Para cada URL: status HTTP, cadeia, loop, `canonical`, `meta robots` e o destino final.
+- O código está no histórico desta etapa (script de leitura, fora do repositório).
+
+## 1. Situação atual, conferida em 07/12/2026
+
+| Verificação | Resultado |
+|---|---|
+| 33 URLs do sitemap | Todas com **200 direto**, `canonical` igual à própria URL e `index,follow`. Nenhuma URL do sitemap redireciona |
+| Variante sem barra final das 32 URLs internas | **Um único 301** para a URL com barra, que responde 200. Sem cadeia e sem loop |
+| `http://` → `https://` (domínio principal) | Um 301 |
+| `https://www.` → domínio principal | Um 301 |
+| `http://www.` → domínio principal | **Dois saltos**: `http://www` → `https://www` → domínio principal. A Netlify força o HTTPS antes da regra do `netlify.toml`. Não é erro: o Google segue até 10 saltos |
+| `narcisomaterial.netlify.app` (http e https) | 301 para o domínio principal. Pelo `http`, também em dois saltos |
+| Maiúsculas (`/MATERIAIS/`) e barra dupla (`/materiais//`) | Um 301 para a forma correta |
+| `/index.html` e `/<pasta>/index.html` | **200 sem redirecionamento**: conteúdo duplicado acessível. O `canonical` aponta para a URL com barra, o que resolve para o Google |
+| Loops | **Nenhum** em todas as variantes testadas |
+| Links internos das 33 páginas | Todos apontam para a URL final, sem redirecionamento nem erro |
+
+## 2. Erros históricos × problemas atuais
+
+| Achado do Search Console | Situação hoje | Classificação |
+|---|---|---|
+| 13 erros de redirecionamento, desde 10/11/2026 | Nenhum loop, cadeia longa ou destino inválido nas URLs do sitemap e nas variantes sem barra.<br>As regras de domínio do `netlify.toml` foram alteradas em 08/11/2026 (`3e1035d` e `c2ec889`), dois dias antes da primeira detecção.<br>A configuração de domínio da Netlify não pôde ser conferida em modo de leitura | **Provavelmente histórico.** Só se confirma com a lista exata das 13 URLs. As URLs de ofertas e artigos fora do sitemap não foram testadas, porque não estão na lista recebida |
+| 2 páginas com redirecionamento (exemplos sem barra final) | Cada uma faz um único 301 para a URL final | **Esperado.** Não é erro. O Google indexa a URL final |
+| `/materiais/` e `/material-de-construcao-perto-de-mim/` detectadas e não indexadas | Ambas com 200, `canonical` própria, `index,follow` e presentes no sitemap | **Não é problema técnico.** Estão aguardando o rastreamento. Podem ter indexação solicitada |
+| 404 em `/assets/og-image.jpg` | Continua 404. Nenhuma página cita mais o arquivo: a imagem de compartilhamento padrão é `og-narciso.jpg`, e a referência antiga saiu em 07/11/2026 (`4201d99`) | **Histórico.** Sem efeito para usuários |
+| 404 em `/favicon.ico` | Continua 404. As páginas declaram `/assets/logo.webp` como ícone, mas navegadores e robôs pedem `/favicon.ico` por padrão | **Atual, baixo impacto.** Correção futura: publicar um `favicon.ico` |
+| 404 em `apple-app-site-association`, na raiz e em `/.well-known/` | Continua 404 | **Esperado.** O arquivo só existe para quem tem app iOS. Pedidos automáticos da Apple, sem efeito em SEO |
+
+## 3. Para a correção futura (não feita)
+
+1. **Pedir ao Search Console a lista exata das 13 URLs** com erro de redirecionamento e testar cada uma.
+   - Se todas responderem como acima, usar "Validar correção" no relatório.
+   - **Não criar redirecionamentos genéricos para a homepage.**
+2. Publicar um `favicon.ico`, sem mudar o logotipo, gerado a partir do ícone atual.
+3. Opcional: `http://www` direto para o domínio principal num único salto. Depende da configuração de domínio da Netlify, que não foi alterada.
+4. Opcional: redirecionar `/index.html` e `/<pasta>/index.html` para a URL com barra. Hoje o `canonical` já resolve.
+5. Solicitar a indexação de `/materiais/` e `/material-de-construcao-perto-de-mim/` depois de qualquer mudança relevante nelas.
