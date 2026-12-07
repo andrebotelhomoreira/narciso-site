@@ -225,7 +225,7 @@ Um fragmento digitado depois, como `#nome=...`, é retirado. Se a limpeza não s
 | `whatsapp_click`, `quote_form_start`, `quote_request`, `contact_click`, `click_directions`, `select_content` | Só valores fixos do HTML ou de listas fechadas. Nunca o texto digitado, o nome, o bairro, as medidas, a lista de materiais ou a mensagem do WhatsApp |
 | Clique de saída automático (`click`, `link_url`) | **Desligado no painel** (seção 10). Os links de WhatsApp levam a mensagem no `href`, como sempre, para o pedido funcionar por qualquer caminho. Com "Cliques de saída" ligado, o GA4 poderia coletar o `link_url` com o texto. A ocultação do parâmetro `text` é a proteção complementar |
 | Formulários automáticos (`form_start`, `form_submit`) | **Desligado no painel** (seção 10). Ligado, enviaria só o identificador e o destino do formulário (`https://wa.me/5527999259494` ou `/materiais/`), sem o conteúdo. O `form_start` dos relatórios é histórico. O evento próprio do site é `quote_form_start` |
-| Dados fornecidos pelo usuário com detecção automática | **Propriedade: desligado. Tag publicada: ainda ligado** (seção 10). O recurso procura e-mails, telefones e endereços na página e os envia criptografados (hash). Nas requisições interceptadas, nenhum dado foi enviado |
+| Dados fornecidos pelo usuário com detecção automática | **Desligado na propriedade e na tag** (versão 2 da tag, 07/12/2026, seção 10). Ligado, o recurso procuraria e-mails, telefones e endereços na página e os enviaria criptografados (hash). O site não envia `user_data` manualmente |
 | Busca no site automática (`view_search_results`) | Desligada no painel. Além disso, a busca do site não usa a URL, e parâmetros de busca são retirados do endereço |
 
 **Links de WhatsApp:** o site não altera o `href` nem cancela o clique. O pedido vai completo por:
@@ -264,16 +264,16 @@ Feitas por quem administra a propriedade. **A publicação depende delas.** Nada
 | 4 | Pesquisa no site | Fluxo de dados › Medição otimizada | recomendado desligar | Confirmado no painel e na tag |
 | 5 | Ocultação de e-mail | Fluxo de dados › Ocultar dados | **ligado** | Confirmado no painel e na tag |
 | 6 | Ocultação do parâmetro de consulta `text` | Fluxo de dados › Ocultar dados | **ligado** | Confirmado no painel e na tag |
-| 7 | Demais parâmetros: `nome`, `name`, `email`, `e-mail`, `telefone`, `tel`, `phone`, `whatsapp`, `q`, `s`, `search`, `query`, `busca` | Fluxo de dados › Ocultar dados | recomendado | Não configurados. O site já os retira do endereço antes do GA4 |
+| 7 | Demais parâmetros | Fluxo de dados › Ocultar dados | recomendado | Versão 2: 16 chaves na tag (`text`, `nome`, `name`, `email`, `telefone`, `phone`, `celular`, `cpf`, `endereco`, `address`, `mensagem`, `message`, `contato`, `contact`, `password`, `token`). Fora da lista: `e-mail`, `tel`, `whatsapp`, `q`, `s`, `search`, `query`, `busca`. O site já retira do endereço todo parâmetro fora da lista de campanhas antes do GA4 |
 | 8 | Coleta de dados fornecidos pelo usuário | Administrador › Coleta de dados | **desligado** | Confirmado no painel |
-| 9 | Detecção automática de dados fornecidos pelo usuário **na tag** | Configurações da tag do Google | **desligado** | **PENDENTE:** a tag publicada traz `vtp_isEnabled=true` e `vtp_isAutoEnabled=true` |
+| 9 | Dados fornecidos pelo usuário **na tag** (recurso e detecção automática) | Configurações da tag do Google | **desligado** | **Confirmado na tag** (versão 2, 14h32): `vtp_isEnabled=false`, e o modelo servido encerra antes de ler a detecção automática. Antes: `vtp_isEnabled=true` e `vtp_isAutoEnabled=true` |
 | 10 | Dimensões `page_category`, `cta_location`, `cta_item` (escopo Evento) | Administrador › Definições personalizadas | registrar | Confirmado, sem duplicidade |
 | 11 | Google Ads | — | seguir a seção 3 antes de anunciar | Nenhum destino de Ads na tag |
 
 **Propriedade × tag.** São configurações diferentes e não devem ser confundidas.
 - A **coleta de dados fornecidos pelo usuário** da propriedade (item 8) controla o processamento no GA4. Pela documentação da Admin API ([UserProvidedDataSettings](https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1alpha/UserProvidedDataSettings)), `automaticallyDetectedDataCollectionEnabled` só produz efeito com `userProvidedDataCollectionEnabled` ligado.
-- O `gtag.js` publicado, que roda no navegador do visitante, ainda traz o recurso ligado (item 9).
-- Nas requisições interceptadas não houve transmissão de dados do usuário. Mesmo assim, o item só vira `OK` quando a própria tag mostrar o recurso desligado.
+- O `gtag.js` publicado, que roda no navegador do visitante, é a configuração efetiva. Até a versão 1 ele trazia o recurso ligado. Na versão 2 (07/12/2026, 14h32), o recurso está desligado (item 9).
+- O item só virou `OK` quando a própria tag mostrou o recurso desligado, com a evidência no código servido.
 - **Não é preciso ligar a coleta principal para ver controles internos.**
 
 **Como confirmar:** `node scripts/verificar-ga4-painel.mjs` mostra a configuração **efetiva da tag**. Ele não envia eventos e não usa credenciais.
@@ -290,7 +290,10 @@ Feitas por quem administra a propriedade. **A publicação depende delas.** Nada
   - Evidência: ao desligar as páginas por mudança no histórico, `__ccd_em_page_view` saiu do arquivo, enquanto o campo genérico `vtp_enableHistoryEvents` de `__ogt_auto_events` continuou `true`.
   - Por isso, o verificador decide pelos emissores e mostra os campos genéricos só como informação.
   - Se o arquivo não usar emissores, vale o campo genérico.
-- **Dados do usuário:** `vtp_isEnabled=false` basta. Com `vtp_isEnabled=true`, é preciso `vtp_isAutoEnabled=false`.
+- **Dados do usuário:** três situações distintas.
+  - **Desativada:** `vtp_isEnabled=false`, **e** o modelo servido da tag (`__ogt_1p_data_v2`) tem como primeira instrução executável a saída antecipada `if (!isEnabled) { gtmOnSuccess(); return; }`. A detecção automática nem é lida, e por isso `vtp_isAutoEnabled` some do arquivo (versão 2). Sem essa saída comprovada, `vtp_isEnabled=false` sozinho dá `INCONCLUSIVO`.
+  - **Não carregada:** a tag `__ogt_1p_data_v2` inteira ausente, com todas as demais conhecidas.
+  - Com `vtp_isEnabled=true`, é preciso `vtp_isAutoEnabled=false` (booleano). `true` dá `PENDENTE`, e campo ausente dá `INCONCLUSIVO`.
 - **Saída:** 0 = tudo OK; 1 = algo obrigatório pendente; 3 = nada pendente, mas algo inconclusivo; 2 = arquivo não baixado.
 - O Google guarda o arquivo em cache por até 15 minutos.
 - A configuração da propriedade (Administrador) não aparece no arquivo. Ela é conferida no painel ou pela Admin API, com credenciais, fora deste script.

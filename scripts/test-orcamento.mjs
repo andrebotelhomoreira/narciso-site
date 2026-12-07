@@ -354,7 +354,10 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
   {function:"__dest_ga",vtp_destinationId:"G-QGH5GMDCHL"},{function:"__gct",vtp_trackingId:"G-QGH5GMDCHL"},{function:"__ccd_ga_last",vtp_instanceDestinationId:"G-QGH5GMDCHL"}];
  // Regras como no arquivo real: cada tag acrescentada num evento de carga (gtm.init / gtm.js).
  const loadRules=tags=>[[["if",0],["add",...tags.map((_,i)=>i)]]];
- const gt=(tags,rules=loadRules(tags),predicates=[{function:"_eq",arg0:["macro",0],arg1:"gtm.init"},{function:"_eq",arg0:["macro",0],arg1:"gtm.js"}])=>"(function(){var data = "+JSON.stringify({resource:{version:"1",macros:[{function:"__e"}],tags,predicates,rules}},null,1)+";\n})();";
+ // Modelo da tag de dados do usuário como no gtag.js servido: declarações de função e, em seguida, a saída antecipada.
+ const GUARD=[22,[28,[17,[15,"a"],"isEnabled"]],[46,[53,[2,[15,"a"],"gtmOnSuccess",[7]],[36]]]];
+ const TPL=first=>JSON.stringify([50,"__ogt_1p_data_v2",[46,"a"],[50,"o",[46,"q"],[36,[15,"q"]]],...first,[52,"g",["require","internal.detectUserProvidedData"]],[22,[17,[15,"a"],"isAutoEnabled"],[46,[36]]]]);
+ const gt=(tags,rules=loadRules(tags),predicates=[{function:"_eq",arg0:["macro",0],arg1:"gtm.init"},{function:"_eq",arg0:["macro",0],arg1:"gtm.js"}],tpl=TPL([GUARD]))=>"(function(){var data = "+JSON.stringify({resource:{version:"1",macros:[{function:"__e"}],tags,predicates,rules}},null,1)+";\n})();\nvar m=["+tpl+"];";
  const est=(tags,nome,rules,predicates)=>{const r=avaliar(typeof tags==="string"?tags:gt(tags,rules,predicates));const c=r.find(x=>x.nome.startsWith(nome));assert.ok(c,"verificação ausente: "+nome);return c.estado};
  const mod=f=>{const t=base();f(t);return t};
  const T=n=>t=>t.find(x=>x.function===n);
@@ -366,7 +369,21 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
  assert.equal(est(mod(t=>{T("__ogt_1p_data_v2")(t).vtp_isEnabled=false}),"Detecção automática"),"OK");
  assert.equal(est(mod(t=>{T("__ogt_1p_data_v2")(t).vtp_isAutoEnabled=false}),"Detecção automática"),"OK");
  assert.equal(est(mod(t=>{T("__ogt_1p_data_v2")(t).vtp_isEnabled="false"}),"Detecção automática"),"INCONCLUSIVO");
- assert.equal(est(mod(t=>{delete T("__ogt_1p_data_v2")(t).vtp_isAutoEnabled}),"Detecção automática"),"INCONCLUSIVO");
+ assert.equal(est(mod(t=>{delete T("__ogt_1p_data_v2")(t).vtp_isAutoEnabled}),"Detecção automática"),"INCONCLUSIVO","ligada e sem o campo da detecção");
+ // Versão 2 da tag (07/12/2026): vtp_isEnabled=false e sem vtp_isAutoEnabled. OK só com a saída antecipada comprovada no modelo.
+ {const v2=mod(t=>{const p=T("__ogt_1p_data_v2")(t);for(const k of Object.keys(p))if(k.startsWith("vtp_"))delete p[k];p.vtp_isEnabled=false;p.vtp_isAutoCollectPiiEnabledFlag=true});
+  const r=avaliar(gt(v2)).find(c=>c.nome.startsWith("Detecção automática"));assert.equal(r.estado,"OK");assert.match(r.evidencia,/desativada/);
+  for(const [nome,tpl] of [
+   ["modelo ausente",""],
+   ["saída antecipada depois de uma instrução",TPL([[52,"x",[7]],GUARD])],
+   ["saída antecipada alterada (sem return)",TPL([[22,[28,[17,[15,"a"],"isEnabled"]],[46,[53,[2,[15,"a"],"gtmOnSuccess",[7]]]]]])],
+   ["condição invertida",TPL([[22,[17,[15,"a"],"isEnabled"],[46,[53,[2,[15,"a"],"gtmOnSuccess",[7]],[36]]]]])],
+   ["modelo repetido",TPL([GUARD])+"],["+TPL([GUARD])]]){
+   assert.equal(avaliar(gt(v2,undefined,undefined,tpl)).find(c=>c.nome.startsWith("Detecção automática")).estado,"INCONCLUSIVO",nome);
+  }
+  // Tag inteira ausente: "não carregada", diferente de "desativada".
+  const sem=avaliar(gt(mod(t=>{t.splice(t.findIndex(x=>x.function==="__ogt_1p_data_v2"),1)}))).find(c=>c.nome.startsWith("Detecção automática"));
+  assert.equal(sem.estado,"OK");assert.match(sem.evidencia,/não carregada/);}
  assert.equal(est(mod(t=>{t.push({...T("__ogt_1p_data_v2")(t),vtp_isEnabled:false})}),"Detecção automática"),"INCONCLUSIVO");
  // Emissor presente = ligado, mesmo que um campo genérico diga false.
  assert.equal(est(mod(t=>{t.push({function:"__ccd_em_outbound_click"});T("__ogt_auto_events")(t).vtp_enableOutboundClick=false}),"Cliques de saída"),"PENDENTE");
@@ -407,7 +424,7 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
    assert.ok(!r.some(c=>c.estado==="OK"&&c.obrigatorio&&!/conhecidas|repetida|Destino/.test(c.nome)),nome+": nenhum OK");
   }
   // Reprodução da revisão 01a2517b: modificador na macro de evento ou no predicado muda a comparação.
-  const variant=(fn)=>{const j=JSON.parse(gt(t).match(/var data = ([\s\S]*);\n/)[1]);fn(j.resource);return "(function(){var data = "+JSON.stringify(j,null,1)+";\n})();";};
+  const variant=(fn)=>{const j=JSON.parse(gt(t).match(/var data = ([\s\S]*?);\n\}\)\(\);/)[1]);fn(j.resource);return "(function(){var data = "+JSON.stringify(j,null,1)+";\n})();\nvar m=["+TPL([GUARD])+"];";};
   for(const [nome,fn] of [
    ["convert_case_to na macro",r=>{r.macros[0].convert_case_to=2}],
    ["macro de evento com outra função",r=>{r.macros[0].function="__v"}],

@@ -30,6 +30,30 @@ export function lerDados(js) {
   try { return JSON.parse(js.slice(start + 'var data = '.length, end + 2)); } catch (e) { return null; }
 }
 
+// Saída antecipada do modelo __ogt_1p_data_v2, como servido em 07/12/2026 (versão 2 da tag):
+//   [50,"__ogt_1p_data_v2",[46,"a"], <declarações de função [50,...]>, [22,[28,[17,[15,"a"],"isEnabled"]],[46,[53,[2,[15,"a"],"gtmOnSuccess",[7]],[36]]]], ...]
+// = function(a){ function o(){...} function p(){...} if (!a.isEnabled) { a.gtmOnSuccess(); return; } ... }
+// Devolve true só se o modelo existir uma única vez e essa for a primeira instrução executável; senão, o motivo.
+const EARLY_EXIT = JSON.stringify([22, [28, [17, [15, 'a'], 'isEnabled']], [46, [53, [2, [15, 'a'], 'gtmOnSuccess', [7]], [36]]]]);
+export function earlyExit(js) {
+  const head = '[50,"__ogt_1p_data_v2",';
+  const at = js.indexOf(head);
+  if (at < 0) return 'modelo ausente';
+  if (js.indexOf(head, at + 1) >= 0) return 'modelo repetido';
+  let depth = 0, k = at;
+  for (; k < js.length; k++) {
+    const c = js[k];
+    if (c === '"') { k++; while (k < js.length && js[k] !== '"') { if (js[k] === '\\') k++; k++; } continue; }
+    if (c === '[') depth++;
+    else if (c === ']') { depth--; if (depth === 0) break; }
+  }
+  let tpl;
+  try { tpl = JSON.parse(js.slice(at, k + 1)); } catch (e) { return 'modelo ilegível'; }
+  if (JSON.stringify(tpl[2]) !== '[46,"a"]') return 'parâmetros do modelo inesperados';
+  const first = tpl.slice(3).find(st => !(Array.isArray(st) && st[0] === 50));
+  return JSON.stringify(first) === EARLY_EXIT ? true : 'primeira instrução não é a saída antecipada';
+}
+
 // Devolve [{nome, estado: 'OK'|'PENDENTE'|'INCONCLUSIVO', obrigatorio, evidencia, onde}].
 export function avaliar(js) {
   const out = [];
@@ -105,16 +129,28 @@ export function avaliar(js) {
   emitter('Páginas por mudança no histórico desligadas', '__ccd_em_page_view', 'vtp_enableHistoryEvents', 'Fluxo de dados › Medição otimizada › Visualizações de página › Mudanças no histórico');
   emitter('Pesquisa no site desligada', '__ccd_em_site_search', 'vtp_enableSiteSearch', 'Fluxo de dados › Medição otimizada › Pesquisa no site', false);
 
-  // Dados fornecidos pelo usuário NA TAG. Dependência: com vtp_isEnabled=false, a detecção automática não roda,
-  // seja qual for vtp_isAutoEnabled. Com vtp_isEnabled=true, a detecção automática precisa estar false.
+  // Dados fornecidos pelo usuário NA TAG. Três situações distintas:
+  //  - DESATIVADA: vtp_isEnabled=false E o modelo servido da tag (__ogt_1p_data_v2) tem, como primeira instrução
+  //    executável, a saída antecipada "se !isEnabled: gtmOnSuccess(); return". Nesse caso a detecção automática
+  //    (isAutoEnabled, detectUserProvidedData) nunca é lida, e a ausência de vtp_isAutoEnabled é esperada.
+  //    Sem essa saída comprovada no código servido, vtp_isEnabled=false sozinho é INCONCLUSIVO.
+  //  - NÃO CARREGADA: a tag inteira ausente (com todas as demais tags conhecidas).
+  //  - Com vtp_isEnabled=true: vtp_isAutoEnabled precisa ser false (booleano); true = PENDENTE.
   const pii = one('__ogt_1p_data_v2');
+  const piiNome = 'Detecção automática de dados do usuário desligada na tag';
   const piiOnde = 'Tag do Google › Configurações › dados fornecidos pelo usuário (detecção automática)';
-  if (pii === 'repetida') add('Detecção automática de dados do usuário desligada na tag', 'INCONCLUSIVO', '__ogt_1p_data_v2 repetida', piiOnde);
-  else if (!pii) add('Detecção automática de dados do usuário desligada na tag', 'OK', 'recurso ausente da tag (todas as tags são conhecidas)', '');
-  else if (typeof pii.vtp_isEnabled !== 'boolean' || typeof pii.vtp_isAutoEnabled !== 'boolean') add('Detecção automática de dados do usuário desligada na tag', 'INCONCLUSIVO', 'campos vtp_isEnabled/vtp_isAutoEnabled ausentes ou com tipo inesperado', piiOnde);
-  else if (pii.vtp_isEnabled === false) add('Detecção automática de dados do usuário desligada na tag', 'OK', 'vtp_isEnabled=false (o recurso inteiro está desligado na tag)', '');
-  else if (pii.vtp_isAutoEnabled === false) add('Detecção automática de dados do usuário desligada na tag', 'OK', 'vtp_isEnabled=true, vtp_isAutoEnabled=false', '');
-  else add('Detecção automática de dados do usuário desligada na tag', 'PENDENTE', 'vtp_isEnabled=true, vtp_isAutoEnabled=true' +
+  if (pii === 'repetida') add(piiNome, 'INCONCLUSIVO', '__ogt_1p_data_v2 repetida', piiOnde);
+  else if (!pii) add(piiNome, 'OK', 'não carregada: a tag __ogt_1p_data_v2 está ausente (todas as tags são conhecidas)', '');
+  else if (typeof pii.vtp_isEnabled !== 'boolean') add(piiNome, 'INCONCLUSIVO', 'vtp_isEnabled ausente ou com tipo inesperado', piiOnde);
+  else if (pii.vtp_isEnabled === false) {
+    const guard = earlyExit(js);
+    if (guard === true) add(piiNome, 'OK', 'desativada: vtp_isEnabled=false, e o modelo da tag encerra antes de ler a detecção automática' +
+      (pii.vtp_isAutoEnabled === undefined ? ' (vtp_isAutoEnabled ausente, como esperado)' : ''), '');
+    else add(piiNome, 'INCONCLUSIVO', 'vtp_isEnabled=false, mas a saída antecipada não foi comprovada no modelo servido (' + guard + ')', piiOnde);
+  }
+  else if (typeof pii.vtp_isAutoEnabled !== 'boolean') add(piiNome, 'INCONCLUSIVO', 'vtp_isEnabled=true e vtp_isAutoEnabled ausente ou com tipo inesperado', piiOnde);
+  else if (pii.vtp_isAutoEnabled === false) add(piiNome, 'OK', 'vtp_isEnabled=true, vtp_isAutoEnabled=false', '');
+  else add(piiNome, 'PENDENTE', 'vtp_isEnabled=true, vtp_isAutoEnabled=true' +
     ['Email', 'Phone', 'Address'].map(k => ', auto' + k + '=' + pii['vtp_auto' + k + 'Enabled']).join(''), piiOnde);
 
   // Ocultação: campos exatos da tag de ocultação.

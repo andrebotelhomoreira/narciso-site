@@ -368,17 +368,20 @@ O PR elimina os três casos.
 | Páginas por mudança no histórico | OK: emissor removido depois da mudança no painel | — |
 | Ocultação do parâmetro `text` e de e-mail | OK: `text` e e-mail | — |
 | Destino único, sem Google Ads ou GTM | OK | só `G-QGH5GMDCHL` |
-| **Detecção automática de dados do usuário** | **PENDENTE**: a tag ainda traz `vtp_isEnabled=true` e `vtp_isAutoEnabled=true` | nenhum dado do usuário enviado, mesmo com e-mail, telefone e endereço fictícios enviados nos formulários |
+| **Detecção automática de dados do usuário** | Às 13h30: **PENDENTE** (`vtp_isEnabled=true`, `vtp_isAutoEnabled=true`). **Versão 2 da tag (14h32): OK, desativada** (`vtp_isEnabled=false`, com a saída antecipada comprovada no modelo servido) | nenhum dado do usuário enviado, nem antes nem depois da versão 2 |
 
-**O que falta (administrativo):** a configuração de dados fornecidos pelo usuário **da tag** ainda está ligada, embora a da propriedade esteja desligada.
-- Pela documentação da Admin API, a detecção automática só produz efeito com a coleta principal ligada. Isso fala do processamento na propriedade.
-- O arquivo que roda no navegador ainda tem o recurso ligado.
-- Recomendação: localizar o controle nas configurações da **tag do Google** (não da propriedade) e rodar o verificador até o item virar `OK`.
-- **Alternativa, por decisão do dono:** aceitar como evidência as requisições interceptadas, que não mostraram transmissão.
+**Versão 2 da tag do Google (07/12/2026, 14h32):** recurso de dados fornecidos pelo usuário e detecção automática desativados, e ocultação ampliada para 16 chaves.
+- Conferido no arquivo servido às 15h20 (horário de Brasília), com `version: 2` em duas cópias idênticas.
+- O verificador reconhece a nova forma: só `vtp_isEnabled=false`, sem `vtp_isAutoEnabled`.
+- Aprova só porque o modelo da tag encerra antes de ler a detecção automática. Isso é exigido no código servido, e não deduzido da ausência do campo.
+- Requisições interceptadas com a versão 2: nenhum vazamento nos 7 cenários deste PR.
+- **Não há pendência administrativa obrigatória.**
+
+**PR técnico de privacidade separado:** as correções de privacidade também estão no PR #15, a partir da `main`, sem o redesign. Ele pode ser publicado antes deste.
 
 **Decisões pendentes (não bloqueiam):**
 - **`utm_source=chatgpt.com`:** o ChatGPT costuma acrescentar esse parâmetro aos links, sem `utm_medium`. Hoje ele é descartado, e a atribuição vem da referência, quando enviada. Aceitá-lo exige uma regra própria, só para a origem. Veja a seção 7 da política.
-- **Ocultação complementar dos demais parâmetros** (`nome`, `email`, `tel`, `q` etc.): recomendada. O site já os retira do endereço antes de o GA4 carregar.
+- **Ocultação complementar:** a versão 2 já oculta 16 chaves. Ficaram de fora `e-mail`, `tel`, `whatsapp`, `q`, `s`, `search`, `query` e `busca`. É recomendado, e o site já os retira do endereço antes de o GA4 carregar.
 
 **Não bloqueiam:**
 - **Search Console:** diagnóstico inicial em [diagnostico-search-console-2026-12.md](diagnostico-search-console-2026-12.md), para uma correção futura de SEO técnico, fora deste PR.
