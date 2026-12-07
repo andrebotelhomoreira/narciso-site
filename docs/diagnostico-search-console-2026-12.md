@@ -51,3 +51,47 @@
 3. Opcional: `http://www` direto para o domínio principal num único salto. Depende da configuração de domínio da Netlify, que não foi alterada.
 4. Opcional: redirecionar `/index.html` e `/<pasta>/index.html` para a URL com barra. Hoje o `canonical` já resolve.
 5. Solicitar a indexação de `/materiais/` e `/material-de-construcao-perto-de-mim/` depois de qualquer mudança relevante nelas.
+
+## 4. Páginas com indexação pendente (07/12/2026, somente leitura)
+
+**Contexto:** as duas passaram no teste ao vivo do Search Console em 07/12/2026.
+- O teste ao vivo só prova que o Google **consegue** buscar e renderizar a página agora. **Não prova indexação.**
+- A divergência entre a inspeção individual de `/materiais/` e o relatório geral é esperada: o relatório de páginas foi atualizado em 03/12 e é agregado com atraso, e a inspeção mostra o estado mais recente que o Google tem da URL.
+- O que vale como prova de indexação é a inspeção da URL dizendo "A URL está no Google". Uma data de rastreamento posterior a 03/12 é o sinal a acompanhar.
+
+| Verificação | `/materiais/` | `/material-de-construcao-perto-de-mim/` |
+|---|---|---|
+| Status HTTP | 200 direto | 200 direto |
+| `X-Robots-Tag` | ausente | ausente |
+| `meta robots` | `index,follow,max-image-preview:large` | `index,follow,max-image-preview:large` |
+| `canonical` | a própria URL | a própria URL |
+| `robots.txt` | permite tudo (`Allow: /`) | permite tudo |
+| Sitemap | presente, `lastmod` 2026-11-13 | presente, `lastmod` 2026-11-13 |
+| Variantes (`http`, sem barra, `www`) | um 301 para a URL final | um 301 para a URL final |
+| Conteúdo indexável (texto visível, sem cabeçalho, menu e rodapé) | 465 palavras, 4 seções (`h2`), dados estruturados | 1.296 palavras, 9 seções (`h2`), dados estruturados |
+| Links internos recebidos (páginas do sitemap) | **32 de 32**, sendo 22 no conteúdo principal | **3 de 32**: home e guia de cimento no conteúdo, página do Vale Encantado fora do conteúdo |
+| Semelhança de texto com a home (trechos de 5 palavras) | 1,1% | 2,3% |
+
+**Diagnóstico:**
+- **Nenhum bloqueio técnico** nas duas: nada impede rastreamento, renderização ou indexação.
+- **`/materiais/`:** página-índice de categorias, muito bem linkada.
+  - O texto próprio é curto, e a descrição repete a da home ("Loja completa no Vale Encantado...").
+  - Páginas-índice com pouco conteúdo exclusivo costumam ficar como "detectada" ou "rastreada, não indexada" por decisão de prioridade do Google, não por erro.
+- **`/material-de-construcao-perto-de-mim/`:** conteúdo extenso e próprio, mas com pouquíssimos links internos.
+  - A intenção é local, a mesma da home ("Material de construção em Vila Velha") e de `/material-construcao-vale-encantado/`.
+  - Não há conteúdo duplicado (semelhança de texto baixa), mas três páginas disputam a mesma intenção. O Google pode escolher indexar só uma delas.
+- **Possível duplicidade de intenção:** existe na busca local. Não existe no texto.
+
+**Recomendações (para a etapa de SEO técnico, não feitas agora):**
+1. Aguardar o próximo rastreamento e acompanhar pela inspeção da URL, sem novas mudanças nas páginas.
+2. **`/material-de-construcao-perto-de-mim/`:** acrescentar links contextuais a partir das categorias e dos guias relacionados (rota, bairros atendidos).
+   - Diferenciar a intenção da home: como chegar, bairros próximos, horário de retirada, se a empresa confirmar.
+   - Decidir, com os dados de desempenho do Search Console, se esta página e a do Vale Encantado devem continuar separadas.
+3. **`/materiais/`:** um parágrafo próprio por categoria e uma descrição diferente da home, na etapa visual das categorias.
+4. Pedir indexação de novo só depois de uma mudança relevante.
+
+## 5. As 13 URLs com erro de redirecionamento
+
+**Pendente de dados:** o CSV com as 13 URLs citado no relatório de 07/12/2026 não chegou junto com a mensagem. Nenhuma URL foi suposta.
+- A análise individual será feita assim que a lista chegar: status, cadeia, saltos, destino, `canonical`, sitemap, loops, conflitos, diagnóstico e recomendação.
+- As conclusões da seção 1 continuam valendo para as URLs do sitemap e suas variantes.
