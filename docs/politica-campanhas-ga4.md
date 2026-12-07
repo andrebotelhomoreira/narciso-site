@@ -282,6 +282,7 @@ Feitas por quem administra a propriedade. **A publicação depende delas.** Nada
 - **Ativação:** uma configuração só conta se a tag que a aplica é ativada por uma regra de carga da página (`gtm.init` ou `gtm.js`). Uma ocultação configurada numa tag que nenhuma regra ativa é `PENDENTE`.
   - Só a forma do arquivo publicado é interpretada: cada regra com **um** `if` e **um** predicado de carga, mais um `add` com índices de tags existentes.
   - Qualquer outra forma dá `INCONCLUSIVO`: `if` com várias condições (que podem ser impossíveis), `add` sem `if`, índice inexistente ou cláusula extra.
+  - O predicado precisa ter só `function`, `arg0` e `arg1`, e a macro de evento precisa ser exatamente `{function: "__e"}`. Um modificador (por exemplo, `convert_case_to`, `negate` ou `ignore_case`) muda a comparação e dá `INCONCLUSIVO`. Vale para todos os predicados do arquivo, usados ou não.
 - **Lista de parâmetros ocultados:** lida como a própria tag lê, dividida por vírgula, sem aparar espaços nem mudar maiúsculas.
   - `"nome, text"` **não** oculta `text`, porque o item é `" text"`.
   - No painel, os parâmetros devem ser cadastrados sem espaços.

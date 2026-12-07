@@ -406,6 +406,19 @@ for(const [host,n] of [["localhost",0],["127.0.0.1",0],["deploy-preview-1--narci
    assert.equal(r.find(c=>c.nome.startsWith("Regras de ativação")).estado,"INCONCLUSIVO",nome);
    assert.ok(!r.some(c=>c.estado==="OK"&&c.obrigatorio&&!/conhecidas|repetida|Destino/.test(c.nome)),nome+": nenhum OK");
   }
+  // Reprodução da revisão 01a2517b: modificador na macro de evento ou no predicado muda a comparação.
+  const variant=(fn)=>{const j=JSON.parse(gt(t).match(/var data = ([\s\S]*);\n/)[1]);fn(j.resource);return "(function(){var data = "+JSON.stringify(j,null,1)+";\n})();";};
+  for(const [nome,fn] of [
+   ["convert_case_to na macro",r=>{r.macros[0].convert_case_to=2}],
+   ["macro de evento com outra função",r=>{r.macros[0].function="__v"}],
+   ["negate no predicado",r=>{r.predicates[0].negate=true}],
+   ["ignore_case no predicado",r=>{r.predicates[1].ignore_case=true}],
+   ["arg0 com 3 itens",r=>{r.predicates[0].arg0=["macro",0,"x"]}],
+   ["índice de predicado não inteiro",r=>{r.rules[0][0][1]="0"}]]){
+   const r=avaliar(variant(fn));
+   assert.equal(r.find(c=>c.nome.startsWith("Regras de ativação")).estado,"INCONCLUSIVO",nome);
+   assert.ok(!r.some(c=>c.estado==="OK"&&c.obrigatorio&&!/conhecidas|repetida|Destino/.test(c.nome)),nome+": nenhum OK");
+  }
   // Mesma configuração com a regra no formato real: tudo OK (o teste acima não passa por acaso).
   assert.deepEqual(avaliar(gt(t)).filter(c=>c.obrigatorio&&c.estado!=="OK").map(c=>c.nome),[]);}
  // Tag repetida ou desconhecida contamina o resultado: nenhum OK global.

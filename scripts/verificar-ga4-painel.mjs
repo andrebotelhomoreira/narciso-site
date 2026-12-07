@@ -60,12 +60,18 @@ export function avaliar(js) {
   const rules = Array.isArray(data.resource.rules) ? data.resource.rules : null;
   const preds = Array.isArray(data.resource.predicates) ? data.resource.predicates : [];
   const macros = Array.isArray(data.resource.macros) ? data.resource.macros : [];
-  const loadPred = k => { const p = preds[k]; return Boolean(p && p.function === '_eq' && Array.isArray(p.arg0) && p.arg0[0] === 'macro' && macros[p.arg0[1]] && macros[p.arg0[1]].function === '__e' && (p.arg1 === 'gtm.init' || p.arg1 === 'gtm.js')); };
+  // Forma exata: qualquer propriedade a mais (convert_case_to, negate, ignore_case...) pode mudar o resultado da
+  // comparação, então o predicado só tem function/arg0/arg1 e a macro de evento é exatamente {function: '__e'}.
+  const onlyKeys = (o, keys) => Boolean(o) && typeof o === 'object' && !Array.isArray(o) &&
+    Object.keys(o).length === keys.length && keys.every(k => Object.prototype.hasOwnProperty.call(o, k));
+  const eventMacro = i => Number.isInteger(i) && onlyKeys(macros[i], ['function']) && macros[i].function === '__e';
+  const loadPred = k => { const p = Number.isInteger(k) ? preds[k] : undefined; return onlyKeys(p, ['function', 'arg0', 'arg1']) && p.function === '_eq' &&
+    Array.isArray(p.arg0) && p.arg0.length === 2 && p.arg0[0] === 'macro' && eventMacro(p.arg0[1]) && (p.arg1 === 'gtm.init' || p.arg1 === 'gtm.js'); };
   // Forma estrita, a do arquivo publicado: cada regra = exatamente um ["if", k] com UM predicado de carga e um
   // ["add", ...] com índices de tags existentes. Qualquer outra forma (if com várias condições, add sem if,
   // índice inexistente, cláusulas extras) não é interpretada.
   const validIdx = i => Number.isInteger(i) && i >= 0 && i < tags.length;
-  const rulesOk = Boolean(rules) && rules.every(rule => Array.isArray(rule) && rule.length === 2 &&
+  const rulesOk = Boolean(rules) && preds.every((_, k) => loadPred(k)) && rules.every(rule => Array.isArray(rule) && rule.length === 2 &&
     Array.isArray(rule[0]) && rule[0].length === 2 && rule[0][0] === 'if' && loadPred(rule[0][1]) &&
     Array.isArray(rule[1]) && rule[1].length >= 2 && rule[1][0] === 'add' && rule[1].slice(1).every(validIdx));
   if (rulesOk) add('Regras de ativação reconhecidas', 'OK', (rules || []).length + ' regras, só por carga da página', '');
