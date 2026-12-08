@@ -193,12 +193,13 @@ Não acrescentar famílias nem pesos fora da faixa carregada.
   - só depois que a borda inferior do hero passa pelo topo da tela;
   - somem quando o formulário `#orcamento` ocupa 15% ou mais da altura da janela;
   - somem com a busca ou o painel de categorias abertos;
-  - somem quando uma área marcada ocupa a faixa central da tela (de 35% a 65% da altura). `data-hide-bar` esconde a barra: vitrine, card de orçamento rápido e contato. `data-hide-fab` esconde o botão: contato e rodapé. Na vitrine, `data-hide-fab="estreito"` só esconde o botão quando a margem lateral não o comporta inteiro, ou seja, abaixo de 1428 px.
+  - a barra some quando uma área com `data-hide-bar` (vitrine, card de orçamento rápido e contato) ocupa a faixa central da tela, de 35% a 65% da altura. Ela pode cobrir a borda de uma dessas áreas enquanto a área ainda não chegou à faixa central;
+  - o botão some sempre que uma área com `data-hide-fab` (contato e rodapé) passa por baixo do canto dele, nos 82 px inferiores da tela. Na vitrine, `data-hide-fab="estreito"` vale abaixo de 1428 px, quando a margem lateral não comporta o botão inteiro.
 - **Acessibilidade:**
   - **Barra oculta:** fica `visibility: hidden` e `inert`, e também inerte com o menu aberto. Ela não se esconde sobre o rodapé, então é alcançável pelo Tab ao fim da página.
   - **Botão oculto:** fica transparente e sem clique, mas continua na ordem do Tab, logo depois do rodapé, e reaparece ao receber foco, como um link de "pular para".
-  - **Foco e rolagem:** o foco mantém o controle visível só até a próxima rolagem. Se a rolagem levar a uma área em que ele some, inclusive a do próprio link "Pedir orçamento" até o formulário, o foco sai do controle e ele se oculta.
-  - **Sem sobreposição:** com isso, depois de qualquer rolagem, a barra e o botão não ficam sobre o formulário, a vitrine estreita, o contato, os menus, os resultados da busca nem o painel de categorias.
+  - **Foco e rolagem:** o foco mantém o controle visível só até a próxima rolagem. Se, depois dela, a regra de ocultação estiver satisfeita, inclusive na rolagem do próprio link "Pedir orçamento" até o formulário, o foco sai do controle e ele se oculta.
+  - **Menus e busca:** resultados da busca e o painel de categorias abertos ocultam os dois. Com o menu do celular aberto, a barra fica inerte, sob o fundo escurecido e a gaveta.
 - **Medição:** cliques em `wa.me` geram `whatsapp_click` pelo `site.js`.
 
 ### Rodapé

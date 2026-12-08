@@ -244,14 +244,14 @@
   // ou outro). As regras são medidas em altura da janela a cada rolagem:
   // - aparecem só depois que a borda inferior do hero passa pelo topo da tela;
   // - somem quando o formulário #orcamento ocupa 15% ou mais da altura da janela;
-  // - somem quando uma área marcada ocupa a faixa central (35% a 65% da altura): data-hide-bar esconde a barra e
-  //   data-hide-fab esconde o botão; data-hide-fab="estreito" (vitrine) só esconde o botão quando a margem lateral
-  //   não comporta o botão inteiro (janela com menos de 1428 px);
+  // - a barra some quando uma área com data-hide-bar ocupa a faixa central da tela (35% a 65% da altura);
+  // - o botão some quando uma área com data-hide-fab passa por baixo do canto dele (os 82 px inferiores da tela);
+  //   data-hide-fab="estreito" (vitrine) só conta quando a margem lateral não comporta o botão (menos de 1428 px);
   // - somem com a busca ou o painel de categorias abertos.
   // A barra oculta fica invisível e inerte. O botão oculto fica transparente e sem clique, mas continua na ordem do Tab
   // e reaparece ao receber foco (como um link de "pular para"). O foco mantém o controle visível só até a próxima
-  // rolagem: se ela levar a uma área em que o controle some (inclusive a rolagem do próprio link "Pedir orçamento"
-  // até o formulário), o foco sai do controle e ele se oculta. Assim nada fixo fica sobre o formulário ou a vitrine.
+  // rolagem: se, depois dela, a regra de ocultação do controle estiver satisfeita (inclusive na rolagem do próprio link
+  // "Pedir orçamento" até o formulário), o foco sai do controle e ele se oculta.
   const bar = document.querySelector('[data-mobile-bar]');
   const fab = document.querySelector('[data-wa-fab]');
   const hero = document.getElementById('inicio');
@@ -267,6 +267,12 @@
       const r = el.getBoundingClientRect();
       return r.bottom > innerHeight * 0.35 && r.top < innerHeight * 0.65;
     };
+    // Canto do botão: 54 px a 20 px da borda inferior, mais 8 px de folga.
+    const underFab = el => {
+      if (!el.getClientRects().length) return false;
+      const r = el.getBoundingClientRect();
+      return r.top < innerHeight - 12 && r.bottom > innerHeight - 82;
+    };
     let scrolled = false;   // houve rolagem desde que a barra ou o botão recebeu o foco
     const update = () => {
       const heroOut = hero.getBoundingClientRect().bottom <= 0;
@@ -275,7 +281,7 @@
       const panels = (searchPanel && !searchPanel.hidden) || (deptPanelEl && deptPanelEl.classList.contains('is-open'));
       const base = heroOut && !quoteIn && !panels;
       const showBar = base && !barAreas.some(inBand);
-      const showFab = base && !fabAreas.some(el => (el.dataset.hideFab !== 'estreito' || !wide.matches) && inBand(el));
+      const showFab = base && !fabAreas.some(el => (el.dataset.hideFab !== 'estreito' || !wide.matches) && underFab(el));
       const active = document.activeElement;
       const barFocus = bar.contains(active), fabFocus = !!fab && fab.contains(active);
       if (scrolled && ((barFocus && !showBar) || (fabFocus && !showFab))) active.blur();
