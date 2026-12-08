@@ -12872,9 +12872,13 @@
         {
           "href": "https://wa.me/5527999259494",
           "text": ""
+        },
+        {
+          "href": "https://wa.me/5527999259494?text=Ol%C3%A1%21%20Quero%20solicitar%20um%20or%C3%A7amento.",
+          "text": ""
         }
       ],
-      "reason": "Fase 2.2: cabeçalho e contato reorganizados mudam a ordem dos links de WhatsApp; todos os destinos e mensagens anteriores mantidos"
+      "reason": "Fase 2.2: cabeçalho e contato reorganizados mudam a ordem dos links de WhatsApp; todos os destinos e mensagens anteriores mantidos. Refinamento final: volta o botão flutuante de WhatsApp (mesmo destino e mensagem do .floating-wa da produção)"
     }
   ]
 }

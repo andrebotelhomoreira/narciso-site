@@ -184,8 +184,8 @@
   const menuClose = document.getElementById('menuClose');
   const mainNav = document.getElementById('mainNav');
   if (menuButton && mainNav) {
-    // A barra de orçamento fica de fora: o inert dela é calculado só por syncBar.
-    const background = [...document.body.children].filter(el => el !== mainNav && !el.classList.contains('scrim') && !el.hasAttribute('data-mobile-bar') && el.tagName !== 'SCRIPT' && !(el instanceof SVGElement));
+    // A barra de orçamento e o botão flutuante ficam de fora: o inert deles é calculado só por syncBar.
+    const background = [...document.body.children].filter(el => el !== mainNav && !el.classList.contains('scrim') && !el.hasAttribute('data-mobile-bar') && !el.hasAttribute('data-wa-fab') && el.tagName !== 'SCRIPT' && !(el instanceof SVGElement));
     mainNav.inert = !mainNav.classList.contains('open');
     new MutationObserver(() => {
       const open = mainNav.classList.contains('open');
@@ -240,26 +240,76 @@
     deptPanel.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setDept(false)));
   }
 
-  // Barra de orçamento do celular: aparece depois do topo, some sobre o formulário
-  // e nas seções que já têm ações próprias (data-hide-bar).
+  // Barra de orçamento do celular e botão flutuante de WhatsApp (desktop): aparecem depois do topo e somem sobre
+  // o formulário e nas áreas que já têm ações próprias (data-hide-bar). data-hide-bar="celular" esconde só a barra:
+  // na vitrine, a barra do celular cobriria os cartões; o botão do desktop fica na margem. O CSS mostra um ou outro.
   const bar = document.querySelector('[data-mobile-bar]');
+  const fab = document.querySelector('[data-wa-fab]');
   const hero = document.getElementById('inicio');
   const quote = document.getElementById('orcamento');
   if (bar && hero && quote && 'IntersectionObserver' in window) {
     let heroOut = false, quoteIn = false;
-    const busy = new Set();
+    const busy = new Set(), busyBar = new Set();
     const update = () => {
-      const show = heroOut && !quoteIn && busy.size === 0;
+      const showFab = heroOut && !quoteIn && busy.size === 0;
+      const show = showFab && busyBar.size === 0;
       bar.classList.toggle('is-visible', show);
       bar.inert = !show || menuOpen;
+      if (fab) { fab.classList.toggle('is-visible', showFab); fab.inert = !showFab || menuOpen; }
     };
     syncBar = update;
     new IntersectionObserver(e => { heroOut = !e[0].isIntersecting; update(); }).observe(hero);
     new IntersectionObserver(e => { quoteIn = e[0].isIntersecting; update(); }, {threshold: 0.15}).observe(quote);
     const hide = new IntersectionObserver(entries => {
-      entries.forEach(e => { if (e.isIntersecting) busy.add(e.target); else busy.delete(e.target); });
+      entries.forEach(e => {
+        const set = e.target.dataset.hideBar === 'celular' ? busyBar : busy;
+        if (e.isIntersecting) set.add(e.target); else set.delete(e.target);
+      });
       update();
     }, {rootMargin: '-35% 0px -35% 0px'});
     document.querySelectorAll('[data-hide-bar]').forEach(section => hide.observe(section));
+  }
+
+  const mobileQuery = window.matchMedia('(max-width: 760px)');
+  const onChange = (query, fn) => { if (query.addEventListener) query.addEventListener('change', fn); else query.addListener(fn); };
+
+  // Orçamento rápido: no celular, depois da vitrine (o script inline do index.html já o moveu ao carregar);
+  // do tablet para cima, de volta ao hero. Ao girar o aparelho, o foco que estava no card continua nele.
+  const quick = document.getElementById('quickQuote');
+  const slot = document.getElementById('qqSlot');
+  const heroGrid = document.querySelector('.hero-grid');
+  if (quick && slot && heroGrid) {
+    const place = () => {
+      const target = mobileQuery.matches ? slot : heroGrid;
+      if (quick.parentElement === target) return;
+      const focused = quick.contains(document.activeElement) ? document.activeElement : null;
+      target.appendChild(quick);
+      if (focused) focused.focus({preventScroll: true});
+    };
+    place();
+    onChange(mobileQuery, place);
+  }
+
+  // Calculadoras em carrossel: o foco do teclado nem sempre rola a faixa (o encaixe obrigatório desfaz a rolagem).
+  // Ao receber foco, o cartão é trazido inteiro para a tela.
+  const calcs = document.querySelector('.calcs');
+  if (calcs) calcs.addEventListener('focusin', event => {
+    const card = event.target.closest('li');
+    if (card && calcs.scrollWidth > calcs.clientWidth) card.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  });
+
+  // Rodapé: no celular, cada grupo é uma seção expansível (fechada ao carregar); no desktop, todos ficam abertos e
+  // o título sai da ordem de tabulação. Sem JavaScript, os grupos continuam abertos (atributo open no HTML).
+  const groups = [...document.querySelectorAll('.ft-group')];
+  if (groups.length) {
+    const applyGroups = () => groups.forEach(group => {
+      group.open = !mobileQuery.matches;
+      const summary = group.querySelector('summary');
+      if (!summary) return;
+      if (mobileQuery.matches) summary.removeAttribute('tabindex'); else summary.tabIndex = -1;
+    });
+    applyGroups();
+    onChange(mobileQuery, applyGroups);
+    groups.forEach(group => group.addEventListener('toggle', () => { if (!mobileQuery.matches && !group.open) group.open = true; }));
   }
 })();

@@ -496,3 +496,50 @@ html:not(.js) #themeButton { visibility: hidden; }
 .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .field input::placeholder, .field textarea::placeholder { color: var(--ink-3); opacity: 1; }
 .dept-links a:focus-visible { outline-offset: -3px; }
+
+/* Refinamentos finais (aprovação visual de 07/12/2026) */
+/* 1. Celular: o card de orçamento rápido vai para depois da vitrine. Um script inline move o próprio elemento
+   (ordem do DOM = ordem visual, para leitura e teclado); a classe qq-late, posta no <head>, esconde o card no hero
+   até a mudança, sem deslocar a primeira dobra. Sem JavaScript, o card fica no hero, como antes. */
+.qq-slot:empty { display: none; }
+@media (max-width: 760px) {
+  .qq-late .hero-grid > .hero-quote { display: none; }
+  .qq-slot { padding-bottom: 44px; }
+}
+/* 2. Desktop e tablet: botão flutuante de WhatsApp, na cor de ação do sistema. Aparece com as mesmas regras da
+   barra do celular (depois do hero, fora do formulário, da vitrine, do contato e do rodapé). */
+.wa-fab { display: none; }
+@media (min-width: 761px) {
+  .wa-fab { display: grid; place-items: center; position: fixed; z-index: 40; right: calc(20px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom));
+    width: 54px; height: 54px; border-radius: 50%; background: var(--cta); color: #fff; box-shadow: 0 2px 4px rgba(16,20,43,.12), 0 10px 24px rgba(16,20,43,.22);
+    visibility: hidden; opacity: 0; transform: translateY(12px); transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s; }
+  .wa-fab.is-visible { visibility: visible; opacity: 1; transform: none; transition: opacity .2s ease, transform .2s ease; }
+  .wa-fab:hover { background: var(--cta-h); }
+  .wa-fab svg { width: 26px; height: 26px; }
+}
+@media print { .wa-fab { display: none !important; } }
+/* 3. Rodapé: grupos em <details>. No desktop ficam sempre abertos e com o título igual ao aprovado;
+   no celular, viram seções expansíveis (home.js fecha ao carregar). */
+.ft-group > summary { list-style: none; }
+.ft-group > summary::-webkit-details-marker { display: none; }
+@media (min-width: 761px) { .ft-group > summary { pointer-events: none; cursor: default; } }
+@media (max-width: 760px) {
+  .ft-top { padding-bottom: 20px; }
+  .ft-grid { gap: 0; padding: 8px 0 20px; }
+  .ft-group { border-bottom: 1px solid rgba(255,255,255,.12); }
+  .ft-group > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; border-radius: 4px; }
+  .ft-group > summary h3 { margin: 0; font-size: 16px; }
+  .ft-group > summary::after { content: '+'; font-size: 24px; line-height: 1; font-weight: 400; color: #ffb48a; }
+  .ft-group[open] > summary::after { content: '–'; }
+  .ft-group > summary:focus-visible { outline-offset: -3px; }
+  .ft-group[open] > :last-child { padding-bottom: 18px; }
+  .ft-group .ft-social { margin-top: 12px; }
+}
+/* 4. Calculadoras: no carrossel, o próximo cartão aparece cortado na borda, sinal de que há mais opções */
+@media (max-width: 1000px) and (min-width: 761px) {
+  .calcs { grid-template-columns: repeat(5, calc((100% - 3 * 14px) / 3.35)); }
+}
+@media (max-width: 760px) {
+  .calcs { grid-template-columns: repeat(5, calc((100% - 2 * 10px) / 2.3)); gap: 10px; margin-inline: -16px; padding: 4px 16px 10px; scroll-padding-inline: 16px; }
+  .calcs a { padding: 16px; }
+}
