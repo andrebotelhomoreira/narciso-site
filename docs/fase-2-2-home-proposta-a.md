@@ -133,3 +133,49 @@ Resultado: **APROVADO COM RESSALVAS**.
 - Fica como está: sem JavaScript, o envio da busca abre `/materiais/`, o catálogo completo. É o comportamento da home anterior, e o link para o catálogo também está na faixa e no topo.
 
 Os testes das ressalvas foram acrescentados e passam, junto com todas as suítes e os testes funcionais.
+
+## Refinamentos finais após a aprovação visual (07–08/12/2026)
+
+O dono do site aprovou a Proposta A como direção visual definitiva e pediu quatro refinamentos antes da publicação. O desktop aprovado não mudou, exceto pelo botão flutuante de WhatsApp.
+
+1. **Celular: orçamento rápido depois da vitrine.**
+   - O card `#quickQuote` sai do hero e vai para `#qqSlot`, logo depois de `#produtos`. É o próprio elemento que muda de lugar, então a ordem do DOM continua igual à ordem visual.
+   - Um script de uma linha no `<head>` (classe `qq-late`) evita que o card apareça no hero antes de ser movido. Não há deslocamento na primeira dobra.
+   - O botão "Pedir orçamento" continua na primeira dobra.
+   - Sem JavaScript, o card fica no hero.
+2. **Acesso fixo ao orçamento.**
+   - A barra inferior do celular (`.mbar`) já existia. Ela não aparecia nas capturas porque só surge depois do hero, e as capturas de página inteira mostram o hero o tempo todo.
+   - O botão flutuante de WhatsApp da produção (`.floating-wa`) não tinha sido trazido. Voltou como `.wa-fab`, a partir de 761 px, na cor de ação do sistema e com o mesmo destino e a mesma mensagem. A aprovação de `/ waLinks` em `tests/seo-baseline.json` registra o link.
+3. **Rodapé no celular:** quatro grupos em `<details>` nativos. Abertos no HTML e no desktop, fechados no celular, com todos os links no HTML.
+4. **Calculadoras:**
+   - o carrossel mostra parte do próximo cartão: 2,3 cartões à vista no celular, de borda a borda, e 3,35 entre 761 e 1000 px;
+   - ao receber foco pelo teclado, o cartão é trazido inteiro para a tela, porque o encaixe obrigatório desfazia a rolagem do foco.
+5. **DESIGN.md:** consolida o Design System da Direção A. Ele substitui a seção "Home 2027 (fase 2)", que descrevia a home anterior. As páginas internas continuam no padrão antigo até a migração.
+
+### Revisão focada do Codex (xhigh), restrita aos componentes alterados
+
+- **Sessão 01a25389 (commit 190970f): REPROVADO, 7 achados.** Correções no commit d6296f5:
+  1. o botão aparecia com o hero abaixo da tela em janelas baixas; agora exige que o hero tenha passado pelo topo e some com a busca ou o painel de categorias abertos;
+  2. o botão cobria o "Orçar" da vitrine entre 761 e 1427 px; agora some ali quando a margem não o comporta;
+  3. o botão ficava fora do Tab quando visível; agora, oculto, fica transparente mas continua no Tab e reaparece com o foco. A barra deixou de sumir sobre o rodapé, que já reserva espaço para ela;
+  4. o foco ficava fora da tela ao mover o card;
+  5. o grupo do rodapé com o foco fechava ao virar celular;
+  6. sem JavaScript, os títulos do rodapé no desktop não respondiam ao mouse;
+  7. as regras documentadas não batiam com o código. As regras passaram a ser medidas na altura da janela, a cada rolagem.
+- **Sessão 01a25396: APROVADO COM RESSALVAS.** O foco mantinha a barra ou o botão visíveis onde deveriam sumir, inclusive a barra sobre o formulário depois do clique no próprio "Pedir orçamento". Agora o foco vale só até a próxima rolagem (commit cef982b).
+- **Sessão 01a2539a: APROVADO COM RESSALVAS.** A documentação prometia mais do que a regra da faixa central garantia para o botão. O botão passou a sumir sempre que a área marcada cruza o canto dele (commit 0ffe83e).
+- **Sessão 01a253a0: APROVADO COM RESSALVAS**, só de redação: os limites exatos da faixa do botão, de 82 a 12 px acima da borda inferior. Corrigido no commit fd5f1d9, sem mudança de comportamento.
+
+### Verificação
+
+- **Suítes do repositório:** as cinco passam (`test-orcamento` numa cópia com finais de linha LF).
+- **Testes funcionais e de teclado das rodadas anteriores:** passam.
+- **Verificações novas:** 107 em Chrome sem interface, nos dois temas, cobrindo:
+  - posição do card e CLS;
+  - barra e botão em cada seção, varredura da vitrine a cada 40 px em 900, 1100 e 1366 px, janela de 900 × 180 px e foco seguido de rolagem;
+  - rodapé por teclado e com mudança de largura;
+  - calculadoras com Tab;
+  - larguras de 360 a 1280 px;
+  - página sem JavaScript;
+  - árvore de acessibilidade: os quatro `h3` do rodapé continuam expostos como heading.
+- **Teste de teclado do painel "Todas as categorias":** a simulação de pressionar, tirar o foco e soltar falha de forma intermitente, também no commit 1101be2, anterior a estes refinamentos. Cliques reais nos links do painel funcionaram em 10 de 10 tentativas nas duas versões.
