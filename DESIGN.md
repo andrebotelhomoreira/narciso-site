@@ -195,9 +195,10 @@ Não acrescentar famílias nem pesos fora da faixa carregada.
   - somem com a busca ou o painel de categorias abertos;
   - somem quando uma área marcada ocupa a faixa central da tela (de 35% a 65% da altura). `data-hide-bar` esconde a barra: vitrine, card de orçamento rápido e contato. `data-hide-fab` esconde o botão: contato e rodapé. Na vitrine, `data-hide-fab="estreito"` só esconde o botão quando a margem lateral não o comporta inteiro, ou seja, abaixo de 1428 px.
 - **Acessibilidade:**
-  - **Barra oculta:** fica `visibility: hidden` e `inert`, e também inerte com o menu aberto. Enquanto tem o foco, continua visível. Ela não se esconde sobre o rodapé, então é alcançável pelo Tab ao fim da página.
+  - **Barra oculta:** fica `visibility: hidden` e `inert`, e também inerte com o menu aberto. Ela não se esconde sobre o rodapé, então é alcançável pelo Tab ao fim da página.
   - **Botão oculto:** fica transparente e sem clique, mas continua na ordem do Tab, logo depois do rodapé, e reaparece ao receber foco, como um link de "pular para".
-  - **Nunca cobrem** o formulário, os menus, os resultados da busca nem o painel de categorias.
+  - **Foco e rolagem:** o foco mantém o controle visível só até a próxima rolagem. Se a rolagem levar a uma área em que ele some, inclusive a do próprio link "Pedir orçamento" até o formulário, o foco sai do controle e ele se oculta.
+  - **Sem sobreposição:** com isso, depois de qualquer rolagem, a barra e o botão não ficam sobre o formulário, a vitrine estreita, o contato, os menus, os resultados da busca nem o painel de categorias.
 - **Medição:** cliques em `wa.me` geram `whatsapp_click` pelo `site.js`.
 
 ### Rodapé

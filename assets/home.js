@@ -248,8 +248,10 @@
   //   data-hide-fab esconde o botão; data-hide-fab="estreito" (vitrine) só esconde o botão quando a margem lateral
   //   não comporta o botão inteiro (janela com menos de 1428 px);
   // - somem com a busca ou o painel de categorias abertos.
-  // A barra oculta fica invisível e inerte, mas continua visível enquanto tiver o foco. O botão oculto fica transparente
-  // e sem clique, mas continua na ordem do Tab e reaparece ao receber foco (como um link de "pular para").
+  // A barra oculta fica invisível e inerte. O botão oculto fica transparente e sem clique, mas continua na ordem do Tab
+  // e reaparece ao receber foco (como um link de "pular para"). O foco mantém o controle visível só até a próxima
+  // rolagem: se ela levar a uma área em que o controle some (inclusive a rolagem do próprio link "Pedir orçamento"
+  // até o formulário), o foco sai do controle e ele se oculta. Assim nada fixo fica sobre o formulário ou a vitrine.
   const bar = document.querySelector('[data-mobile-bar]');
   const fab = document.querySelector('[data-wa-fab]');
   const hero = document.getElementById('inicio');
@@ -265,21 +267,28 @@
       const r = el.getBoundingClientRect();
       return r.bottom > innerHeight * 0.35 && r.top < innerHeight * 0.65;
     };
+    let scrolled = false;   // houve rolagem desde que a barra ou o botão recebeu o foco
     const update = () => {
       const heroOut = hero.getBoundingClientRect().bottom <= 0;
       const q = quote.getBoundingClientRect();
       const quoteIn = Math.min(q.bottom, innerHeight) - Math.max(q.top, 0) >= innerHeight * 0.15;
       const panels = (searchPanel && !searchPanel.hidden) || (deptPanelEl && deptPanelEl.classList.contains('is-open'));
       const base = heroOut && !quoteIn && !panels;
-      const show = (base && !barAreas.some(inBand)) || bar.contains(document.activeElement);
+      const showBar = base && !barAreas.some(inBand);
+      const showFab = base && !fabAreas.some(el => (el.dataset.hideFab !== 'estreito' || !wide.matches) && inBand(el));
+      const active = document.activeElement;
+      const barFocus = bar.contains(active), fabFocus = !!fab && fab.contains(active);
+      if (scrolled && ((barFocus && !showBar) || (fabFocus && !showFab))) active.blur();
+      const show = showBar || (barFocus && !scrolled);
       bar.classList.toggle('is-visible', show);
       bar.inert = !show || menuOpen;
-      if (fab) fab.classList.toggle('is-visible', base && !fabAreas.some(el => (el.dataset.hideFab !== 'estreito' || !wide.matches) && inBand(el)));
+      if (fab) fab.classList.toggle('is-visible', showFab);
     };
     let frame = 0;
     const schedule = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); }); };
     syncBar = update;
-    addEventListener('scroll', schedule, {passive: true});
+    addEventListener('scroll', () => { scrolled = true; schedule(); }, {passive: true});
+    [bar, fab].forEach(el => { if (el) el.addEventListener('focusin', () => { scrolled = false; }); });
     addEventListener('resize', schedule);
     bar.addEventListener('focusout', () => setTimeout(schedule, 0));
     if (searchPanel) new MutationObserver(schedule).observe(searchPanel, {attributes: true, attributeFilter: ['hidden']});
