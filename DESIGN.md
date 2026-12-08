@@ -194,7 +194,7 @@ Não acrescentar famílias nem pesos fora da faixa carregada.
   - somem quando o formulário `#orcamento` ocupa 15% ou mais da altura da janela;
   - somem com a busca ou o painel de categorias abertos;
   - a barra some quando uma área com `data-hide-bar` (vitrine, card de orçamento rápido e contato) ocupa a faixa central da tela, de 35% a 65% da altura. Ela pode cobrir a borda de uma dessas áreas enquanto a área ainda não chegou à faixa central;
-  - o botão some sempre que uma área com `data-hide-fab` (contato e rodapé) passa por baixo do canto dele, nos 82 px inferiores da tela. Na vitrine, `data-hide-fab="estreito"` vale abaixo de 1428 px, quando a margem lateral não comporta o botão inteiro.
+  - o botão some sempre que uma área com `data-hide-fab` (contato e rodapé) cruza a faixa do canto dele, de 82 px a 12 px acima da borda inferior da tela. Essa faixa corresponde aos 54 px do botão, à margem de 20 px e a 8 px de folga de cada lado. Na vitrine, `data-hide-fab="estreito"` vale abaixo de 1428 px, quando a margem lateral não comporta o botão inteiro.
 - **Acessibilidade:**
   - **Barra oculta:** fica `visibility: hidden` e `inert`, e também inerte com o menu aberto. Ela não se esconde sobre o rodapé, então é alcançável pelo Tab ao fim da página.
   - **Botão oculto:** fica transparente e sem clique, mas continua na ordem do Tab, logo depois do rodapé, e reaparece ao receber foco, como um link de "pular para".

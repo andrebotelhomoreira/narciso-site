@@ -245,7 +245,8 @@
   // - aparecem só depois que a borda inferior do hero passa pelo topo da tela;
   // - somem quando o formulário #orcamento ocupa 15% ou mais da altura da janela;
   // - a barra some quando uma área com data-hide-bar ocupa a faixa central da tela (35% a 65% da altura);
-  // - o botão some quando uma área com data-hide-fab passa por baixo do canto dele (os 82 px inferiores da tela);
+  // - o botão some quando uma área com data-hide-fab cruza a faixa do canto dele: de 82 px a 12 px acima da borda
+  //   inferior da tela (54 px de botão, 20 px de margem e 8 px de folga de cada lado);
   //   data-hide-fab="estreito" (vitrine) só conta quando a margem lateral não comporta o botão (menos de 1428 px);
   // - somem com a busca ou o painel de categorias abertos.
   // A barra oculta fica invisível e inerte. O botão oculto fica transparente e sem clique, mas continua na ordem do Tab
