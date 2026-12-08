@@ -182,23 +182,31 @@ Não acrescentar famílias nem pesos fora da faixa carregada.
 - **Tablet (761–1000 px):** o card fica abaixo do hero, em largura total.
 - **Celular (≤ 760 px):** hero com texto, os dois botões ("Pedir orçamento" e "Ver categorias") e a foto 16:9. O card de orçamento rápido vem **depois da vitrine**, dentro de `#qqSlot`.
   - O próprio elemento é movido por um script em linha, e a classe `qq-late`, aplicada no `<head>`, esconde o card no hero até a mudança, sem deslocar a primeira dobra.
-  - O `home.js` devolve o card ao hero quando a largura passa de 760 px.
+  - O `home.js` devolve o card ao hero quando a largura passa de 760 px. Se o foco estava no card, ele continua no mesmo controle, e a página rola até ele.
   - Sem JavaScript, o card fica no hero.
 
 ### Barra do celular e botão flutuante
 
 - **Celular, até 760 px (`.mbar`):** barra inferior compacta com "Categorias" e "Pedir orçamento". Respeita `env(safe-area-inset-bottom)`, e o rodapé reserva espaço para ela.
 - **Tablet e desktop, a partir de 761 px (`.wa-fab`):** botão redondo de 54 px na cor `--cta`, com ícone de WhatsApp, a 20 px das bordas e respeitando as áreas seguras. O destino e a mensagem são os mesmos do antigo `.floating-wa`.
-- **Quando aparecem:** só depois que o hero sai da tela. Somem sobre o formulário de orçamento (15% visível) e sobre áreas marcadas com `data-hide-bar`: card de orçamento rápido, contato e rodapé. `data-hide-bar="celular"` (vitrine) esconde só a barra do celular, porque o botão do desktop fica na margem.
-- **Acessibilidade:** quando ocultos, ficam `visibility: hidden` e `inert`, fora do teclado e dos leitores de tela. A barra também fica inerte com o menu aberto. Nunca cobrem menus, a busca ou o painel de departamentos, que ficam no topo da página.
+- **Quando aparecem** (`assets/home.js`, calculado a cada rolagem, sempre em proporção da **altura** da janela):
+  - só depois que a borda inferior do hero passa pelo topo da tela;
+  - somem quando o formulário `#orcamento` ocupa 15% ou mais da altura da janela;
+  - somem com a busca ou o painel de categorias abertos;
+  - somem quando uma área marcada ocupa a faixa central da tela (de 35% a 65% da altura). `data-hide-bar` esconde a barra: vitrine, card de orçamento rápido e contato. `data-hide-fab` esconde o botão: contato e rodapé. Na vitrine, `data-hide-fab="estreito"` só esconde o botão quando a margem lateral não o comporta inteiro, ou seja, abaixo de 1428 px.
+- **Acessibilidade:**
+  - **Barra oculta:** fica `visibility: hidden` e `inert`, e também inerte com o menu aberto. Enquanto tem o foco, continua visível. Ela não se esconde sobre o rodapé, então é alcançável pelo Tab ao fim da página.
+  - **Botão oculto:** fica transparente e sem clique, mas continua na ordem do Tab, logo depois do rodapé, e reaparece ao receber foco, como um link de "pular para".
+  - **Nunca cobrem** o formulário, os menus, os resultados da busca nem o painel de categorias.
 - **Medição:** cliques em `wa.me` geram `whatsapp_click` pelo `site.js`.
 
 ### Rodapé
 
 - **Estrutura:** fundo `--navy` (`#07082a` no tema escuro). No topo, marca, frase e "Pedir orçamento"; abaixo, quatro grupos (Explore, Categorias, Planejar a obra, Contato com ícones sociais) e a linha final com o ano.
 - **Grupos:** cada um é um `<details class="ft-group" open>` nativo com `<summary><h3>…</h3></summary>`. O HTML traz todos abertos, então tudo fica visível sem JavaScript.
-- **Desktop:** os grupos ficam sempre abertos, o título não recolhe e sai da ordem de tabulação.
-- **Celular:** o `home.js` fecha os grupos ao carregar, e cada um vira uma linha de 52 px com "+" / "–", aberta e fechada com clique, Enter ou Espaço. Todos os links continuam no HTML.
+- **Desktop:** com JavaScript, os grupos ficam sempre abertos, o título não recolhe e sai da ordem de tabulação. Sem JavaScript, o `summary` continua um controle nativo, com mouse e teclado.
+- **Celular:** o `home.js` fecha os grupos ao carregar, e cada um vira uma linha de 52 px com "+" / "–", aberta e fechada com clique, Enter ou Espaço. Ao passar para o celular, o grupo que contém o foco continua aberto. Todos os links continuam no HTML.
+- **Semântica:** o `h3` fica dentro do `summary`, o que o HTML permite. O Chrome expõe os quatro títulos como heading. Conferir com leitores de tela reais antes de reutilizar o padrão.
 
 ### Tema escuro
 

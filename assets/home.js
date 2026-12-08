@@ -184,8 +184,8 @@
   const menuClose = document.getElementById('menuClose');
   const mainNav = document.getElementById('mainNav');
   if (menuButton && mainNav) {
-    // A barra de orçamento e o botão flutuante ficam de fora: o inert deles é calculado só por syncBar.
-    const background = [...document.body.children].filter(el => el !== mainNav && !el.classList.contains('scrim') && !el.hasAttribute('data-mobile-bar') && !el.hasAttribute('data-wa-fab') && el.tagName !== 'SCRIPT' && !(el instanceof SVGElement));
+    // A barra de orçamento fica de fora: o inert dela é calculado só por syncBar.
+    const background = [...document.body.children].filter(el => el !== mainNav && !el.classList.contains('scrim') && !el.hasAttribute('data-mobile-bar') && el.tagName !== 'SCRIPT' && !(el instanceof SVGElement));
     mainNav.inert = !mainNav.classList.contains('open');
     new MutationObserver(() => {
       const open = mainNav.classList.contains('open');
@@ -240,34 +240,51 @@
     deptPanel.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setDept(false)));
   }
 
-  // Barra de orçamento do celular e botão flutuante de WhatsApp (desktop): aparecem depois do topo e somem sobre
-  // o formulário e nas áreas que já têm ações próprias (data-hide-bar). data-hide-bar="celular" esconde só a barra:
-  // na vitrine, a barra do celular cobriria os cartões; o botão do desktop fica na margem. O CSS mostra um ou outro.
+  // Barra de orçamento do celular (.mbar) e botão flutuante de WhatsApp (.wa-fab, a partir de 761 px; o CSS mostra um
+  // ou outro). As regras são medidas em altura da janela a cada rolagem:
+  // - aparecem só depois que a borda inferior do hero passa pelo topo da tela;
+  // - somem quando o formulário #orcamento ocupa 15% ou mais da altura da janela;
+  // - somem quando uma área marcada ocupa a faixa central (35% a 65% da altura): data-hide-bar esconde a barra e
+  //   data-hide-fab esconde o botão; data-hide-fab="estreito" (vitrine) só esconde o botão quando a margem lateral
+  //   não comporta o botão inteiro (janela com menos de 1428 px);
+  // - somem com a busca ou o painel de categorias abertos.
+  // A barra oculta fica invisível e inerte, mas continua visível enquanto tiver o foco. O botão oculto fica transparente
+  // e sem clique, mas continua na ordem do Tab e reaparece ao receber foco (como um link de "pular para").
   const bar = document.querySelector('[data-mobile-bar]');
   const fab = document.querySelector('[data-wa-fab]');
   const hero = document.getElementById('inicio');
   const quote = document.getElementById('orcamento');
-  if (bar && hero && quote && 'IntersectionObserver' in window) {
-    let heroOut = false, quoteIn = false;
-    const busy = new Set(), busyBar = new Set();
+  if (bar && hero && quote) {
+    const searchPanel = document.getElementById('searchPanel');
+    const deptPanelEl = document.getElementById('deptPanel');
+    const wide = window.matchMedia('(min-width: 1428px)');
+    const barAreas = [...document.querySelectorAll('[data-hide-bar]')];
+    const fabAreas = [...document.querySelectorAll('[data-hide-fab]')];
+    const inBand = el => {
+      if (!el.getClientRects().length) return false;   // oculto (ex.: #qqSlot vazio no desktop)
+      const r = el.getBoundingClientRect();
+      return r.bottom > innerHeight * 0.35 && r.top < innerHeight * 0.65;
+    };
     const update = () => {
-      const showFab = heroOut && !quoteIn && busy.size === 0;
-      const show = showFab && busyBar.size === 0;
+      const heroOut = hero.getBoundingClientRect().bottom <= 0;
+      const q = quote.getBoundingClientRect();
+      const quoteIn = Math.min(q.bottom, innerHeight) - Math.max(q.top, 0) >= innerHeight * 0.15;
+      const panels = (searchPanel && !searchPanel.hidden) || (deptPanelEl && deptPanelEl.classList.contains('is-open'));
+      const base = heroOut && !quoteIn && !panels;
+      const show = (base && !barAreas.some(inBand)) || bar.contains(document.activeElement);
       bar.classList.toggle('is-visible', show);
       bar.inert = !show || menuOpen;
-      if (fab) { fab.classList.toggle('is-visible', showFab); fab.inert = !showFab || menuOpen; }
+      if (fab) fab.classList.toggle('is-visible', base && !fabAreas.some(el => (el.dataset.hideFab !== 'estreito' || !wide.matches) && inBand(el)));
     };
+    let frame = 0;
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); }); };
     syncBar = update;
-    new IntersectionObserver(e => { heroOut = !e[0].isIntersecting; update(); }).observe(hero);
-    new IntersectionObserver(e => { quoteIn = e[0].isIntersecting; update(); }, {threshold: 0.15}).observe(quote);
-    const hide = new IntersectionObserver(entries => {
-      entries.forEach(e => {
-        const set = e.target.dataset.hideBar === 'celular' ? busyBar : busy;
-        if (e.isIntersecting) set.add(e.target); else set.delete(e.target);
-      });
-      update();
-    }, {rootMargin: '-35% 0px -35% 0px'});
-    document.querySelectorAll('[data-hide-bar]').forEach(section => hide.observe(section));
+    addEventListener('scroll', schedule, {passive: true});
+    addEventListener('resize', schedule);
+    bar.addEventListener('focusout', () => setTimeout(schedule, 0));
+    if (searchPanel) new MutationObserver(schedule).observe(searchPanel, {attributes: true, attributeFilter: ['hidden']});
+    if (deptPanelEl) new MutationObserver(schedule).observe(deptPanelEl, {attributes: true, attributeFilter: ['class']});
+    update();
   }
 
   const mobileQuery = window.matchMedia('(max-width: 760px)');
@@ -284,7 +301,7 @@
       if (quick.parentElement === target) return;
       const focused = quick.contains(document.activeElement) ? document.activeElement : null;
       target.appendChild(quick);
-      if (focused) focused.focus({preventScroll: true});
+      if (focused) focused.focus();   // sem preventScroll: se o card mudou de lugar, a página rola até o foco
     };
     place();
     onChange(mobileQuery, place);
@@ -303,7 +320,7 @@
   const groups = [...document.querySelectorAll('.ft-group')];
   if (groups.length) {
     const applyGroups = () => groups.forEach(group => {
-      group.open = !mobileQuery.matches;
+      group.open = !mobileQuery.matches || group.contains(document.activeElement);
       const summary = group.querySelector('summary');
       if (!summary) return;
       if (mobileQuery.matches) summary.removeAttribute('tabindex'); else summary.tabIndex = -1;

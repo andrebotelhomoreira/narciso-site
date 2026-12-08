@@ -506,14 +506,14 @@ html:not(.js) #themeButton { visibility: hidden; }
   .qq-late .hero-grid > .hero-quote { display: none; }
   .qq-slot { padding-bottom: 44px; }
 }
-/* 2. Desktop e tablet: botão flutuante de WhatsApp, na cor de ação do sistema. Aparece com as mesmas regras da
-   barra do celular (depois do hero, fora do formulário, da vitrine, do contato e do rodapé). */
+/* 2. Desktop e tablet: botão flutuante de WhatsApp, na cor de ação do sistema. Visibilidade calculada no home.js.
+   Oculto, fica transparente e sem clique, mas continua no Tab e reaparece ao receber foco. */
 .wa-fab { display: none; }
 @media (min-width: 761px) {
   .wa-fab { display: grid; place-items: center; position: fixed; z-index: 40; right: calc(20px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom));
     width: 54px; height: 54px; border-radius: 50%; background: var(--cta); color: #fff; box-shadow: 0 2px 4px rgba(16,20,43,.12), 0 10px 24px rgba(16,20,43,.22);
-    visibility: hidden; opacity: 0; transform: translateY(12px); transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s; }
-  .wa-fab.is-visible { visibility: visible; opacity: 1; transform: none; transition: opacity .2s ease, transform .2s ease; }
+    opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
+  .wa-fab.is-visible, .wa-fab:focus-visible { opacity: 1; transform: none; pointer-events: auto; }
   .wa-fab:hover { background: var(--cta-h); }
   .wa-fab svg { width: 26px; height: 26px; }
 }
@@ -522,7 +522,7 @@ html:not(.js) #themeButton { visibility: hidden; }
    no celular, viram seções expansíveis (home.js fecha ao carregar). */
 .ft-group > summary { list-style: none; }
 .ft-group > summary::-webkit-details-marker { display: none; }
-@media (min-width: 761px) { .ft-group > summary { pointer-events: none; cursor: default; } }
+@media (min-width: 761px) { .js .ft-group > summary { pointer-events: none; cursor: default; } }
 @media (max-width: 760px) {
   .ft-top { padding-bottom: 20px; }
   .ft-grid { gap: 0; padding: 8px 0 20px; }
