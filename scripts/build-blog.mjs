@@ -20,7 +20,7 @@ function validDate(s){
  const d=new Date(s+"T12:00:00Z");
  return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===s;
 }
-const LOCAL_IMAGE=/^\/assets\/(?!.*\.\.)[a-zA-Z0-9/._-]+\.(webp|png|jpe?g)$/i;
+const LOCAL_IMAGE=/^\/assets\/(?!.*\.\.)[a-zA-Z0-9/._-]+\.(webp|png|jpe?g|svg)$/i;
 // Imagens do CMS: dimensões reais (sem saltos de layout) e, se o arquivo for pesado, variantes pelo
 // Image CDN da Netlify. Se o CDN falhar, o navegador volta ao arquivo original.
 function img(src,alt,sizes,attrs){
