@@ -1,20 +1,20 @@
-// Leitura de dimensões reais de WebP, PNG e JPEG, sem dependências.
+// Leitura de dimensões reais de WebP, PNG, JPEG e SVG, sem dependências.
 import fs from 'node:fs';
 
 // Devolve [largura, altura] ou null quando o formato não é reconhecido.
 export function dimensions(file) {
   const bytes = fs.readFileSync(file);
-  const svgTag = bytes.toString('utf8', 0, Math.min(bytes.length, 4096)).match(/<svg\\b[^>]*>/i)?.[0];
+  const svgTag = bytes.toString('utf8', 0, Math.min(bytes.length, 4096)).match(/<svg\b[^>]*>/i)?.[0];
   if (svgTag) {
-    const attr = name => svgTag.match(new RegExp('\\\\b' + name + '\\\\s*=\\\\s*["\\']([^"\\']+)["\\']', 'i'))?.[1];
+    const attr = name => svgTag.match(new RegExp('\\b' + name + '\\s*=\\s*"([^"]+)"', 'i'))?.[1];
     const numeric = value => {
-      const match = /^\\s*(\\d+(?:\\.\\d+)?)(?:px)?\\s*$/.exec(value || '');
+      const match = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/.exec(value || '');
       return match ? Number(match[1]) : null;
     };
     let width = numeric(attr('width')), height = numeric(attr('height'));
     const viewBox = attr('viewBox');
     if ((!width || !height) && viewBox) {
-      const values = viewBox.trim().split(/[\\s,]+/).map(Number);
+      const values = viewBox.trim().split(/[\s,]+/).map(Number);
       if (values.length === 4) { width ||= values[2]; height ||= values[3]; }
     }
     if (width > 0 && height > 0) return [Math.round(width), Math.round(height)];
