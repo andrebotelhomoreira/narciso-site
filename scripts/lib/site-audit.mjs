@@ -326,6 +326,7 @@ export function validateArticles(pages, entries, cmsArticles) {
       error('BlogPosting divergente do JSON (título, descrição ou URL)');
     }
     if (post.datePublished !== data.date) error('datePublished divergente do JSON');
+    if (post.dateModified !== (data.updated || data.date)) error('dateModified divergente do JSON');
   }
   return errors;
 }
