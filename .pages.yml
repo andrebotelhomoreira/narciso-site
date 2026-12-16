@@ -16,7 +16,7 @@ content:
     filename: "{slug}.json"
     view:
       primary: title
-      fields: [title, published, date]
+      fields: [title, published, date, updated]
       default:
         sort: date
         order: desc
@@ -38,6 +38,12 @@ content:
         default: false
       - name: date
         label: Data de publicação
+        type: date
+        default: ""
+        options:
+          format: yyyy-MM-dd
+      - name: updated
+        label: Data da última atualização
         type: date
         default: ""
         options:
