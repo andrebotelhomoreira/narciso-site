@@ -39,9 +39,11 @@ for(const article of published){
  const canonical="https://narcisomaterial.com.br/blog/"+slug+"/";
  assert.ok(sitemap.includes(canonical),slug);
  const html=fs.readFileSync("dist/blog/"+slug+"/index.html","utf8");
- const match=html.match(/<script type="application\\/ld\\+json">([\\s\\S]*?)<\\/script>/);
- assert.ok(match,"JSON-LD ausente: "+slug);
- const graph=JSON.parse(match[1]);
+ const schemaOpen='<script type="application/ld+json">';
+ const schemaStart=html.indexOf(schemaOpen);
+ const schemaEnd=html.indexOf("</script>",schemaStart);
+ assert.ok(schemaStart>=0&&schemaEnd>schemaStart,"JSON-LD ausente: "+slug);
+ const graph=JSON.parse(html.slice(schemaStart+schemaOpen.length,schemaEnd));
  const post=graph["@graph"].find(item=>item["@type"]==="BlogPosting");
  assert.ok(post,"BlogPosting ausente: "+slug);
  assert.equal(post.datePublished,article.date,"datePublished: "+slug);
