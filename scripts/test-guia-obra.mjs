@@ -25,8 +25,29 @@ assert.match(run("tijolos",{l:1,h:1,a:2,bw:19,bh:19,j:1,p:10}).out.textContent,/
 assert.equal(run("pisos",{l:5,w:4,p:10,c:0},false).quote.href,"https://wa.me/5527999259494");
 const sitemap=fs.readFileSync("dist/sitemap.xml","utf8");
 // Inventário editorial: cobre automaticamente qualquer artigo publicado pelo Pages CMS, hoje ou no futuro.
+
+const tijolosHtml=fs.readFileSync("dist/calculadoras/tijolos/index.html","utf8");
+for(const phrase of ["Quantos tijolos por metro quadrado?","25 unidades por m²","330 peças com a margem ilustrativa de 10%","Como medir várias paredes e descontar aberturas","A calculadora inclui argamassa?"])assert.ok(tijolosHtml.includes(phrase),"conteúdo da calculadora: "+phrase);
+for(const href of ["/calculadoras/","/materiais/construcao-alvenaria/","/blog/lista-de-materiais-para-reforma/","/blog/area-gourmet-simples-e-barata/"])assert.ok(tijolosHtml.includes('href="'+href+'"'),"link da calculadora: "+href);
+assert.match(sitemap,/<url><loc>https:\/\/narcisomaterial\.com\.br\/calculadoras\/tijolos\/<\/loc><lastmod>2026-12-16<\/lastmod><\/url>/);
+
 const articles=fs.readdirSync("content/artigos").filter(f=>f.endsWith(".json")).map(f=>({slug:f.slice(0,-5),...JSON.parse(fs.readFileSync("content/artigos/"+f,"utf8"))}));
 const published=articles.filter(a=>a.published===true);
-for(const {slug} of published){assert.ok(fs.existsSync("dist/blog/"+slug+"/index.html"),slug);assert.ok(sitemap.includes("https://narcisomaterial.com.br/blog/"+slug+"/"),slug);}
+for(const article of published){
+ const {slug}=article;
+ assert.ok(fs.existsSync("dist/blog/"+slug+"/index.html"),slug);
+ const canonical="https://narcisomaterial.com.br/blog/"+slug+"/";
+ assert.ok(sitemap.includes(canonical),slug);
+ const html=fs.readFileSync("dist/blog/"+slug+"/index.html","utf8");
+ const match=html.match(/<script type="application\\/ld\\+json">([\\s\\S]*?)<\\/script>/);
+ assert.ok(match,"JSON-LD ausente: "+slug);
+ const graph=JSON.parse(match[1]);
+ const post=graph["@graph"].find(item=>item["@type"]==="BlogPosting");
+ assert.ok(post,"BlogPosting ausente: "+slug);
+ assert.equal(post.datePublished,article.date,"datePublished: "+slug);
+ assert.equal(post.dateModified,article.updated||article.date,"dateModified: "+slug);
+ assert.ok(sitemap.includes("<loc>"+canonical+"</loc><lastmod>"+(article.updated||article.date)+"</lastmod>"),"lastmod: "+slug);
+ if(article.updated&&article.updated!==article.date)assert.ok(html.includes("Atualizado em"),"data de atualização visível: "+slug);
+}
 for(const {slug} of articles.filter(a=>a.published!==true))assert.ok(!fs.existsSync("dist/blog/"+slug+"/index.html"),"rascunho publicado: "+slug);
 console.log("Guia da Obra: 5 calculadoras, casos inválidos, CTAs, "+published.length+" artigos e sitemap validados.");
