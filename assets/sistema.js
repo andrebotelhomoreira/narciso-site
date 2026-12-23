@@ -1,4 +1,7 @@
-// Busca da home: filtra, no próprio navegador, uma lista fixa de páginas do site (categorias, calculadoras, guias).
+// Comportamento comum a todas as páginas: busca, lista de materiais, menu, barra do celular e botão do topo.
+// Tema, formulários e Analytics ficam no site.js.
+
+// Busca: filtra, no próprio navegador, uma lista fixa de páginas do site (categorias, calculadoras, guias).
 // O texto digitado não sai do navegador: o campo não tem "name", nada vai para a URL nem para o GA4.
 // Sem JavaScript, o botão "Buscar" leva para /materiais/ (todas as categorias).
 (() => {
@@ -9,6 +12,9 @@
   const list = document.getElementById('searchResults');
   const status = document.getElementById('searchStatus');
   if (!form || !input || !panel || !list || !status) return;
+  // Em página sem formulário próprio, o pedido abre o orçamento da home. O destino é o mesmo do botão do topo.
+  const pedido = document.querySelector('.header-cta');
+  const orcamento = pedido ? pedido.getAttribute('href') : '/#orcamento';
 
   // [rótulo, endereço, tipo, termos e sinônimos usados no balcão]
   const pages = [
@@ -107,9 +113,9 @@
     list.textContent = '';
     if (q.length < 2) { results = []; status.textContent = ''; close(); return; }
     results = search(q);
-    results.forEach(page => item(page.label, page.href, page.type, true));
+    results.forEach(page => item(page.label, page.href === '#orcamento' ? orcamento : page.href, page.type, true));
     // Sem resultado: a saída é o orçamento, onde a equipe consulta o item para o visitante.
-    if (!results.length) item('Enviar minha lista no orçamento pelo WhatsApp', '#orcamento', 'Orçamento', false);
+    if (!results.length) item('Enviar minha lista no orçamento pelo WhatsApp', orcamento, 'Orçamento', false);
     const text = results.length
       ? results.length + (results.length === 1 ? ' resultado' : ' resultados')
       : 'Nenhuma página encontrada para esse termo. A equipe pode consultar o item pelo orçamento.';
@@ -150,14 +156,6 @@
   });
   document.addEventListener('click', event => { if (!form.contains(event.target)) close(); });
   form.addEventListener('focusout', event => { if (!form.contains(event.relatedTarget)) setTimeout(() => { if (!form.contains(document.activeElement)) close(); }, 0); });
-})();
-
-// Oferta com data: vem oculta no HTML e só aparece até o prazo em data-valid-until. Vencida, some sem novo deploy.
-(() => {
-  'use strict';
-  document.querySelectorAll('[data-valid-until]').forEach(el => {
-    if (Date.now() <= Date.parse(el.dataset.validUntil)) el.hidden = false;
-  });
 })();
 
 // Lista de materiais: os botões acrescentam ou retiram uma linha do campo de texto que o site.js envia ao WhatsApp.
@@ -206,5 +204,28 @@
     entries.forEach(entry => visible[entry.isIntersecting ? 'add' : 'delete'](entry.target));
     bar.classList.toggle('is-off', visible.size > 0);
   });
-  document.querySelectorAll('.hero-ctas, #orcamento').forEach(el => observer.observe(el));
+  document.querySelectorAll('.hero-ctas, .acoes, #orcamento, #contato').forEach(el => observer.observe(el));
+})();
+
+// Um botão de orçamento por vez e o retorno visível dos atalhos.
+(() => {
+  'use strict';
+  const swap = document.getElementById('headerSwap');
+  if (swap && 'IntersectionObserver' in window) {
+    const visible = new Set();
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => visible[entry.isIntersecting ? 'add' : 'delete'](entry.target));
+      swap.classList.toggle('is-cta', visible.size === 0);
+    });
+    document.querySelectorAll('.hero-ctas, .acoes, #orcamento').forEach(el => observer.observe(el));
+  }
+  // O atalho preenche a categoria no site.js. Aqui o campo se acende, para a pessoa ver onde a escolha foi parar.
+  const flash = el => { if (!el) return; el.classList.remove('recebeu'); void el.offsetWidth; el.classList.add('recebeu'); };
+  document.addEventListener('click', event => {
+    const atalho = event.target.closest('[data-category]');
+    const aviso = document.getElementById('listStatus');
+    if (atalho && aviso) aviso.textContent = 'Categoria escolhida: ' + atalho.textContent.trim() + '.';
+    if (atalho) setTimeout(() => flash(document.getElementById('productCategory')), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450);
+    if (event.target.closest('[data-item]')) flash(document.getElementById('itemsList'));
+  });
 })();
