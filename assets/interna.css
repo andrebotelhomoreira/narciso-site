@@ -264,7 +264,10 @@ html[data-theme=dark] .form-erro{color:#ffb4ab}
 .indice h2,.indice>strong{display:block;font:800 28px/1 var(--placa);text-transform:uppercase;color:var(--title);margin-bottom:10px}
 .indice a{display:block;padding-block:10px;border-top:1px solid var(--line);color:inherit;font-size:16px;font-weight:600;line-height:1.35;text-decoration:none}
 .indice a:hover{color:var(--link)}
-@media (max-width:999px){.lateral .indice{order:-1}}
+/* Um pedido por tela: no computador, o do cartão lateral, que acompanha a leitura; no celular, o do fim do artigo */
+@media (min-width:1000px){.leitura:has(.lateral .btn) .texto .btn[href^="https://wa.me"]{display:none}}
+@media (max-width:999px){.lateral{display:contents}.leitura .indice{order:-1}.leitura:has(.texto .btn[href^="https://wa.me"]) .lateral .destaque-placa{display:none}}
+@media (min-width:560px) and (max-width:999px){.leitura .indice{columns:2;column-gap:32px}.leitura .indice h2{column-span:all}.leitura .indice a{break-inside:avoid}}
 .relacionados{display:grid;margin-top:30px}
 @media (min-width:760px){.relacionados{grid-template-columns:1fr 1fr;column-gap:40px}}
 .relacionados a{display:grid;gap:4px;align-content:start;padding-block:18px;border-top:1px solid var(--line);color:var(--muted);font-size:16px;text-decoration:none}

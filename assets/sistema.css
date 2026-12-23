@@ -130,6 +130,7 @@ html[data-theme=dark] .search>button{background:var(--act);color:var(--act-ink)}
   .deps{overflow:visible}.deps a,.nav a{margin:0;padding:10px 0 14px;font-size:17px;line-height:22px}
   .deps,.nav{display:flex;gap:clamp(16px,1.75vw,28px)}
   .nav a{color:var(--muted)}
+  @media (max-width:1399px){.deps,.nav{gap:15px}.deps a,.nav a{font-size:16px}}
   .deps a::after,.nav a::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:var(--laranja);transform:skewX(calc(var(--corte)*-1)) scaleX(0);transform-origin:left;transition:transform .2s var(--ease)}
   :is(.deps,.nav) a:is(:hover,:focus-visible,[aria-current])::after{transform:skewX(calc(var(--corte)*-1))}
   #menuButton{display:none}
