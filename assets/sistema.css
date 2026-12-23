@@ -1,5 +1,5 @@
 /* Sistema Narciso: Industrial Commerce. Tokens, base e componentes para qualquer página do site.
-   Documentação: docs/proposta-d/design-system.md. O que só existe na home fica em home.css. */
+   Documentação: DESIGN.md. O que só existe na home fica em home.css. */
 
 /* 1. Fontes de reserva com as medidas das fontes finais: o texto não salta quando elas chegam */
 @font-face{font-family:"Placa Reserva";src:local("Arial Narrow Bold"),local("ArialNarrow-Bold");font-weight:800;size-adjust:73.2%;ascent-override:123%;descent-override:41%;line-gap-override:0%}

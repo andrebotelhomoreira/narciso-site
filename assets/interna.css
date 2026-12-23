@@ -6,7 +6,7 @@
 .trilha{padding-block:14px}
 .rotulo{display:block;font-size:16px;font-weight:600;line-height:1.35;color:var(--muted)}
 .abertura{padding-block:clamp(32px,4.4vw,68px);overflow:hidden}
-.abertura h1{font-size:clamp(46px,5.5vw,88px);max-width:18ch;margin-top:12px}
+.abertura h1{font-size:clamp(46px,5.5vw,88px);max-width:7.5em;margin-top:12px}
 .abertura h1 :is(em,span){font-style:normal;color:var(--laranja)}
 .abertura p{max-width:56ch;font-size:19px;line-height:1.5}
 .abertura .rotulo{color:#ffb27d}
@@ -50,7 +50,7 @@
 /* 2. Blocos comuns */
 .suave{background:var(--soft)}
 .section:not(.suave,.destaque,.pedido,.chamada)+.section:not(.suave,.destaque,.pedido,.chamada){padding-top:0}
-.section h2,.chamada h2,.pedido h2,.par h2{max-width:22ch}
+.section h2,.chamada h2,.pedido h2,.par h2{max-width:9.2em}
 .section>.wrap>p{max-width:68ch;margin-top:16px}
 .section .rotulo+h2,.chamada .rotulo+h2,.pedido .rotulo+h2{margin-top:10px}
 .intro .rotulo{margin-bottom:-6px}
