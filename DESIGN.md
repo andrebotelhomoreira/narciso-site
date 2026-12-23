@@ -66,70 +66,25 @@ O design é compartilhado entre Home, categorias, blog, Vale Encantado e tintas.
 4. Confirmar CSS, imagens e JS do site inteiro após deploy; evitar substituir a árvore do GitHub por apenas arquivos modificados.
 5. Conferir o commit publicado e status pronto no Netlify; não declarar inspeção visual se não houve.
 
-## Home 2027 (fase 2): componentes e regras
+## Home V2: "Espera de alvenaria"
 
-A home combina três direções: **Prancheta de obra** (identidade e arquitetura da informação, com linhas de projeto e percurso por etapas), **Balcão do bairro** (orçamento sempre a um toque) e **Vitrine real** (fotos reais com recorte padronizado). Os estilos ficam em `assets/home.css`, carregado só pela home e com escopo `body.home`. Os componentes usam o prefixo `hx-` e reaproveitam os tokens, botões, cabeçalho e rodapé de `assets/site.css`. As demais páginas não mudam.
+A home usa só `assets/home.css` (sem `site.css`). As páginas internas seguem o padrão anterior até serem migradas.
 
-### Tokens da home
+**Ideia.** O logo é um N de tijolos. A "espera" é a borda em dentes que o pedreiro deixa quando a parede vai continuar. Ela aparece em dois lugares: na borda da foto da abertura e no topo do rodapé. As categorias são assentadas em fiadas com juntas desencontradas.
 
-| Token | Uso |
+| Elemento | Regra |
 |---|---|
-| `--hx-title` | Títulos: `#000062` no claro e `#eef0ff` no escuro |
-| `--hx-accent` | Pequenos textos de destaque: `#B3480D` no claro e `#FFAE79` no escuro |
-| `--hx-action` / `.btn-orange` | Botões com texto branco: `#BF4D10` |
-| `--hx-orange` | Filetes, marcadores e ícones: `#F26B1D`, nunca em texto pequeno. No tema escuro, também o "Vila Velha." do H1; no claro ele usa `--hx-action`, com contraste de 4,9:1 |
-| `--hx-grid` | Quadriculado de projeto do hero, em 32 px e com baixa opacidade |
-| `--hx-s1` a `--hx-s6` | Espaçamentos de 8, 16, 24, 32, 48 e 72 px |
+| Fonte | Archivo 400 a 750 em tudo. Barlow Condensed 800 só na palavra "Narciso" da marca |
+| Títulos | Caixa normal, azul `#000062`. Sem caixa alta: os acentos colidiam entre as linhas |
+| Laranja `#f26b1d` | Tijolos das etapas, filete do pedido e a faixa de ofertas, única área cheia de cor. Texto sobre ele sempre em `#050642` |
+| Ação `#bf4d10` | Botões com texto branco. Links em `#b3480d` (claro) e `#ffae79` (escuro) |
+| Categorias | Foto, título e links direto no fundo. Sem cartão, sombra ou canto arredondado |
+| Etapas | A parede ganha uma fiada por etapa. No celular, rolagem horizontal |
+| Calculadoras | A unidade do resultado (m³, un, kg, m², L) é a imagem |
+| Movimento | Só `transform`. Nenhum conteúdo começa invisível. Desligado com movimento reduzido |
 
-### Tipografia
+**Ofertas com data.** O elemento traz `data-valid-until` (data ISO com fuso) e `hidden`. O `home.js` só o mostra até o prazo. São dois elementos: a faixa do topo e o preço na seção `#ofertas`. Preço e prazo devem ser iguais aos da página da oferta.
 
-| Elemento | Fonte e tamanho |
-|---|---|
-| Títulos | Barlow Condensed 800, em caixa alta |
-| H1 | `clamp(48px, 6.2vw, 96px)` |
-| H2 de seção | `clamp(40px, 4.6vw, 68px)` |
-| Títulos de card | 22 a 32 px |
-| Corpo | IBM Plex Sans, 13,5 a 16 px, com entrelinha de 1,6 a 1,8 |
-| Rótulos (kicker, eyebrow) | 10 px, em caixa alta, com espaçamento de 0,14 em |
+**Fotos.** `assets/home/` guarda recortes das artes publicadas, sem slogan e sem ícone. Foto nova da loja entra no lugar da arte, com no mínimo 1200 px no lado maior.
 
-### Componentes
-
-- **Cabeçalho:** a mesma estrutura das outras páginas, com a busca entre o logo e a navegação. A busca roda no navegador, sobre uma lista fixa de páginas que fica em `assets/home.js`. O campo não tem `name`, e o texto digitado não sai do navegador. Sem JavaScript, o botão leva a `/materiais/`. A faixa de categorias (`.hx-catbar`) fica fora do cabeçalho fixo e, no celular, rola na horizontal.
-- **Hero (`.hx-hero`):**
-  - fundo claro com quadriculado, H1 azul, CTA laranja e atalhos de orçamento (`.hx-chip`) que preenchem a categoria do formulário;
-  - os atalhos usam só valores existentes no `<select>`;
-  - a foto real tem moldura laranja deslocada e etiqueta azul profunda;
-  - no celular, o texto e o CTA vêm antes da foto.
-- **Faixa de confiança (`.hx-trust`):** só fatos verificáveis. "Entrega sem frete" sempre vem acompanhada da ressalva "nos bairros atendidos".
-- **Vitrine de categorias (`.hx-cat`):**
-  - fotos em 4:5, ou 16:11 no destaque em mobile;
-  - a imagem é decorativa (`alt=""`) e o link dela fica fora da ordem de tabulação;
-  - o link textual e o "Pedir orçamento" continuam acessíveis;
-  - o card de destaque (`.hx-cat--wide`) ocupa duas colunas;
-  - o bloco escuro "Todas as categorias" fecha a grade.
-- **Etapas da obra (`.hx-steps`):** linha de projeto com marcadores laranja e quatro etapas. Cada uma liga a categoria, a calculadora e o guia pertinentes. Links de calculadora e de guia recebem os prefixos "Calcular ·" e "Guia ·".
-- **Calculadoras (`.hx-calcs`):** cartões com filete laranja à esquerda.
-- **Ofertas (`.hx-offers`):** faixa discreta que leva a `/ofertas/`, sem preços nem promessa de campanha vigente.
-- **Guias (`.hx-guide-list`):** grade editorial com borda fina.
-- **Rodapé:** marca e CTA no topo, seguidos de quatro colunas (Explore, Categorias, Planejar a obra, Contato).
-
-### Foco e alvos de toque
-
-- Contorno de foco de 3 px em `--hx-accent`, ou `#FFAE79` nos fundos azuis e no tema escuro, sempre com contraste mínimo de 3:1.
-- Nas listas com rolagem, o contorno é interno.
-- Links e botões têm no mínimo 24 px de altura; nos menus e cards, 40 a 44 px.
-
-### Fotografia
-
-- **Proporção:** 4:5 nos cartões e no hero desktop, 16:10 no hero mobile.
-- **Recorte:** `object-fit: cover`, com o produto no terço central.
-- **Tamanhos:** usar a Image CDN da Netlify (`/.netlify/images?url=…&w=…&fm=webp&q=72`) com `srcset`, `sizes`, `width` e `height`. Só a imagem do hero usa `fetchpriority="high"` e preload. Quando houver preload, ele repete os mesmos candidatos e tamanhos do `<img>`.
-- **Novas fotos:** produto real, fundo limpo, luz uniforme, sem texto sobreposto. Entregar no mínimo 1200 px no lado maior.
-
-### Medição
-
-Os links com `data-track` (`category`, `stage`, `calculator`, `guide`, `offer` ou `search_result`) geram `select_content` pelo `track()` de `assets/site.js`. O `item_id` é o destino do próprio link: uma rota do site, como `/materiais/hidraulica/`, ou uma âncora da página, como `orcamento`. Esses eventos medem navegação. Nunca devem ser lidos como intenção de compra, e nunca levam texto digitado.
-
-### Testes da home
-
-`node scripts/test-home-preservacao.mjs` exige que a home mantenha os metadados, o JSON-LD, o H1 e todos os títulos, links internos, links de WhatsApp e âncoras de antes do redesign. A home pode ganhar conteúdo, mas não pode perder.
+**Lista de materiais.** Os botões `data-item` escrevem no campo `#itemsList`. O envio continua no `site.js`.

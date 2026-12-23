@@ -3,25 +3,6 @@
 // Sem JavaScript, o botão "Buscar" leva para /materiais/ (todas as categorias).
 (() => {
   'use strict';
-  // As seções abaixo da dobra usam content-visibility (home.css). Antes de rolar até uma âncora, a página
-  // passa a ter layout completo (classe hx-full), senão o destino pousaria fora do lugar. Endereços que já chegam
-  // com # recebem a classe por um script de uma linha no <head> do index.html, antes da rolagem do navegador.
-  const full = () => document.documentElement.classList.add('hx-full');
-  // Endereço com #: depois que as fontes carregam, o texto muda de altura; reposiciona o destino se o visitante
-  // ainda não rolou a página por conta própria.
-  if (location.hash && document.fonts) {
-    let moved = false;
-    ['wheel', 'touchstart', 'keydown', 'pointerdown', 'mousedown'].forEach(type => addEventListener(type, () => { moved = true; }, {once: true, passive: true}));
-    document.fonts.ready.then(() => {
-      let target = null;
-      try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
-      if (target && !moved) target.scrollIntoView();
-    });
-  }
-  document.addEventListener('click', event => {
-    const a = event.target.closest && event.target.closest('a[href^="#"], a[href^="/#"]');
-    if (a) full();
-  }, true);
   const form = document.getElementById('siteSearch');
   const input = document.getElementById('searchInput');
   const panel = document.getElementById('searchPanel');
@@ -169,4 +150,61 @@
   });
   document.addEventListener('click', event => { if (!form.contains(event.target)) close(); });
   form.addEventListener('focusout', event => { if (!form.contains(event.relatedTarget)) setTimeout(() => { if (!form.contains(document.activeElement)) close(); }, 0); });
+})();
+
+// Oferta com data: vem oculta no HTML e só aparece até o prazo em data-valid-until. Vencida, some sem novo deploy.
+(() => {
+  'use strict';
+  document.querySelectorAll('[data-valid-until]').forEach(el => {
+    if (Date.now() <= Date.parse(el.dataset.validUntil)) el.hidden = false;
+  });
+})();
+
+// Lista de materiais: os botões acrescentam ou retiram uma linha do campo de texto que o site.js envia ao WhatsApp.
+(() => {
+  'use strict';
+  const list = document.getElementById('itemsList');
+  const status = document.getElementById('listStatus');
+  const picks = [...document.querySelectorAll('[data-item]')];
+  if (!list || !status || !picks.length) return;
+  const lines = () => list.value.split('\n');
+  const find = name => lines().findIndex(line => line === name + ':' || line.startsWith(name + ': '));
+  const sync = () => picks.forEach(b => b.setAttribute('aria-pressed', String(find(b.dataset.item) !== -1)));
+  picks.forEach(button => button.addEventListener('click', () => {
+    const name = button.dataset.item;
+    const at = find(name);
+    if (at !== -1 && lines()[at].trim() !== name + ':') {
+      // A linha já tem quantidade: não apaga o que a pessoa escreveu, leva o cursor até ela.
+      const end = lines().slice(0, at + 1).join('\n').length;
+      list.focus();
+      list.setSelectionRange(end, end);
+      return;
+    }
+    const rest = lines().filter((line, i) => i !== at);
+    const next = at !== -1 ? rest.join('\n') : (list.value.trim() ? list.value.replace(/\n+$/, '') + '\n' : '') + name + ': ';
+    if (next.length > list.maxLength) { status.textContent = 'A lista chegou ao tamanho máximo.'; return; }
+    list.value = next;
+    status.textContent = name + (at !== -1 ? ' retirado da lista.' : ' adicionado. Complete a quantidade na lista.');
+    list.dispatchEvent(new Event('input', {bubbles: true}));
+  }));
+  list.addEventListener('input', sync);
+  sync();
+})();
+
+// Menu e barra do celular. Abrir e fechar o menu continua no site.js.
+(() => {
+  'use strict';
+  const nav = document.getElementById('mainNav');
+  const button = document.getElementById('menuButton');
+  // Esc com o foco dentro do menu devolve o foco ao botão (o site.js fecha em seguida).
+  if (nav && button) nav.addEventListener('keydown', event => { if (event.key === 'Escape') button.focus(); });
+  // A barra some enquanto o orçamento, o contato ou o topo já mostram as mesmas ações.
+  const bar = document.getElementById('mobileBar');
+  if (!bar || !('IntersectionObserver' in window)) return;
+  const visible = new Set();
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => visible[entry.isIntersecting ? 'add' : 'delete'](entry.target));
+    bar.classList.toggle('is-off', visible.size > 0);
+  });
+  document.querySelectorAll('.hero-ctas, #orcamento').forEach(el => observer.observe(el));
 })();
