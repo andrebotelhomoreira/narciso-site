@@ -49,7 +49,8 @@ O miolo (`<main>`) das 25 páginas foi comparado antes e depois: título, descri
 
 | Página | Mudança | Classe |
 |---|---|---|
-| Todas | Topo e rodapé são os da home. Todos os destinos internos antigos continuam em todas as páginas | Legítima |
+| Todas | Topo e rodapé são os da home. Conferido por script: nenhum título e nenhum destino interno antigo se perdeu nas 34 páginas | Legítima |
+| Todas as internas | Um link de WhatsApp a menos (o do topo, que repetia o do conteúdo), dois a menos nas cinco páginas de listagem e oferta. Todas mantêm entre 2 e 9 | Legítima |
 | `/blog/`, `/materiais/`, `/ofertas/` e as duas promoções, `/blog/onde-comprar-cimento-vila-velha/` | O link de WhatsApp do topo ou rodapé antigo, com mensagem pronta, deu lugar ao botão "Pedir orçamento" e ao telefone. Os links de WhatsApp do conteúdo continuam | Legítima |
 | `/materiais/`, `/materiais/construcao-alvenaria/`, `/material-construcao-vale-encantado/` | Sai o texto de uma arte decorativa ("MATERIAIS BÁSICOS DA BASE À OBRA…") que já era escondida dos leitores de tela | Legítima |
 | `/blog/` | O cartão do guia de cimento estava, por erro de marcação, dentro dos botões da abertura. Voltou para a lista e ganhou foto | Melhoria |
