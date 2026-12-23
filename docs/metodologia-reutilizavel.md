@@ -15,7 +15,7 @@ Para futuros projetos da Nexofaro. Descreve o que serve a qualquer cliente. **N�
 
 ## Papéis de cor, sem as cores
 
-`--bg --soft --sheet` (fundos), `--ink --muted --title` (texto), `--link --focus`, `--line --field`, `--act` (ação). O tema escuro e as superfícies só trocam os valores. Nenhum componente cita uma cor direta.
+`--bg --soft --sheet` (fundos), `--ink --muted --title` (texto), `--link --focus`, `--line --field`, `--act` (ação). O tema escuro e as superfícies só trocam os valores. Os componentes usam os papéis; cor direta só em detalhes que não mudam de tema, como a legenda sobre foto.
 
 ## Método de redesign com SEO preservado
 
