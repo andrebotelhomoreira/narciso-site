@@ -1,0 +1,30 @@
+# Gera o site de novo no começo e no fim de cada campanha, para quem lê o HTML sem executar JavaScript.
+# Só funciona depois que o responsável criar um Build hook na Netlify e salvar o endereço no segredo NETLIFY_BUILD_HOOK.
+name: Virada de campanhas
+on:
+  schedule:
+    - cron: "25 2 * * *" # 23h25 em Brasília: na véspera de uma virada, espera a meia-noite e pede o deploy na hora
+    - cron: "20 3 * * *" # 00h20 e 06h37: só pedem deploy se a página no ar continuar atrasada
+    - cron: "37 9 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: virada-de-campanhas
+jobs:
+  virada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pedir novo deploy se alguma campanha virou
+        env:
+          HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+        run: |
+          VIROU="$(node scripts/campanha-virou.mjs --esperar)"
+          if [ "$VIROU" != "sim" ]; then echo "O site publicado está em dia com as campanhas."; exit 0; fi
+          if [ -z "$HOOK" ]; then echo "::error::Falta o segredo NETLIFY_BUILD_HOOK: faça o deploy manualmente."; exit 1; fi
+          curl --fail --silent --show-error -X POST -d '{}' "$HOOK"

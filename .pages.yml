@@ -80,6 +80,91 @@ content:
           format: markdown
           switcher: true
 
+  - name: campanhas
+    label: Campanhas e ofertas
+    description: "Preço, prazo, condições e status de cada promoção. O site anuncia só o que está no prazo e guarda o resto como histórico."
+    type: collection
+    path: content/campanhas
+    format: json
+    filename: "{slug}.json"
+    view:
+      primary: nome
+      fields: [nome, status, preco, fim]
+      default:
+        sort: fim
+        order: desc
+    fields:
+      - name: nome
+        label: Nome da campanha
+        type: string
+        required: true
+      - name: slug
+        label: Identificador (letras minúsculas, números e hífens)
+        type: string
+        required: true
+        description: "Exemplo: cimento-fim-de-ano-2026. Não altere depois de publicar: as páginas usam este nome."
+      - name: status
+        label: Status
+        type: select
+        required: true
+        default: automatico
+        description: "Automático segue as datas. Use Encerrada quando o estoque acabar antes do prazo. Rascunho não aparece no site."
+        options:
+          values:
+            - { value: automatico, label: "Automático (segue as datas)" }
+            - { value: encerrada, label: Encerrada }
+            - { value: rascunho, label: Rascunho }
+      - name: inicio
+        label: Primeiro dia
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: fim
+        label: Último dia (vale até 23h59, horário de Brasília)
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: destaque_home
+        label: Destacar na página inicial
+        type: boolean
+        default: false
+        description: "Se houver mais de uma, aparece a que termina antes."
+      - name: produto
+        label: Produto e unidade
+        type: string
+        required: true
+      - name: preco
+        label: Preço em reais
+        type: number
+        description: "Só o número. Exemplo: 29.9"
+      - name: pagamento
+        label: Forma de pagamento
+        type: string
+        description: "Exemplo: Pix ou dinheiro"
+      - name: estoque_limitado
+        label: Vale enquanto durarem os estoques
+        type: boolean
+        default: false
+      - name: condicoes
+        label: Condições
+        type: text
+        required: true
+      - name: pagina
+        label: Página da campanha
+        type: string
+        description: "Endereço de uma página que já existe no site. Deixe vazio se a campanha só aparece em /ofertas/."
+      - name: atualizado
+        label: Data da última mudança de preço, prazo ou status
+        type: date
+        description: "Preencha ao alterar uma campanha já publicada. Os buscadores recebem esta data."
+        options:
+          format: yyyy-MM-dd
+      - name: observacoes
+        label: Observações internas (não aparecem no site)
+        type: text
+
 settings:
   content:
     merge: true

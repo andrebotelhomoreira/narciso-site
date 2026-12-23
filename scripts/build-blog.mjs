@@ -6,6 +6,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import {dimensions,imageSize} from "./lib/imagens.mjs";
 import {validateSite} from "./lib/site-audit.mjs";
+import {publicarCampanhas} from "./lib/campanhas.mjs";
 
 const ROOT=process.cwd(), OUT=path.join(ROOT,"dist"), ARTICLES=path.join(ROOT,"content/artigos");
 const BASE="https://narcisomaterial.com.br";
@@ -211,7 +212,11 @@ function main(){
   fs.writeFileSync(target,buildPage(data,slug));posts.push({data,slug});
  }
  posts.sort((a,b)=>b.data.date.localeCompare(a.data.date));
- listing(posts);sitemap(posts);versionAssets();
+ listing(posts);sitemap(posts);
+ // Ofertas: content/campanhas decide o que está vigente e o que já é histórico em todas as páginas.
+ const {campanhas}=publicarCampanhas(ROOT,OUT);
+ for(const c of campanhas)console.log("Campanha "+c.id+": "+c.fase);
+ versionAssets();
  check(fs.existsSync(path.join(OUT,"assets/site.css")),"CSS da Home ausente");
  check(fs.existsSync(path.join(OUT,"materiais/tintas/index.html")),"categoria existente ausente");
  check(!fs.existsSync(path.join(OUT,"content"))&&!fs.existsSync(path.join(OUT,".pages.yml")),"rascunhos/configuração publicados");

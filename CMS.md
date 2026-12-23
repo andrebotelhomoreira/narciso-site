@@ -29,6 +29,22 @@ Ao salvar, o Pages CMS grava JSON no GitHub. O Netlify executa `node scripts/bui
 
 Não inventar preços, estoque, frete, horários, avaliações, áreas atendidas ou benefícios. A sede da loja fica na **Rua Barra Nova, 195, Vale Encantado, Vila Velha/ES**. Para consultas, usar o WhatsApp oficial **(27) 99925-9494**. Usar fontes externas verificáveis para notícias ou dados imobiliários; citar no texto.
 
+## Campanhas e ofertas
+
+A coleção **Campanhas e ofertas** (`content/campanhas/*.json`) é a única fonte de preço, prazo, condições e status. As páginas não têm preço de promoção escrito à mão.
+
+- **Mudar preço, prazo ou status:** edite a campanha, preencha **Data da última mudança** e salve. O build atualiza a home, `/ofertas/`, a página da promoção, os artigos que a citam e os dados estruturados.
+- **O estoque acabou antes do prazo:** mude o status para **Encerrada**.
+- **Fim do prazo:** à meia-noite (Brasília) o navegador troca o texto da oferta pelo histórico, mesmo sem novo deploy e com a página já aberta. O próximo deploy grava essa versão no HTML. Buscadores e assistentes que não executam JavaScript dependem desse deploy. O agendamento `.github/workflows/campanhas.yml` pede o deploy sozinho à meia-noite da virada (e confere de novo às 00h20 e 06h37), mas só depois que o responsável criar um Build hook na Netlify e salvar o endereço no segredo `NETLIFY_BUILD_HOOK` do GitHub. Sem isso, faça um deploy manual no dia seguinte ao fim.
+- **Campanha nova sem página própria:** deixe o campo **Página da campanha** vazio. Ela aparece sozinha em `/ofertas/` e, se marcada, na home. Ela só entra no site no primeiro deploy feito a partir da data de início.
+- **Campanha com página própria:** a página só pode ser publicada a partir da data de início; antes disso o deploy é recusado, para não anunciar cedo demais. Ela precisa ser criada no código, com os dois textos entre marcadores:
+
+```html
+<!--campanha:cimento-fim-de-ano-2026-->Cimento por R$ {{preco}} até {{ate}}<!--encerrada-->Promoção encerrada em {{ate}}<!--/campanha-->
+```
+
+Campos disponíveis: `nome`, `produto`, `preco`, `pagamento`, `condicoes`, `pagina`, `ate`, `ate_curto`, `ate_extenso`, `estoque`. Preço vazio, data inexistente, página que não existe ou preço de campanha digitado fora dos marcadores (inclusive em artigo do CMS) interrompem o deploy, e a versão anterior continua no ar. A única forma aceita à mão é uma frase só com o preço no passado e a data do fim da campanha, como "O cimento custou R$ 29,90 até 24/12/2026."; também valem "esteve por" e "foi anunciado por". Não use **Rascunho** em campanha que já está em uma página: use **Encerrada**. Teste: `node scripts/test-campanhas.mjs`.
+
 ## Escopo desta primeira integração
 
 - ✅ Criar e publicar **novos artigos** a partir do painel.
@@ -44,6 +60,7 @@ Não inventar preços, estoque, frete, horários, avaliações, áreas atendidas
 
 - `.pages.yml`: esquema dos campos.
 - `content/artigos/*.json`: fonte editorial (incluindo rascunhos).
+- `content/campanhas/*.json`: fonte das ofertas; `scripts/lib/campanhas.mjs` aplica nas páginas.
 - `assets/uploads/`: imagens enviadas pelo CMS.
 - `scripts/build-blog.mjs`: gerador estático sem dependências.
 - `netlify.toml`: build `node scripts/build-blog.mjs`, saída `dist`.

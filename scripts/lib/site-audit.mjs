@@ -87,7 +87,8 @@ function* elements(node, omit = new Set()) {
   for (const child of node.children) {
     if (typeof child === 'string' || omit.has(child)) continue;
     yield child;
-    yield* elements(child, omit);
+    // O conteúdo de <template> é inerte: não aparece, não tem links nem dados estruturados até um script usá-lo.
+    if (child.tag !== 'template') yield* elements(child, omit);
   }
 }
 
