@@ -4,7 +4,7 @@ Site inteiro no design system Industrial Commerce, na branch `redesign-home-v2`.
 
 | Documento | Para quê |
 |---|---|
-| [urls.md](urls.md) | Inventário das 35 páginas e prova de que os metadados não mudaram |
+| [urls.md](urls.md) | Inventário das 35 páginas e prova de que os metadados não mudaram (34 na baseline; a 404 fica fora dela) |
 | [capturas/](capturas) | `antes-depois-*`: produção e redesign lado a lado. `todas-*`: todas as páginas por grupo |
 | [qualidade.md](qualidade.md) | Lighthouse, navegadores, layout, acessibilidade e o que não foi testado |
 | [seo.md](seo.md) | As 18 divergências herdadas e as novas, uma a uma |

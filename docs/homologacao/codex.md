@@ -24,4 +24,7 @@ A conferência desses achados mostrou dois defeitos que nem o Codex nem a varred
 
 ## Revisão global
 
-@@GLOBAL@@
+| Rodada | Parecer | Resultado |
+|---|---|---|
+| 1 | Reprovado, 1 importante e 8 menores | Importante: nas calculadoras, a barra do celular repetia o pedido do resultado. Os nove foram corrigidos. Artigo com data futura gera aviso, não erro, para um engano de data não travar a publicação de preços |
+| 2 | **Aprovado para homologação** | Uma ressalva de documentação, sobre a página 404, também resolvida |
