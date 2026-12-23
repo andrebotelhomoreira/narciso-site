@@ -204,7 +204,7 @@
     entries.forEach(entry => visible[entry.isIntersecting ? 'add' : 'delete'](entry.target));
     bar.classList.toggle('is-off', visible.size > 0);
   });
-  document.querySelectorAll('.hero-ctas, .acoes, .lateral .btn, #orcamento, #contato').forEach(el => observer.observe(el));
+  document.querySelectorAll('.hero-ctas, .acoes, .lateral .btn, .obra-quote, #orcamento, #contato').forEach(el => observer.observe(el));
 })();
 
 // Um botão de orçamento por vez e o retorno visível dos atalhos.
@@ -217,7 +217,7 @@
       entries.forEach(entry => visible[entry.isIntersecting ? 'add' : 'delete'](entry.target));
       swap.classList.toggle('is-cta', visible.size === 0);
     });
-    document.querySelectorAll('.hero-ctas, .acoes, .lateral .btn, #orcamento').forEach(el => observer.observe(el));
+    document.querySelectorAll('.hero-ctas, .acoes, .lateral .btn, .obra-quote, #orcamento').forEach(el => observer.observe(el));
   }
   // O atalho preenche a categoria no site.js. Aqui o campo se acende, para a pessoa ver onde a escolha foi parar.
   const flash = el => { if (!el) return; el.classList.remove('recebeu'); void el.offsetWidth; el.classList.add('recebeu'); };

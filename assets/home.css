@@ -6,7 +6,7 @@
 .hero h1 span{display:block}
 .hero-kicker{font:800 clamp(22px,1.9vw,28px)/1 var(--placa);text-transform:uppercase;letter-spacing:.02em;color:#ff9a5a}
 .hero-copy{display:grid;gap:18px;align-content:center;justify-items:start;padding-block:22px}
-.hero-copy>p:not(.hero-kicker){font-size:18px;line-height:1.5;max-width:46ch}
+.hero-copy>p:not(.hero-kicker){font-size:18px;line-height:1.5;max-width:26.7em}
 .hero-ctas{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;width:100%}
 .hero-more,.hero-wa{font-weight:700;padding-block:10px;white-space:nowrap}
 .frente{position:relative;height:112px;container-type:size;margin-inline:calc(var(--pad)*-1);overflow:hidden}
@@ -60,13 +60,13 @@
 .quote>.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:32px}
 .quote h2{font-size:clamp(76px,25vw,92px);line-height:.82}
 @media (min-width:700px){.quote h2{font-size:clamp(92px,12.4vw,200px)}}
-.quote-copy p{margin-top:22px;font-size:20px;line-height:1.45;max-width:40ch;font-weight:500}
+.quote-copy p{margin-top:22px;font-size:20px;line-height:1.45;max-width:23.2em;font-weight:500}
 .sheet h3{font-size:clamp(34px,3vw,42px)}
 .inform{font-size:16px}
 .inform h3{font-size:28px;margin-bottom:8px}
 .inform li{padding-block:7px;border-top:1px solid var(--line)}
 .inform>p{margin-top:12px;font-weight:600}
-@media (min-width:1000px){.quote>.wrap{grid-template-columns:5fr 6fr;grid-template-rows:auto 1fr;column-gap:clamp(40px,5vw,80px)}.sheet{grid-area:1/2/3/3}.inform{align-self:end;max-width:46ch}}
+@media (min-width:1000px){.quote>.wrap{grid-template-columns:5fr 6fr;grid-template-rows:auto 1fr;column-gap:clamp(40px,5vw,80px)}.sheet{grid-area:1/2/3/3}.inform{align-self:end;max-width:26.7em}}
 @media (min-width:1240px){#quoteForm{display:grid;grid-template-columns:4fr 5fr;column-gap:20px}#quoteForm>*{grid-column:1/-1}#quoteForm .field:nth-of-type(1){grid-column:1}#quoteForm .field:nth-of-type(2){grid-column:2}}
 
 /* Etapas e calculadoras */
@@ -107,7 +107,7 @@
 .about+.facts{padding-top:var(--sec)}
 .faq h2+p{margin-block:16px;color:var(--muted)}
 .faq a{font-weight:700}
-.contact h2+p{margin-block:20px 26px;color:var(--muted);max-width:44ch}
+.contact h2+p{margin-block:20px 26px;color:var(--muted);max-width:25.5em}
 .contact dl{margin-block:26px 30px}
 .contact dl div{display:grid;grid-template-columns:100px 1fr;padding-block:10px;border-top:1px solid var(--line)}
 .contact dt{color:var(--muted)}

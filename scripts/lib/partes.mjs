@@ -16,7 +16,7 @@ export function lerPartes(raiz){
 export function montar(html,rota,partes){
  const usadas=[];
  const saida=html.replace(RE,(_m,nome,resto)=>{
-  if(!(nome in partes))throw Error("Partes: "+rota+" pede uma parte que não existe: "+nome);
+  if(!Object.hasOwn(partes,nome))throw Error("Partes: "+rota+" pede uma parte que não existe: "+nome);
   usadas.push(nome);
   const opcoes=Object.fromEntries([...resto.matchAll(/([a-z]+)="([^"]*)"/g)].map(m=>[m[1],m[2]]));
   let t=partes[nome];

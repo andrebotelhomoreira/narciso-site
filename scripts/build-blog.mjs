@@ -6,7 +6,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import {dimensions,imageSize} from "./lib/imagens.mjs";
 import {validateSite} from "./lib/site-audit.mjs";
-import {publicarCampanhas} from "./lib/campanhas.mjs";
+import {agora,publicarCampanhas} from "./lib/campanhas.mjs";
 import {montarPartes} from "./lib/partes.mjs";
 
 const ROOT=process.cwd(), OUT=path.join(ROOT,"dist"), ARTICLES=path.join(ROOT,"content/artigos");
@@ -109,7 +109,7 @@ function buildPage(post,slug){
  const updatedHuman=new Intl.DateTimeFormat("pt-BR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(updated+"T12:00:00Z"));
  const link="https://wa.me/5527999259494?text="+encodeURIComponent("Olá! Li o artigo "+post.title+" da Narciso. Gostaria de consultar materiais para minha obra.");
  const body=markdown(post.body);
- const heads=[...body.matchAll(/<h2>(.*?)<\/h2>/g)].map(m=>m[1]);
+ const heads=[...body.matchAll(/<h2>(.*?)<\/h2>/g)].map(m=>m[1].replace(/<\/?a\b[^>]*>/g,""));
  const ids=[...body.matchAll(/<section id="([^"]+)">/g)].map(m=>m[1]);
  const toc=heads.map((h,i)=>'<a href="#'+esc(ids[i]||"conteudo")+'">'+h+"</a>").join("");
  const main=[
@@ -203,6 +203,7 @@ function main(){
   check(typeof data.description==="string"&&data.description.trim().length>=50,"descrição curta: "+name);
   check(typeof data.body==="string"&&data.body.trim().length>=120,"texto curto: "+name);
   check(validDate(data.date),"data inválida: "+name);
+  if(data.date>new Date(+agora()-108e5).toISOString().slice(0,10))console.warn("Aviso, artigos: "+name+" tem data futura e já será publicado.");
   if(data.updated!==undefined){check(validDate(data.updated),"data de atualização inválida: "+name);check(data.updated>=data.date,"atualização anterior à publicação: "+name)}
   const cover=data.cover||"/assets/furadeira.webp";
   check(LOCAL_IMAGE.test(cover),"capa fora de /assets/: "+name);

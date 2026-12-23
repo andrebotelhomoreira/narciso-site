@@ -26,6 +26,8 @@ A loja acompanha a obra **da fundação ao acabamento**. Quatro regras mantêm t
 
 **Mudar o menu ou o rodapé** é editar um arquivo só em `partes/`. As páginas guardam `<!--parte:cabeca-->`, `<!--parte:topo-->` e `<!--parte:rodape-->`; o build (`scripts/lib/partes.mjs`) insere o trecho, marca a página atual no menu e falha se faltar uma parte. Página com formulário próprio usa `<!--parte:topo orcamento="#id-do-formulario"-->`.
 
+**Largura de texto em `em`, nunca em `ch`.** A unidade `ch` muda quando a fonte termina de carregar e a página salta.
+
 **Regra para CSS novo:** primeiro procure um componente. Se só uma página precisa, ainda assim ele entra em `interna.css`, na seção do tipo de página. Não crie `<style>` nem folha por página.
 
 ## Cores
@@ -103,7 +105,7 @@ Cada movimento responde a uma ação e dura até 0,45 s, exceto o aviso de campo
 | Botão que encolhe | Confirma o toque |
 | Foto da categoria | Mostra que a área toda é clicável |
 
-Nada aparece com a rolagem e nenhum conteúdo começa escondido. Com movimento reduzido no sistema, tudo acontece sem transição.
+Nenhum conteúdo começa escondido nem entra animado com a rolagem. Só dois controles reagem a ela: a barra do celular e a troca do telefone pelo botão de orçamento. Com movimento reduzido no sistema, tudo acontece sem transição.
 
 ## Larguras
 
