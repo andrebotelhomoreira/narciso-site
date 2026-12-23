@@ -1,0 +1,15 @@
+{
+  "nome": "Promoção de cimento de fim de ano 2026",
+  "slug": "cimento-fim-de-ano-2026",
+  "status": "automatico",
+  "inicio": "2026-12-08",
+  "fim": "2026-12-24",
+  "destaque_home": true,
+  "produto": "Cimento de 50 kg",
+  "preco": 29.9,
+  "pagamento": "Pix ou dinheiro",
+  "estoque_limitado": true,
+  "condicoes": "Retirada ou entrega imediata, conforme disponibilidade. Não reservamos nem guardamos cimento.",
+  "pagina": "/ofertas/cimento-vila-velha-2990/",
+  "observacoes": "O início é a data em que a página da oferta entrou no site."
+}
