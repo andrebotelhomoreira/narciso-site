@@ -38,7 +38,9 @@ const sitemap=fs.readFileSync("dist/sitemap.xml","utf8");
 const tijolosHtml=fs.readFileSync("dist/calculadoras/tijolos/index.html","utf8");
 for(const phrase of ["Quantos tijolos por metro quadrado?","25 unidades por m²","330 peças com a margem ilustrativa de 10%","Como medir várias paredes e descontar aberturas","A calculadora inclui argamassa?"])assert.ok(tijolosHtml.includes(phrase),"conteúdo da calculadora: "+phrase);
 for(const href of ["/calculadoras/","/materiais/construcao-alvenaria/","/blog/lista-de-materiais-para-reforma/","/blog/area-gourmet-simples-e-barata/"])assert.ok(tijolosHtml.includes('href="'+href+'"'),"link da calculadora: "+href);
-assert.match(sitemap,/<url><loc>https:\/\/narcisomaterial\.com\.br\/calculadoras\/tijolos\/<\/loc><lastmod>2026-12-24<\/lastmod><\/url>/);
+// A data vem do conteúdo (scripts/lib/indexacao.mjs): nunca anterior à última revisão conhecida.
+const lastmod=url=>(sitemap.split("<loc>"+url+"</loc><lastmod>")[1]||"").slice(0,10);
+assert.ok(lastmod("https://narcisomaterial.com.br/calculadoras/tijolos/")>="2026-12-24","lastmod: tijolos");
 
 const articles=fs.readdirSync("content/artigos").filter(f=>f.endsWith(".json")).map(f=>({slug:f.slice(0,-5),...JSON.parse(fs.readFileSync("content/artigos/"+f,"utf8"))}));
 const published=articles.filter(a=>a.published===true);
@@ -57,7 +59,9 @@ for(const article of published){
  assert.ok(post,"BlogPosting ausente: "+slug);
  assert.equal(post.datePublished,article.date,"datePublished: "+slug);
  assert.equal(post.dateModified,article.updated||article.date,"dateModified: "+slug);
- assert.ok(sitemap.includes("<loc>"+canonical+"</loc><lastmod>"+(article.updated||article.date)+"</lastmod>"),"lastmod: "+slug);
+ // Artigo com data futura entra no sitemap com a data de hoje.
+ const revisado=article.updated||article.date,hoje=new Date(Date.now()-108e5).toISOString().slice(0,10);
+ assert.ok(lastmod(canonical)>=(revisado<hoje?revisado:hoje),"lastmod: "+slug);
  if(article.updated&&article.updated!==article.date)assert.ok(html.includes("Atualizado em"),"data de atualização visível: "+slug);
 }
 for(const {slug} of articles.filter(a=>a.published!==true))assert.ok(!fs.existsSync("dist/blog/"+slug+"/index.html"),"rascunho publicado: "+slug);
