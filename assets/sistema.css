@@ -41,7 +41,7 @@ ul,ol,dl,dd{margin:0;padding:0;list-style:none}
 p{margin:0;text-wrap:pretty}
 a{color:var(--link);text-underline-offset:.18em;text-decoration-thickness:1px}
 a:hover{text-decoration-thickness:2px}
-h1,h2,h3,address{margin:0;color:var(--title);text-wrap:balance;font-family:var(--placa);font-weight:800;text-transform:uppercase;letter-spacing:-.003em}
+h1,h2,h3,address{margin:0;color:var(--title);text-wrap:balance;overflow-wrap:break-word;font-family:var(--placa);font-weight:800;text-transform:uppercase;letter-spacing:-.003em}
 h1{font-size:var(--t1);line-height:.9}
 h2{font-size:var(--t2);line-height:.92}
 h3{font-size:var(--t3);line-height:1}
@@ -126,11 +126,11 @@ html[data-theme=dark] .search>button{background:var(--act);color:var(--act-ink)}
 @media (max-width:1239px){.deps{margin-inline:calc(var(--pad)*-1);padding-inline:var(--pad);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}}
 @media (min-width:1000px){.header>.wrap:first-child{grid-template-columns:max-content minmax(0,1fr) minmax(238px,max-content)}.search{grid-area:1/2}.actions{grid-column:3;justify-content:end}}
 @media (min-width:1240px){
-  .header>.wrap+.wrap{display:flex;justify-content:space-between}
+  .header>.wrap+.wrap{display:flex;flex-wrap:wrap;justify-content:space-between}/* quebra a linha se a pessoa ampliar o espaço do texto */
   .deps{overflow:visible}.deps a,.nav a{margin:0;padding:10px 0 14px;font-size:17px;line-height:22px}
-  .deps,.nav{display:flex;gap:clamp(16px,1.75vw,28px)}
+  .deps,.nav{display:flex;flex-wrap:wrap;gap:0 clamp(16px,1.75vw,28px)}
   .nav a{color:var(--muted)}
-  @media (max-width:1399px){.deps,.nav{gap:15px}.deps a,.nav a{font-size:16px}}
+  @media (max-width:1399px){.deps,.nav{gap:0 15px}.deps a,.nav a{font-size:16px}}
   .deps a::after,.nav a::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:var(--laranja);transform:skewX(calc(var(--corte)*-1)) scaleX(0);transform-origin:left;transition:transform .2s var(--ease)}
   :is(.deps,.nav) a:is(:hover,:focus-visible,[aria-current])::after{transform:skewX(calc(var(--corte)*-1))}
   #menuButton{display:none}
@@ -243,7 +243,7 @@ address{font-size:clamp(44px,5vw,76px);line-height:.92;font-style:normal}
 @media (min-width:1000px){.foot-top{grid-template-columns:auto 1fr;align-items:center;column-gap:48px}.foot-grid{grid-template-columns:repeat(4,1fr);gap:40px}}
 .mobile-bar{display:none}
 @media (max-width:759px){
-  html{scroll-padding-top:16px}
+  html{scroll-padding:16px 0 88px}/* embaixo: o item em foco não fica atrás da barra fixa */
   body{font-size:17px}
   .header{position:relative}
   .swap{display:none}
