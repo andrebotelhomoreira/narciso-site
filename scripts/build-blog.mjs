@@ -62,6 +62,9 @@ function templateIds(){
  if(!TEMPLATE_IDS)TEMPLATE_IDS=[...fs.readFileSync(path.join(ROOT,"blog/lista-de-materiais-para-reforma/index.html"),"utf8").matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
  return TEMPLATE_IDS;
 }
+// Tabela Markdown: | a | b | seguida de | --- | --- |. A primeira coluna identifica a linha.
+const TABLE_RULE=/^\|(?:\s*:?-{2,}:?\s*\|)+$/;
+const cells=line=>line.replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>c.trim());
 function markdown(source){
  // Reserva os ids do template (header, conteudo, orcamento...): um subtítulo "Header" vira "header-2", sem colidir.
  const result=[],used=new Set(["conteudo","narciso-orcamento",...templateIds()]);let para=[],list=null,section=false;
@@ -70,9 +73,22 @@ function markdown(source){
  const flush=()=>{if(para.length)result.push("<p>"+inline(para.join(" "))+"</p>");para=[]};
  const endList=()=>{if(list)result.push("</"+list+">");list=null};
  const close=()=>{flush();endList();if(section)result.push("</section>");section=false};
- for(const line0 of String(source||"").replace(/\r\n?/g,"\n").split("\n")){
-  const line=line0.trim();
+ const lines=String(source||"").replace(/\r\n?/g,"\n").split("\n").map(l=>l.trim());
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i];
   if(!line){flush();endList();continue}
+  if(line.startsWith("|")&&TABLE_RULE.test(lines[i+1]||"")){
+   flush();endList();
+   // Um parágrafo "Tabela: ..." logo acima vira a legenda.
+   const last=result[result.length-1]?.match(/^<p>Tabela: (.+)<\/p>$/);if(last)result.pop();
+   const head=cells(line),rows=[];i+=2;
+   while(i<lines.length&&lines[i].startsWith("|"))rows.push(cells(lines[i++]));
+   i--;
+   check(rows.length>0&&rows.every(r=>r.length===head.length),"tabela com número de colunas diferente do cabeçalho: "+line);
+   result.push('<div class="tabela"><table class="numeros">'+(last?"<caption>"+last[1]+"</caption>":"")+'<thead><tr>'+head.map(c=>'<th scope="col">'+inline(c)+"</th>").join("")+"</tr></thead><tbody>"+
+    rows.map(r=>"<tr>"+r.map((c,n)=>n?"<td>"+inline(c)+"</td>":'<th scope="row">'+inline(c)+"</th>").join("")+"</tr>").join("")+"</tbody></table></div>");
+   continue;
+  }
   const h=line.match(/^(#{1,3})\s+(.+)$/);
   if(h){flush();endList();const level=h[1].length===3?3:2;
    if(level===2){close();result.push('<section id="'+esc(uid(h[2]))+'">');section=true}
@@ -104,7 +120,7 @@ function copy(source,target,depth=0){
 function replace(html,re,txt,name){check(re.test(html),"trecho ausente: "+name);return html.replace(re,()=>txt)}
 function buildPage(post,slug){
  const template=fs.readFileSync(path.join(ROOT,"blog/lista-de-materiais-para-reforma/index.html"),"utf8");
- const canonical=BASE+"/blog/"+slug+"/",cover=post.cover||"/assets/furadeira.webp";
+ const canonical=BASE+"/blog/"+slug+"/",cover=post.cover||"/assets/furadeira.webp",social=post.cover_social||cover;
  const date=post.date,updated=post.updated||post.date,category=post.category||"Guia de construção",description=post.description;
  const human=new Intl.DateTimeFormat("pt-BR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
  const updatedHuman=new Intl.DateTimeFormat("pt-BR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(updated+"T12:00:00Z"));
@@ -116,7 +132,7 @@ function buildPage(post,slug){
  const main=[
  '<main id="conteudo">',
  '<nav class="trilha" aria-label="Navegação estrutural"><div class="wrap"><a href="/">Início</a> / <a href="/blog/">Blog</a> / <span>'+esc(post.title)+"</span></div></nav>",
- '<section class="abertura em-azul"><div class="wrap abertura-grade"><div class="abertura-texto"><span class="rotulo">'+esc(category)+' · Vila Velha / ES</span><h1>'+esc(post.title)+'</h1><p>'+esc(post.excerpt||description)+'</p><div class="autoria"><span>Por <a href="/blog/#responsabilidade">Narciso Material de Construção</a></span>'+(updated!==date?'<span><time datetime="'+esc(date)+'">Publicado em '+esc(human)+'</time> · <time datetime="'+esc(updated)+'">Atualizado em '+esc(updatedHuman)+'</time></span>':'<time datetime="'+esc(date)+'">Publicado em '+esc(human)+'</time>')+'</div></div><figure class="abertura-foto">'+img(cover,post.cover_alt||post.title,"(max-width: 899px) 100vw, 50vw",'fetchpriority="high" decoding="async"')+'<figcaption class="legenda">'+esc(post.cover_alt||post.title)+'</figcaption></figure></div></section>',
+ '<section class="abertura em-azul"><div class="wrap abertura-grade"><div class="abertura-texto"><span class="rotulo">'+esc(category)+' · Vila Velha / ES</span><h1>'+esc(post.title)+'</h1><p>'+esc(post.excerpt||description)+'</p><div class="autoria"><span>Por <a href="/blog/#responsabilidade">Narciso Material de Construção</a></span>'+(updated!==date?'<span><time datetime="'+esc(date)+'">Publicado em '+esc(human)+'</time> · <time datetime="'+esc(updated)+'">Atualizado em '+esc(updatedHuman)+'</time></span>':'<time datetime="'+esc(date)+'">Publicado em '+esc(human)+'</time>')+'</div></div><figure class="abertura-foto">'+img(cover,post.cover_alt||post.title,"(max-width: 899px) 100vw, 50vw",'fetchpriority="high" decoding="async"')+'<figcaption class="legenda">'+esc(post.cover_caption||post.cover_alt||post.title)+'</figcaption></figure></div></section>',
  '<div class="wrap leitura"><article class="texto cms-article">'+body+
  '<section id="narciso-orcamento"><h2>Consulte materiais na Narciso</h2><p>Nossa loja fica na Rua Barra Nova, 195, Vale Encantado, Vila Velha – ES. Envie sua lista com medidas e quantidades para consultar preços e disponibilidade.</p><p class="acoes"><a class="btn" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#icon-wa"></use></svg> Chamar no WhatsApp</a></p></section></article>',
  '<aside class="lateral"><div class="destaque-placa em-azul"><img src="/assets/logo.webp" alt="Narciso" width="60" height="60" loading="lazy"><span>Vale Encantado · Vila Velha</span><h2>Vai reformar?</h2><p>Consulte os materiais e tire dúvidas com nossa equipe.</p><a class="btn" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#icon-wa"></use></svg> Chamar no WhatsApp</a><p>Rua Barra Nova, 195 · Vila Velha</p></div>'+
@@ -124,13 +140,13 @@ function buildPage(post,slug){
  '<section class="section suave"><div class="wrap"><span class="rotulo">Continue explorando</span><h2>Veja também</h2><div class="relacionados"><a href="/materiais/"><span>Produtos</span><strong>Categorias da Narciso</strong><small>Ferramentas, tintas e materiais de construção.</small><i>Ver categorias <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></i></a><a href="/material-construcao-vale-encantado/"><span>Loja</span><strong>Narciso no Vale Encantado</strong><small>Endereço e atendimento no bairro.</small><i>Conhecer a loja <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></i></a><a href="/blog/"><span>Artigos</span><strong>Outros guias</strong><small>Mais conteúdos de obras e reformas.</small><i>Ler artigos <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></i></a></div></div></section>',
  '</main>'
  ].join("\n");
- const ld={"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","@id":canonical+"#artigo","mainEntityOfPage":{"@type":"WebPage","@id":canonical},"headline":post.title,"description":description,"datePublished":date,"dateModified":updated,"inLanguage":"pt-BR","author":{"@type":"Organization","name":"Narciso Material de Construção"},"publisher":{"@type":"Organization","name":"Narciso Material de Construção","url":BASE+"/"},"image":[BASE+cover]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":BASE+"/"},{"@type":"ListItem","position":2,"name":"Blog","item":BASE+"/blog/"},{"@type":"ListItem","position":3,"name":post.title,"item":canonical}]}]};
- const size=imageSize(path.join(ROOT,cover.slice(1)));
+ const ld={"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","@id":canonical+"#artigo","mainEntityOfPage":{"@type":"WebPage","@id":canonical},"headline":post.title,"description":description,"datePublished":date,"dateModified":updated,"inLanguage":"pt-BR","author":{"@type":"Organization","name":"Narciso Material de Construção"},"publisher":{"@type":"Organization","name":"Narciso Material de Construção","url":BASE+"/"},"image":[...new Set([cover,social])].map(f=>BASE+f)},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":BASE+"/"},{"@type":"ListItem","position":2,"name":"Blog","item":BASE+"/blog/"},{"@type":"ListItem","position":3,"name":post.title,"item":canonical}]}]};
+ const size=imageSize(path.join(ROOT,social.slice(1)));
  let html=template;
  html=replace(html,/<title>[\s\S]*?<\/title>/i,"<title>"+esc(post.meta_title)+"</title>","title");
  html=replace(html,/<meta name="description" content="[^"]*"\s*\/?>/i,'<meta name="description" content="'+esc(description)+'">',"description");
  html=replace(html,/<link rel="canonical" href="[^"]*"\s*\/?>/i,'<link rel="canonical" href="'+esc(canonical)+'">',"canonical");
- for(const [prop,value] of [["og:title",post.meta_title],["og:description",description],["og:url",canonical],["og:image",BASE+cover],["og:image:width",size.width],["og:image:height",size.height]]){
+ for(const [prop,value] of [["og:title",post.meta_title],["og:description",description],["og:url",canonical],["og:image",BASE+social],["og:image:width",size.width],["og:image:height",size.height]]){
   html=replace(html,new RegExp('<meta property="'+prop+'" content="[^"]*"\\s*/?>',"i"),'<meta property="'+prop+'" content="'+esc(value)+'">',prop)
  }
  html=replace(html,/<meta property="article:published_time" content="[^"]*"\s*\/?>/i,'<meta property="article:published_time" content="'+esc(date)+'T12:00:00-03:00">',"date");
@@ -200,6 +216,7 @@ async function main(){
   const cover=data.cover||"/assets/furadeira.webp";
   check(LOCAL_IMAGE.test(cover),"capa fora de /assets/: "+name);
   check(fs.existsSync(path.join(ROOT,cover.slice(1))),"imagem da capa não encontrada: "+cover);
+  if(data.cover_social)check(LOCAL_IMAGE.test(data.cover_social)&&fs.existsSync(path.join(ROOT,data.cover_social.slice(1))),"imagem para redes sociais não encontrada em /assets/: "+data.cover_social);
   const target=path.join(OUT,"blog",slug,"index.html");
   check(!fs.existsSync(target),"Não sobrescrever artigo antigo: "+slug);
   fs.mkdirSync(path.dirname(target),{recursive:true});

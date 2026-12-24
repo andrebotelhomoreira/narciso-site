@@ -21,6 +21,9 @@
 - **Resumo:** aparece no cartão do blog.
 - **Categoria editorial:** organização do conteúdo.
 - **Capa:** escolha imagem real e apropriada, em WebP, PNG ou JPEG, com texto alternativo descritivo. O gerador lê as dimensões reais e serve versões menores de arquivos pesados pelo Image CDN da Netlify. Mesmo assim, prefira arquivos de até 300 KB.
+- **Legenda da capa:** texto visível sob a foto. Vazia, repete a descrição. Imagem gerada por IA precisa dizer isso na legenda e nunca representa a loja, a equipe ou uma obra real.
+- **Imagem para redes sociais:** opcional, JPG de 1200 × 630. Alguns aplicativos não mostram WebP na prévia do link.
+- **Tabelas:** use Markdown (`| Coluna | Coluna |`, uma linha `| --- | --- |` e as linhas de dados). Um parágrafo `Tabela: ...` logo acima vira a legenda. Edite esses artigos no modo código do painel, para não perder a tabela. Linha com número de colunas diferente do cabeçalho interrompe o build.
 - **Conteúdo:** editor visual/Markdown, com títulos H2/H3, listas, negrito, links e imagens. Um H1 já é gerado automaticamente; não coloque outro no corpo.
 
 Ao salvar, o Pages CMS grava JSON no GitHub. O Netlify executa `node scripts/build-blog.mjs`, publica a página estática e atualiza automaticamente a listagem `/blog/` e `/sitemap.xml`. O deploy precisa terminar com estado **ready**.

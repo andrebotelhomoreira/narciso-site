@@ -83,6 +83,8 @@ caption{text-align:left;font-size:16px;color:var(--muted);padding-bottom:10px}
 .numeros thead th{text-transform:none}
 .numeros td{font-variant-numeric:tabular-nums;padding-block:14px}
 .par .numeros{max-width:44em}
+/* Tabelas dos artigos do CMS: rótulos longos quebram linha em vez de empurrar a página */
+.cms-article .numeros tbody th{white-space:normal}
 @media (max-width:699px){.numeros{display:table}.numeros thead{display:table-header-group;position:static;width:auto;height:auto;overflow:visible;clip-path:none}.numeros tbody{display:table-row-group}.numeros tr{display:table-row}.numeros :is(td,th){display:table-cell;padding:12px 10px 12px 0;border-bottom:1px solid var(--line)}.numeros thead th{font-size:20px;border-bottom:2px solid var(--title)}}
 /* Caminhos: fichas grandes, a pessoa escolhe o próximo assunto */
 @media (min-width:600px){.section>.wrap>.btn+.elo{margin-left:18px}}

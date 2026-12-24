@@ -63,6 +63,14 @@ for(const article of published){
  const revisado=article.updated||article.date,hoje=new Date(Date.now()-108e5).toISOString().slice(0,10);
  assert.ok(lastmod(canonical)>=(revisado<hoje?revisado:hoje),"lastmod: "+slug);
  if(article.updated&&article.updated!==article.date)assert.ok(html.includes("Atualizado em"),"data de atualização visível: "+slug);
+ // Tabelas do Markdown: todas viram tabela de verdade, com legenda, e nenhuma sobra como texto.
+ const tabelas=(article.body.match(/^\|(?:\s*:?-{2,}:?\s*\|)+\s*$/gm)||[]).length;
+ assert.equal(html.split('<div class="tabela"><table class="numeros">').length-1,tabelas,"tabelas do artigo: "+slug);
+ assert.equal(html.split("<caption>").length-1,(article.body.match(/^Tabela: /gm)||[]).length,"legendas das tabelas: "+slug);
+ assert.ok(!/<p>\|/.test(html),"tabela publicada como texto: "+slug);
+ // Imagem gerada por IA é declarada na legenda visível; a prévia do link usa a imagem para redes.
+ if(article.cover_caption)assert.ok(html.includes('<figcaption class="legenda">'+article.cover_caption+"</figcaption>"),"legenda da capa: "+slug);
+ assert.ok(html.includes('<meta property="og:image" content="https://narcisomaterial.com.br'+(article.cover_social||article.cover)+'">'),"og:image: "+slug);
 }
 for(const {slug} of articles.filter(a=>a.published!==true))assert.ok(!fs.existsSync("dist/blog/"+slug+"/index.html"),"rascunho publicado: "+slug);
 console.log("Guia da Obra: 5 calculadoras, casos inválidos, CTAs, "+published.length+" artigos e sitemap validados.");
