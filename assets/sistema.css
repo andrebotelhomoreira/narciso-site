@@ -1,7 +1,10 @@
 /* Sistema Narciso: Industrial Commerce. Tokens, base e componentes para qualquer página do site.
    Documentação: DESIGN.md. O que só existe na home fica em home.css. */
 
-/* 1. Fontes de reserva com as medidas das fontes finais: o texto não salta quando elas chegam */
+/* 1. Fontes no próprio site (licença em /assets/fontes/OFL.txt). Reservas com as medidas das fontes finais: o texto não salta quando elas chegam */
+@font-face{font-family:"Sofia Sans";src:url(/assets/fontes/sofia-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Sofia Sans Extra Condensed";src:url(/assets/fontes/sofia-sans-extra-condensed.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(/assets/fontes/barlow-condensed-narciso.woff2) format("woff2");font-weight:800;font-display:swap;unicode-range:U+41,U+43,U+49,U+4e-4f,U+52-53}
 @font-face{font-family:"Placa Reserva";src:local("Arial Narrow Bold"),local("ArialNarrow-Bold");font-weight:800;size-adjust:73.2%;ascent-override:123%;descent-override:41%;line-gap-override:0%}
 @font-face{font-family:"Placa Reserva 2";src:local("Arial Bold"),local("Arial-BoldMT");font-weight:800;size-adjust:54%;ascent-override:167%;descent-override:56%;line-gap-override:0%}
 @font-face{font-family:"Texto Reserva";src:local("Arial");font-weight:400 500;size-adjust:95.4%;ascent-override:94.5%;descent-override:31.5%;line-gap-override:0%}
@@ -141,7 +144,7 @@ html[data-theme=dark] .search>button{background:var(--act);color:var(--act-ink)}
 
 /* 6. Faixa de oferta: laranja com a placa azul cortada no ângulo do N */
 .faixa{overflow-x:clip}
-.faixa>.wrap{display:grid}
+.faixa>.wrap,.faixa-campanha{display:grid}
 .faixa h2{font-size:clamp(34px,3.6vw,54px)}
 .faixa-texto{padding-block:clamp(24px,2.6vw,38px)}
 .faixa-texto p{margin-block:10px 6px;max-width:33.6em;font-size:17px;line-height:1.45}
@@ -155,10 +158,48 @@ html[data-theme=dark] .search>button{background:var(--act);color:var(--act-ink)}
 @media (max-width:999px){.placa::before{right:-100vw}}
 @media (max-width:559px){.placa{grid-template-columns:1fr;row-gap:6px}.placa>*{grid-area:auto!important}.placa span:last-of-type{max-width:none}}
 @media (min-width:1000px){
-  .faixa>.wrap:has(.placa){grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(40px,5vw,80px)}
-  .faixa>.wrap:has(.placa) .faixa-texto{padding-left:clamp(24px,3vw,44px)}
+  .faixa-campanha:has(.placa){grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(40px,5vw,80px)}
+  .faixa-campanha .faixa-texto{padding-left:clamp(24px,3vw,44px)}
   .placa::before{right:-24px;transform:skewX(calc(var(--corte)*-1))}
-  .faixa>.wrap:not(:has(.placa)) .faixa-texto{display:grid;grid-template-columns:auto 1fr auto;column-gap:48px;align-items:center}
+}
+/* Faixa permanente: aparece quando não há campanha. Três composições, escolhidas em content/loja.json */
+.faixa-chamada{display:grid;gap:14px;align-content:center;justify-items:start;padding-block:clamp(30px,3.4vw,56px)}
+.faixa-chamada h2{font-size:clamp(46px,5.2vw,84px);line-height:.88}
+.faixa-chamada p{max-width:27em;font-size:19px;line-height:1.45;font-weight:500}
+.faixa-chamada .btn{margin-top:8px}
+.caminho{position:relative;isolation:isolate;color:#fff;--title:#fff;--focus:#fff;padding-block:clamp(24px,2.6vw,40px)}
+.caminho::before{content:"";position:absolute;z-index:-1;inset:0 calc(var(--pad)*-1);background:var(--azul-fundo)}
+.caminho+.caminho::before{background:var(--azul)}
+.caminho h3{font-size:clamp(44px,4.2vw,68px);line-height:.88;margin-bottom:10px}
+.caminho a{display:block;padding-block:9px;color:#fff;font-weight:600;line-height:1.35}
+.papel{position:relative;isolation:isolate;padding:26px 0 30px;color:var(--azul-fundo)}
+.papel::before{content:"";position:absolute;z-index:-1;inset:0 calc(var(--pad)*-1);background:#fff}
+.papel>p{font-size:15px;font-weight:600;color:#515973}
+.papel li{display:flex;gap:12px;align-items:baseline;padding-block:7px;border-bottom:1px solid #cdd2e0;font-size:19px;font-weight:500}
+.papel b{min-width:2.5em;font:800 34px/1 var(--placa);text-transform:none;color:#ad430a}
+.placa-rua{position:relative;isolation:isolate;display:grid;gap:10px;align-content:center;padding-block:clamp(28px,3.4vw,56px);color:#fff;text-decoration:none;--focus:#fff}
+.placa-rua::before{content:"";position:absolute;z-index:-1;inset:0 calc(var(--pad)*-1);background:var(--azul-fundo)}
+.placa-rua strong{font:800 clamp(56px,6.2vw,104px)/.86 var(--placa);text-transform:uppercase}
+.placa-rua b{font-weight:inherit;color:var(--laranja);white-space:nowrap}
+.placa-rua>span:first-child{font-weight:600;font-size:19px}
+.placa-rua:hover .seta{text-decoration:underline}
+/* O texto respeita o corte: a folga à esquerda cobre metade da altura vezes --k */
+@media (min-width:700px) and (max-width:1199px){.caminhos{display:grid;grid-template-columns:1fr 1fr;column-gap:calc(var(--pad)*2)}}
+@media (min-width:1000px){
+  .papel::before,.placa-rua::before{transform:skewX(calc(var(--corte)*-1))}
+  .faixa-lista{display:grid;grid-template-columns:7fr 6fr;column-gap:clamp(40px,4vw,70px)}
+  .papel{padding-left:112px}.papel::before{inset:0 -100vw 0 0}
+  .faixa-loja{display:grid;grid-template-columns:7fr 6fr;column-gap:20px}
+  .faixa-loja .faixa-chamada{padding-left:112px}
+  .placa-rua::before{inset:0 0 0 -100vw}
+}
+@media (min-width:1200px){
+  .faixa-obra{display:grid;grid-template-columns:4fr 8fr;column-gap:clamp(20px,3vw,48px)}
+  .caminhos{display:grid;grid-template-columns:1fr 1fr}
+  .faixa-obra .faixa-chamada p{max-width:19em}
+  .caminho{padding-left:88px}
+  .caminho::before{transform:skewX(calc(var(--corte)*-1));inset:0 3px 0 0}
+  .caminho+.caminho::before{inset:0 -100vw 0 3px}
 }
 
 /* 7. Cartão de categoria: foto na mesma proporção, nome em placa, área inteira clicável */
@@ -199,7 +240,11 @@ html[data-theme=dark] .sheet{--ink:#e8eaf6;--title:#fff;--muted:#b0b5d0;--line:#
 .lista a:hover strong{color:var(--link)}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:16px;line-height:1.4;color:var(--muted)}
 .facts strong{display:block;color:var(--title);font-size:18px}
-@media (min-width:1000px){.facts{grid-template-columns:repeat(4,1fr);gap:32px}}
+/* Confiança logo depois da abertura: quem é, onde fica, como compra. As divisas usam o corte do N */
+.confianca{padding-block:24px}
+@media (min-width:1000px){.facts{grid-template-columns:repeat(4,1fr);gap:32px}.confianca:has(.fato-horario){grid-template-columns:repeat(5,1fr)}.confianca li+li{position:relative;padding-left:20px}.confianca li+li::before{content:"";position:absolute;left:-8px;inset-block:2px;width:4px;background:var(--laranja);transform:skewX(calc(var(--corte)*-1))}}
+@media (max-width:999px){.confianca:has(.fato-horario) li:last-child{display:none}}
+.loja-foto{margin:26px 0 0}.loja-foto img{width:100%;aspect-ratio:3/2;object-fit:cover}
 details{border-top:1px solid var(--line)}
 summary{display:flex;justify-content:space-between;gap:20px;padding-block:18px;font-weight:700;font-size:19px;line-height:1.35;color:var(--title);cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
@@ -252,7 +297,7 @@ address{font-size:clamp(44px,5vw,76px);line-height:.92;font-style:normal}
   .cat h3{font-size:clamp(23px,7.3vw,32px)}
   .footer{padding-bottom:104px}
   .mobile-bar{display:flex;gap:8px;position:fixed;z-index:15;inset:auto 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);color:var(--title);transition:transform .22s var(--ease),visibility .22s}
-  .mobile-bar .btn{flex:1}
+  .mobile-bar .btn{flex:1 1 auto;white-space:nowrap;padding-inline:14px}
   .mobile-bar.is-off{transform:translateY(100%);visibility:hidden}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}

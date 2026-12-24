@@ -7,10 +7,12 @@ import path from "node:path";
 import zlib from "node:zlib";
 
 const port=Number(process.argv[2])||8080,root=path.resolve(process.argv[3]||"dist");
-const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".xml":"application/xml; charset=utf-8",".txt":"text/plain; charset=utf-8",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".svg":"image/svg+xml"};
+const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".xml":"application/xml; charset=utf-8",".txt":"text/plain; charset=utf-8",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".svg":"image/svg+xml",".avif":"image/avif",".woff2":"font/woff2"};
 http.createServer((req,res)=>{
  const send=(status,file)=>{
-  const type=types[path.extname(file).toLowerCase()]||"application/octet-stream",headers={"Content-Type":type,"Cache-Control":"no-cache"};
+  // CSP em observação: a mesma linha que o build grava em dist/_headers
+  const csp=(fs.existsSync(path.join(root,"_headers"))?fs.readFileSync(path.join(root,"_headers"),"utf8"):"").match(/Content-Security-Policy-Report-Only: (.+)/);
+  const type=types[path.extname(file).toLowerCase()]||"application/octet-stream",headers={"Content-Type":type,"Cache-Control":"no-cache",...(csp?{"Content-Security-Policy-Report-Only":csp[1]}:{})};
   let body=fs.readFileSync(file);
   if(/text|xml/.test(type)&&/\bgzip\b/.test(req.headers["accept-encoding"]||"")){body=zlib.gzipSync(body);headers["Content-Encoding"]="gzip"}
   res.writeHead(status,{...headers,"Content-Length":body.length});res.end(req.method==="HEAD"?undefined:body);
@@ -19,6 +21,8 @@ http.createServer((req,res)=>{
   const url=new URL(req.url,"http://localhost");
   let route=decodeURIComponent(url.pathname);
   if(route==="/.netlify/images")route=url.searchParams.get("url")||"/";
+  // Como na Netlify: versão antiga em /v/ recebe o arquivo atual.
+  const versao=route.match(/^\/v\/[^/]+\/([^/]+)$/);if(versao&&!fs.existsSync(path.join(root,route)))route="/assets/"+versao[1];
   let file=path.resolve(root,"."+path.posix.normalize("/"+route));
   if(file!==root&&!file.startsWith(root+path.sep))throw Error("fora da pasta");
   if(fs.existsSync(file)&&fs.statSync(file).isDirectory()){

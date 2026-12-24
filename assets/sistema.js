@@ -229,3 +229,19 @@
     if (event.target.closest('[data-item]')) flash(document.getElementById('itemsList'));
   });
 })();
+
+// Foto do CMS que falhar no Image CDN da Netlify: volta ao arquivo original.
+(() => {
+  'use strict';
+  const voltar = img => {
+    const original = img.dataset.original;
+    if (!original) return;
+    delete img.dataset.original;
+    img.removeAttribute('srcset');
+    img.src = original;
+  };
+  document.querySelectorAll('img[data-original]').forEach(img => {
+    if (img.complete && !img.naturalWidth && img.currentSrc) voltar(img);
+    else img.addEventListener('error', () => voltar(img), { once: true });
+  });
+})();

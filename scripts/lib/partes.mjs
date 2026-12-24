@@ -1,10 +1,12 @@
 // Partes comuns a todas as páginas: partes/*.html. As páginas guardam só um marcador; o build insere o trecho.
 //   <!--parte:cabeca-->   fontes e sistema.css, dentro do <head>
 //   <!--parte:topo-->     ícones, atalho de teclado, faixa da loja e cabeçalho, logo depois do <body>
+//   Assunto da mensagem de WhatsApp do topo e do rodapé: o título da página, ou <!--parte:topo assunto="..."-->
 //   <!--parte:rodape-->   rodapé e scripts comuns, antes do </body>
 // Página com formulário próprio aponta o botão do topo para ele: <!--parte:topo orcamento="#orcamento-tintas"-->
 import fs from "node:fs";
 import path from "node:path";
+import {comMensagem,mensagens} from "./loja.mjs";
 
 const NOMES=["cabeca","topo","rodape"];
 const RE=/<!--parte:([a-z]+)((?:\s+[a-z]+="[^"]*")*)\s*-->/g;
@@ -14,7 +16,7 @@ export function lerPartes(raiz){
 }
 
 export function montar(html,rota,partes){
- const usadas=[];
+ const usadas=[],contato=mensagens(html,rota).url;
  const saida=html.replace(RE,(_m,nome,resto)=>{
   if(!Object.hasOwn(partes,nome))throw Error("Partes: "+rota+" pede uma parte que não existe: "+nome);
   usadas.push(nome);
@@ -29,7 +31,7 @@ export function montar(html,rota,partes){
   return rota==="/"?t.replaceAll('href="/#','href="#'):t;
  });
  for(const n of NOMES)if(usadas.filter(u=>u===n).length!==1)throw Error("Partes: "+rota+" deve ter exatamente uma parte "+n);
- return saida;
+ return comMensagem(saida,contato);
 }
 
 export function montarPartes(raiz,dist){

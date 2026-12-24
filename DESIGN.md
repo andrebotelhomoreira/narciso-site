@@ -23,8 +23,11 @@ A loja acompanha a obra **da fundação ao acabamento**. Quatro regras mantêm t
 | `assets/sistema.js` | Busca, lista de materiais, menu, barra do celular, botão do topo | Todas, por `partes/rodape.html` |
 | `assets/site.js` | Tema, formulários, WhatsApp e GA4 | Todas. Não mudou no redesign |
 | `partes/*.html` | Cabeça, topo e rodapé | Entram no build |
+| `partes/faixas/*.html` | As três faixas permanentes da home | Uma por vez, escolhida em `content/loja.json` |
+| `content/loja.json` | Horário, fotos reais e faixa | Build e Pages CMS ("Dados da loja") |
+| `assets/fontes/` | As três fontes e a licença OFL | `sistema.css` |
 
-**Mudar o menu ou o rodapé** é editar um arquivo só em `partes/`. As páginas guardam `<!--parte:cabeca-->`, `<!--parte:topo-->` e `<!--parte:rodape-->`; o build (`scripts/lib/partes.mjs`) insere o trecho, marca a página atual no menu e falha se faltar uma parte. Página com formulário próprio usa `<!--parte:topo orcamento="#id-do-formulario"-->`.
+**Mudar o menu ou o rodapé** é editar um arquivo só em `partes/`. As páginas guardam `<!--parte:cabeca-->`, `<!--parte:topo-->` e `<!--parte:rodape-->`; o build (`scripts/lib/partes.mjs`) insere o trecho, marca a página atual no menu e falha se faltar uma parte. Página com formulário próprio usa `<!--parte:topo orcamento="#id-do-formulario"-->`. O link de WhatsApp do topo e do rodapé leva o nome da página na mensagem; para trocar o nome, use `<!--parte:topo assunto="..."-->`.
 
 **Largura de texto em `em`, nunca em `ch`.** A unidade `ch` muda quando a fonte termina de carregar e a página salta.
 
@@ -60,6 +63,7 @@ A loja acompanha a obra **da fundação ao acabamento**. Quatro regras mantêm t
 
 - A palavra NARCISO ao lado do logotipo continua em Barlow Condensed 800, como hoje.
 - Caixa alta é feita no CSS. O HTML guarda o texto normal, que é o que buscadores e leitores de tela recebem.
+- As fontes são servidas pelo próprio site. Nada vem do Google Fonts.
 - As fontes de reserva no topo do arquivo têm as medidas das fontes finais, para o texto não saltar.
 
 ## Espaço e grade
@@ -79,11 +83,26 @@ A loja acompanha a obra **da fundação ao acabamento**. Quatro regras mantêm t
 | Departamentos | `.deps` | Sempre à vista. No celular correm de lado |
 | Menu geral | `.nav` | O que não é departamento. No celular fica no botão de menu |
 | Botão alternado | `.swap` | Telefone enquanto a ação principal está na tela; botão de orçamento quando ela sai |
-| Faixa de oferta | `.faixa` com `.placa` | Sem oferta, a placa não existe e o texto ocupa a faixa sozinho |
+| Faixa com campanha | `.faixa` com `.placa` | Preço e prazo vêm de `content/campanhas/` |
+| Faixa permanente | `.faixa-obra`, `.faixa-lista`, `.faixa-loja` | Entra sozinha quando a campanha termina. Nunca leva preço, prazo ou frete |
+| Confiança | `.facts .confianca` | Logo abaixo da abertura da home. As divisas usam o corte do N |
+| Foto da loja | `<!--loja:foto-fachada-->`, `<!--loja:foto-interior-->` | Só aparece quando existe foto real em `content/loja.json` |
+| Horário | `<!--loja:horario-->`, `<!--loja:horario-fato-->` | Só aparece com `horario_confirmado` ligado; o mesmo dado vai para o JSON-LD |
+| Tabela de números | `table.numeros` | Continua tabela no celular. Unidade nunca em caixa alta |
 | Categoria | `.cats > .cat` | Foto 4:3, nome, uma linha de texto. Área inteira clicável |
 | Formulário | `.sheet`, `.field`, `.picks` | Campo de 54 px, rótulo sempre visível, erro e ajuda em texto |
 | Lista de leitura | `.lista` | Tipo e título, com linha acima |
 | Dúvidas | `details` | Elemento nativo |
+
+## Rótulo das ações
+
+| Rótulo | Destino | Ícone |
+|---|---|---|
+| Pedir orçamento | Formulário | nenhum |
+| Chamar no WhatsApp | Conversa direta, sempre com mensagem de contexto | `icon-wa` |
+| Como chegar | Rota no Google Maps | `icon-pin` |
+
+Com vários "Chamar no WhatsApp" na mesma página, o `aria-label` diz o assunto e começa pelo texto visível. Seta é sempre `#icon-arrow`, nunca o caractere →.
 
 ## Fotografia
 
@@ -145,5 +164,5 @@ A campanha é publicada dentro de um `<div data-campanha style="display:contents
 ## Antes de publicar uma mudança
 
 1. `node scripts/build-blog.mjs`
-2. Os testes de `scripts/test-*.mjs`. O de SEO deve rodar sobre um build com data posterior às campanhas; veja [docs/homologacao/seo.md](docs/homologacao/seo.md).
+2. Os testes de `scripts/test-*.mjs`. `test-loja-seguranca.mjs` confere CSP, cache versionado e dados da loja. O de SEO deve rodar sobre um build com data posterior às campanhas; veja [docs/homologacao/seo.md](docs/homologacao/seo.md).
 3. Conferir 390, 820 e 1440 px, tema claro e escuro.
