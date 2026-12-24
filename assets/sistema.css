@@ -179,7 +179,7 @@ html[data-theme=dark] .search>button{background:var(--act);color:var(--act-ink)}
 .papel b{min-width:2.5em;font:800 34px/1 var(--placa);text-transform:none;color:#ad430a}
 .placa-rua{position:relative;isolation:isolate;display:grid;gap:10px;align-content:center;padding-block:clamp(28px,3.4vw,56px);color:#fff;text-decoration:none;--focus:#fff}
 .placa-rua::before{content:"";position:absolute;z-index:-1;inset:0 calc(var(--pad)*-1);background:var(--azul-fundo)}
-.placa-rua strong{font:800 clamp(56px,6.2vw,104px)/.86 var(--placa);text-transform:uppercase}
+.placa-rua strong{font:800 clamp(56px,6vw,88px)/.86 var(--placa);text-transform:uppercase}
 .placa-rua b{font-weight:inherit;color:var(--laranja);white-space:nowrap}
 .placa-rua>span:first-child{font-weight:600;font-size:19px}
 .placa-rua:hover .seta{text-decoration:underline}
@@ -196,7 +196,7 @@ html[data-theme=dark] .search>button{background:var(--act);color:var(--act-ink)}
 @media (min-width:1200px){
   .faixa-obra{display:grid;grid-template-columns:4fr 8fr;column-gap:clamp(20px,3vw,48px)}
   .caminhos{display:grid;grid-template-columns:1fr 1fr}
-  .faixa-obra .faixa-chamada p{max-width:19em}
+  .faixa-obra .faixa-chamada p{max-width:min(19em,26vw)}
   .caminho{padding-left:88px}
   .caminho::before{transform:skewX(calc(var(--corte)*-1));inset:0 3px 0 0}
   .caminho+.caminho::before{inset:0 -100vw 0 3px}
