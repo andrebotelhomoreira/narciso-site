@@ -23,6 +23,7 @@ jobs:
       - name: Pedir novo deploy se alguma campanha virou
         env:
           HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+          NARCISO_AGORA: "2026-12-25T00:10:00-03:00" # simula a virada; branch só de teste, não fazer merge
         run: |
           VIROU="$(node scripts/campanha-virou.mjs --esperar)"
           if [ "$VIROU" != "sim" ]; then echo "O site publicado está em dia com as campanhas."; exit 0; fi
