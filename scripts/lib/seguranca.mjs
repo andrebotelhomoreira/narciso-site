@@ -15,7 +15,8 @@ export function politica(hashes){
   "style-src 'self' 'unsafe-inline'", // só atributos style (enquadramento das fotos); não há <style> nem CSS externo
   "img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com",
   "font-src 'self'",
-  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
+  // www.google.com: caminho reserva do próprio gtag.js quando google-analytics.com não responde
+  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com",
   "form-action 'self' https://wa.me https://api.whatsapp.com",
   "frame-src 'none'","object-src 'none'","base-uri 'self'","frame-ancestors 'self'"
  ].join("; ");

@@ -10,6 +10,7 @@ const dist=process.argv[2]||"dist",cabecalhos=fs.readFileSync(path.join(dist,"_h
 const csp=cabecalhos.match(/Content-Security-Policy-Report-Only: (.+)/)[1];
 assert.ok(!/Content-Security-Policy:/.test(cabecalhos),"CSP deve continuar em observação até a aprovação");
 assert.ok(!/script-src[^;]*unsafe/.test(csp),"script-src sem unsafe-*");
+assert.ok(/connect-src[^;]*https:\/\/www\.google\.com/.test(csp),"CSP: falta o caminho reserva do GA4");
 let scripts=0,versoes=new Set();
 for(const f of paginas(dist)){
  const html=fs.readFileSync(f,"utf8"),onde=path.relative(dist,f),semScript=html.replace(/<script[\s\S]*?<\/script>/g,"");
