@@ -8,11 +8,12 @@ import {validateSite} from "./lib/site-audit.mjs";
 import {agora,aplicar,lerCampanhas,publicarCampanhas} from "./lib/campanhas.mjs";
 import {montarPartes} from "./lib/partes.mjs";
 import {aplicarLoja,entidade,FAIXAS,lerFaixas,lerLoja} from "./lib/loja.mjs";
+import {datarSitemap} from "./lib/indexacao.mjs";
 import {gravarCabecalhos,paginas,versionar} from "./lib/seguranca.mjs";
 
 const ROOT=process.cwd(), OUT=path.join(ROOT,"dist"), ARTICLES=path.join(ROOT,"content/artigos");
 const BASE="https://narcisomaterial.com.br";
-const SKIP=new Set([".git",".github",".netlify",".gitignore",".pages.yml",".env","node_modules","dist","scripts","content","partes","tests","docs","netlify.toml","DESIGN.md","README.md","package.json","package-lock.json"]);
+const SKIP=new Set([".git",".github",".netlify",".gitignore",".pages.yml",".env","node_modules","dist","scripts","content","partes","tests","docs","plugins","netlify.toml","DESIGN.md","README.md","package.json","package-lock.json"]);
 const check=(ok,msg)=>{if(!ok)throw Error("Build Pages CMS: "+msg)};
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 const slugify=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-+|-+$/g,"");
@@ -177,7 +178,7 @@ function sitemap(posts){
  }
  fs.writeFileSync(file,xml.replace("</urlset>",added+"</urlset>"));
 }
-function main(){
+async function main(){
  check(fs.existsSync("index.html")&&fs.existsSync("sitemap.xml"),"Home ou sitemap não encontrados");
  fs.rmSync(OUT,{force:true,recursive:true});fs.mkdirSync(OUT,{recursive:true});copy(ROOT,OUT);
  const posts=[];
@@ -220,6 +221,8 @@ function main(){
  const {campanhas}=publicarCampanhas(ROOT,OUT);
  for(const c of campanhas)console.log("Campanha "+c.id+": "+c.fase);
  for(const f of paginas(OUT))fs.writeFileSync(f,entidade(fs.readFileSync(f,"utf8"),loja));
+ // Sitemap com a data real de cada página, antes da validação.
+ await datarSitemap(ROOT,OUT,agora());
  const versionados=versionar(OUT);
  check(fs.existsSync(path.join(OUT,"assets/sistema.css")),"sistema.css ausente");
  check(fs.existsSync(path.join(OUT,"materiais/tintas/index.html")),"categoria existente ausente");
@@ -236,4 +239,4 @@ function main(){
  gravarCabecalhos(OUT);
  console.log("Narciso: site pronto para Netlify. Artigos CMS publicados: "+posts.length);
 }
-main();
+await main();
