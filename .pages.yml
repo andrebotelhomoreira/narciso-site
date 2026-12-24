@@ -165,6 +165,69 @@ content:
         label: Observações internas (não aparecem no site)
         type: text
 
+  - name: loja
+    label: Dados da loja
+    description: "Horário, fotos reais e a faixa laranja da página inicial. Nada aparece no site antes de ser confirmado aqui."
+    type: file
+    path: content/loja.json
+    format: json
+    fields:
+      - name: faixa
+        label: Faixa da página inicial quando não há campanha
+        type: select
+        required: true
+        default: obra
+        options:
+          values:
+            - { value: obra, label: "1. Vai construir ou reformar?" }
+            - { value: lista, label: "2. Mande a lista" }
+            - { value: loja, label: "3. Passe na loja" }
+      - name: horario_confirmado
+        label: O horário abaixo foi confirmado pela Narciso
+        type: boolean
+        default: false
+        description: "Enquanto estiver desligado, nenhum horário aparece no site."
+      - name: horario
+        label: Horário de atendimento
+        type: object
+        list: true
+        description: "Uma linha por período. Se a loja fecha para o almoço, use duas linhas com o mesmo nome. Deixe de fora os dias sem confirmação."
+        fields:
+          - name: rotulo
+            label: Como aparece no site
+            type: string
+            required: true
+            description: "Exemplo: Segunda a sexta"
+          - name: dias
+            label: Dias
+            type: select
+            required: true
+            options:
+              multiple: true
+              values: [segunda, terça, quarta, quinta, sexta, sábado, domingo]
+          - name: abre
+            label: Abre (HH:MM)
+            type: string
+            required: true
+          - name: fecha
+            label: Fecha (HH:MM)
+            type: string
+            required: true
+      - name: foto_fachada
+        label: Foto real da fachada
+        type: image
+        description: "Foto da própria loja, na horizontal, com pelo menos 1200 px de largura. Não use imagem gerada por IA."
+      - name: foto_fachada_descricao
+        label: O que aparece na foto da fachada
+        type: string
+      - name: foto_interior
+        label: Foto real do interior ou do balcão
+        type: image
+        description: "Se houver pessoas, peça autorização antes de publicar."
+      - name: foto_interior_descricao
+        label: O que aparece na foto do interior
+        type: string
+
 settings:
   content:
     merge: true

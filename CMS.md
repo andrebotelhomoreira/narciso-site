@@ -53,7 +53,7 @@ Campos disponíveis: `nome`, `produto`, `preco`, `pagamento`, `condicoes`, `pagi
 - ✅ Link para artigos na página índice do blog.
 - ✅ Rascunhos invisíveis ao público (o build não copia a pasta `content/`).
 - ✅ Preservar artigos existentes e todas as URLs já indexadas.
-- ⏳ Artigos antigos, páginas de categoria e homepage continuam sendo editados no código por enquanto. Migrá-los requer adaptar conteúdos sem perder estrutura e tráfego orgânico.
+- ⏳ Artigos antigos, páginas de categoria e homepage continuam sendo editados no código por enquanto. Cabeçalho e rodapé ficam uma vez só, em `partes/`. Migrá-los requer adaptar conteúdos sem perder estrutura e tráfego orgânico.
 - ⏳ Conectar o aplicativo Pages CMS à conta GitHub exige autorização do titular. O repositório não pode fazê-la automaticamente.
 
 ## Arquivos

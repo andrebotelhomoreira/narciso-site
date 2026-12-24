@@ -1,0 +1,153 @@
+/* Proposta B: Comercial Contemporânea. Loja primeiro: busca dominante, setores à mão, oferta e orçamento rápido. */
+@font-face{font-family:"Rubik Reserva";src:local("Arial");font-weight:400 500;size-adjust:103.6%;ascent-override:90.5%;descent-override:24%;line-gap-override:0%}
+@font-face{font-family:"Rubik Reserva";src:local("Arial Bold"),local("Arial-BoldMT");font-weight:600 700;size-adjust:103.8%;ascent-override:90.5%;descent-override:24%;line-gap-override:0%}
+:root{
+  --text:Rubik,"Rubik Reserva",Arial,sans-serif;--r:8px;--R:16px;
+  --deep:#050642;--navy:#000062;--orange:#f26b1d;--act:#f26b1d;--act-on:#ff8640;--act-ink:#050642;
+  --bg:#fff;--soft:#eef1f8;--sheet:#fff;--ink:#141a33;--muted:#525a74;--title:#000062;--link:#b3480d;--line:#d7dcea;--field:#7b839b;
+  --gap:clamp(48px,5.6vw,84px);--top:150px
+}
+html[data-theme=dark]{--bg:#0b0d26;--soft:#13163a;--sheet:#1a1e48;--ink:#e8eaf6;--muted:#b2b7d2;--title:#fff;--link:#ffab75;--line:#30356a;--field:#8b92b8}
+h1{font-size:clamp(33px,3.5vw,52px);line-height:1.08;font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(27px,2.6vw,38px);line-height:1.12;font-weight:700;letter-spacing:-.015em}
+h3{font-size:18px;line-height:1.25;font-weight:600}
+.section .intro{display:grid;gap:8px;margin-bottom:28px}
+.section .intro p{font-size:16px;max-width:90ch}
+
+.utility{background:var(--deep);color:#d5d8f0;font-size:14px;--focus:#ffb27d}
+.utility .wrap{display:flex;justify-content:space-between;gap:24px;align-items:center;min-height:38px}
+.utility a{color:#fff;display:inline-flex;gap:7px;align-items:center;text-decoration:none;min-height:38px}
+.utility a:hover{text-decoration:underline}
+.utility svg{width:17px;height:17px;color:#ff9a5a}
+.header{background:var(--bg);color:var(--title)}
+.header .brand small{color:var(--muted)}
+.header>.wrap{display:grid;grid-template-columns:1fr max-content;align-items:center;gap:12px 32px;padding-block:14px}
+.search{grid-column:1/-1;grid-row:2;border:2px solid var(--title)}
+.search input{height:48px;font-size:17px}
+.search>button{width:60px;margin:-1px;border-radius:0 6px 6px 0;background:var(--navy);color:#fff}
+html[data-theme=dark] .search>button{background:var(--act);color:var(--act-ink)}
+@media (min-width:1000px){.header>.wrap{grid-template-columns:190px minmax(0,1fr) minmax(238px,max-content)}.search{grid-area:1/2}.actions{grid-column:3}}
+.nav{background:var(--navy);color:#fff;--focus:#ffb27d}
+.nav a{font-size:15px;font-weight:500}
+@media (max-width:1239px){
+  .js .nav:not(.open){display:none}
+  .nav .wrap{padding-block:10px 18px}.nav a{display:block;padding:12px 2px;font-size:17px;border-bottom:1px solid #2b2f85}
+  .nav .wrap>div{display:grid;column-gap:24px}
+}
+@media (min-width:760px) and (max-width:1239px){.nav .wrap>div{grid-template-columns:repeat(4,1fr)}}
+@media (min-width:1240px){
+  .nav .wrap,.nav .wrap>div{display:flex;justify-content:space-between}
+  .nav .sectors{gap:clamp(12px,1.5vw,22px)}.nav .general{gap:clamp(12px,1.4vw,20px)}
+  .nav a{padding-block:12px;font-size:clamp(14px,1.04vw,15px)}.nav a:hover{box-shadow:inset 0 -3px var(--orange)}
+  .nav-all{font-weight:700!important}.general a{color:#ffc39c}
+  #menuButton{display:none}
+}
+
+/* Vitrine: abertura e oferta lado a lado */
+.shop{display:grid;gap:16px;padding-top:16px}
+.hero{background:var(--navy);color:#d9dcf4;border-radius:var(--R);overflow:hidden;display:grid;grid-template-columns:1fr;--title:#fff;--link:#ffc39c;--focus:#ffb27d;position:relative}
+.hero-copy{padding:clamp(22px,3vw,44px);display:grid;gap:18px;align-content:center;justify-items:start}
+.hero-copy>p{font-size:16.5px;line-height:1.55;max-width:50ch}
+.hero-photo{min-height:0}
+.hero-photo img{width:100%;height:100%;object-fit:cover}
+.quick{grid-column:1/-1;background:#0e1080;padding:16px clamp(22px,3vw,44px);display:grid;gap:10px}
+.quick p{color:#fff;font-weight:600;font-size:16px}
+.quick ul{display:flex;flex-wrap:wrap;gap:8px}
+.quick a{display:block;padding:10px 16px;border:1px solid #7a80d8;border-radius:var(--r);color:#fff;text-decoration:none;font-weight:500;font-size:15px;line-height:1.5;transition:background-color .15s ease,color .15s ease}
+@media (hover:hover){.quick a:hover{background:#fff;color:var(--navy)}}
+@media (max-width:759px){
+  .hero-photo{height:136px;order:-1}.hero-photo img{object-position:50% 34%}
+  .quick a{padding:8px 12px;font-size:14.5px}
+}
+@media (min-width:760px){.hero{grid-template-columns:1.25fr 1fr}}
+@media (min-width:1280px){.quick li{flex:1}.quick a{text-align:center;padding-inline:10px;white-space:nowrap}.quick ul{flex-wrap:nowrap}}
+.offers{background:var(--orange);color:var(--deep);border-radius:var(--R);padding:clamp(22px,2vw,30px);display:flex;flex-direction:column;gap:18px;--title:#050642;--link:#050642;--focus:#050642}
+.offers h2{font-size:21px;letter-spacing:-.01em;line-height:1.2}
+.offers-text{margin-top:auto}
+.offers p{font-size:15px;line-height:1.45;margin-block:8px 6px}
+.offers-link{font-weight:700;display:inline-block;padding-block:4px}
+.deal{display:block;background:#fff;color:var(--deep);border-radius:var(--r);padding:20px;text-decoration:none;line-height:1.4;font-size:15px}
+.deal span:first-child{font-weight:600;font-size:19px}
+.deal strong{display:block;font-size:clamp(50px,4.2vw,56px);line-height:1.12;letter-spacing:-.045em;white-space:nowrap}
+.deal:hover span:last-child{text-decoration:underline}
+.offers:not(:has(.deal:not([hidden]))) h2{font-size:clamp(25px,2.5vw,36px);line-height:1.1}
+.offers:not(:has(.deal:not([hidden]))) p{font-size:17px;margin-block:14px 12px}
+@media (min-width:1100px){.shop{grid-template-columns:minmax(0,1fr) 336px}}
+
+/* Setores */
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cat{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--sheet);transition:border-color .16s ease}
+.cat-photo{display:block;aspect-ratio:1.5;overflow:hidden;background:var(--soft)}
+.cat-photo img{width:100%;height:100%;object-fit:cover;transition:transform .4s var(--ease)}
+.cat-7 img{object-position:50% 32%}
+.cat-text{padding:14px 16px 18px}
+.cat h3 a{color:inherit;text-decoration:none}
+.cat h3 a::after{content:"";position:absolute;inset:0;border-radius:12px}
+.cat h3 a:focus-visible{outline:none}.cat:has(h3 a:focus-visible){outline:3px solid var(--link);outline-offset:3px}
+.cat p{color:var(--muted);font-size:14.5px;line-height:1.45;margin-top:4px}
+.cat-all{background:var(--soft)}
+.cat-all a{height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:18px 16px;color:var(--muted);text-decoration:none;font-size:15px;line-height:1.4}
+.cat-all strong{font-size:clamp(20px,1.9vw,26px);line-height:1.15;color:var(--title)}
+@media (hover:hover){.cat:hover{border-color:var(--title)}.cat:hover img{transform:scale(1.03)}.cat:hover h3 a,.cat-all:hover strong{text-decoration:underline;text-decoration-thickness:2px}}
+@media (min-width:900px){.cats{grid-template-columns:repeat(4,1fr);gap:16px}}
+@media (max-width:480px){.cat p{display:none}.cat-text{padding:12px}.cat h3{font-size:clamp(14px,4.3vw,16px)}}
+
+/* Orçamento: tudo à vista, sem rolar dentro do formulário */
+.quote{background:var(--soft);padding-block:var(--gap)}
+.quote>.wrap{display:grid;gap:24px}
+.quote-copy{display:grid;gap:8px}
+.quote h2{font-size:clamp(32px,3.6vw,52px)}
+.quote-copy p{color:var(--muted);max-width:72ch}
+.sheet{border-radius:var(--R);padding:clamp(20px,2.6vw,36px)}
+.sheet h3{font-size:22px}
+.inform{color:var(--muted)}
+.inform ul{display:grid;gap:4px 28px}
+.inform strong{color:var(--ink)}
+.inform>p{margin-top:10px}
+@media (min-width:1000px){
+  #quoteForm{display:grid;grid-template-columns:5fr 7fr;grid-template-rows:auto auto auto 1fr;column-gap:36px}
+  #quoteForm>*{grid-column:1}
+  #quoteForm .field:nth-of-type(3){grid-area:1/2/5/3}
+  .inform ul{grid-template-columns:repeat(3,1fr)}
+}
+
+/* Etapas, calculadoras e guias */
+.stages{display:grid;gap:12px}
+.stages>li{border:1px solid var(--line);border-radius:12px;padding:20px}
+.stages>li{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;align-content:start}
+.step{display:grid;place-items:center;width:34px;height:34px;border-radius:var(--r);background:var(--orange);color:var(--deep);font-weight:700}
+.stages :is(p,ul){grid-column:1/-1}
+.stages p{color:var(--muted);font-size:15.5px;line-height:1.5;margin-block:12px 8px}
+.stages ul a{display:block;padding-block:10px;border-top:1px solid var(--line);font-weight:500;font-size:16px;line-height:1.35}
+@media (min-width:640px){.stages{grid-template-columns:1fr 1fr;gap:16px}}
+@media (min-width:1000px){.stages{grid-template-columns:repeat(4,1fr)}}
+#calculadoras,#guias{padding-top:0}
+.calcs{display:grid;gap:10px}
+.calcs a{display:grid;grid-template-columns:64px 1fr;column-gap:16px;align-items:center;background:var(--soft);border-radius:12px;padding:12px;color:var(--muted);text-decoration:none;font-size:15px;line-height:1.4;height:100%;transition:background-color .16s ease}
+.unit{grid-row:span 2;display:grid;place-items:center;height:64px;border-radius:var(--r);background:var(--navy);color:#fff;font-weight:700;font-size:24px}
+.calcs strong{color:var(--title);font-size:17px;font-weight:600;align-self:end}.calcs span:last-child{align-self:start}
+.calcs a:hover strong{text-decoration:underline}
+@media (min-width:760px){.calcs{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1240px){.calcs{grid-template-columns:repeat(5,1fr)}.calcs a{display:block;padding:18px}.calcs a>*{display:block}.calcs a>.unit{display:grid;width:64px;margin-bottom:16px}}
+.guides{display:grid;gap:0 32px}
+.guides a{display:block;height:100%;padding-block:16px;border-top:1px solid var(--line);text-decoration:none;color:var(--muted);font-size:14.5px}
+.guides span{display:block}
+.guides strong{font-size:18px;line-height:1.35;color:var(--title);font-weight:600}
+.guides a:hover strong{text-decoration:underline}
+@media (min-width:760px){.guides{grid-template-columns:1fr 1fr}}
+@media (min-width:1100px){.guides{grid-template-columns:repeat(3,1fr)}}
+
+.about{background:var(--soft);padding-block:var(--gap)}
+#materiais-vila-velha h2{font-size:23px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px;padding-block:28px;font-size:15px;line-height:1.45;color:var(--muted)}
+.facts strong{display:block;color:var(--title);font-weight:600}
+@media (min-width:1000px){.facts{grid-template-columns:repeat(4,1fr)}}
+.faq{padding-top:clamp(24px,3vw,44px)}
+details{border:1px solid var(--line);border-radius:12px;padding-inline:18px;margin-bottom:10px}
+summary{font-weight:600;font-size:17px}
+.contact{padding-top:0}
+address{font-size:clamp(25px,2.4vw,34px);line-height:1.25;font-weight:700;letter-spacing:-.015em}
+.footer{padding-block:52px 32px}
+.foot-top{padding-bottom:36px}
+@media (max-width:999px){.utility span{display:none}}
+@media (max-width:759px){.utility .wrap{justify-content:center}}

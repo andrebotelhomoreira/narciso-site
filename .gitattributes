@@ -1,0 +1,6 @@
+# Finais de linha iguais no Windows e na Netlify: test-orcamento compara textos exatos e falhava em checkouts CRLF.
+* text=auto eol=lf
+*.webp binary
+*.avif binary
+*.jpg binary
+*.png binary

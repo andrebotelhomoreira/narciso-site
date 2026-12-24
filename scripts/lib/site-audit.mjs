@@ -185,7 +185,7 @@ function pageFromHtml(html, url, newBlogRoutes) {
   });
   assets.push(...social('og:').filter(item => ['og:image', 'og:image:url', 'og:image:secure_url'].includes(item.key)).map(item => item.content));
   const cardNodes = url === '/blog/' ? nodes.filter(node => node.tag === 'article' &&
-    node.attrs.class?.split(/\s+/).includes('hub-guide-card')) : [];
+    /(?:^|\s)(?:guia|hub-guide-card)(?:\s|$)/.test(node.attrs.class ?? '')) : [];
   const cards = cardNodes.map(node => {
     const descendants = [...elements(node)];
     const cardLinks = links(descendants, url);

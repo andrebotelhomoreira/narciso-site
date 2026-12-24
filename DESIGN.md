@@ -1,135 +1,168 @@
-# Narciso — Direção de design e identidade do site
+# Narciso: design system do site
 
-> Documento de contexto de design. Deve orientar futuras páginas e alterações sem substituir dados verificáveis da operação.
+Direção aprovada em 23/12/2026: **Industrial Commerce** (proposta D). Substitui a direção "editorial clean" anterior, inclusive a regra que restringia fundos azuis. O histórico das propostas está em [docs/proposta-d](docs/proposta-d/README.md) e [docs/propostas-v21](docs/propostas-v21).
 
-## Propósito
+Público: moradores, profissionais e responsáveis por obras em Vila Velha. O site transforma interesse em pedido de orçamento pelo WhatsApp.
 
-Narciso Material de Construção: loja física no Vale Encantado, Vila Velha, ES. O site apresenta categorias de materiais de obra e reforma e transforma interesse em consultas por WhatsApp. Público: moradores, profissionais e responsáveis por reformas que buscam materiais e esclarecimentos antes de se deslocar.
+## A ideia
 
-## Direção visual: arquitetura editorial de bairro
+A loja acompanha a obra **da fundação ao acabamento**. Quatro regras mantêm tudo junto:
 
-O visual da Narciso deve parecer sólido, profissional, clean e próximo: superfícies predominantemente claras, composição arquitetônica, fotografia real de produtos, títulos em azul, textos legíveis e CTAs diretos. Nunca parecer um marketplace genérico nem uma loja de luxo desconectada do setor de construção.
+1. **Um ângulo.** O corte vem do N do logotipo: 36% da altura, sempre inclinado para a direita (`--k` e `--corte`). Só em fotos de abertura, placa de oferta e marca do menu.
+2. **Uma família de letra.** Condensada em caixa alta para títulos, normal para ler e usar.
+3. **Cantos retos e linhas.** Sem sombra decorativa, sem cartão arredondado.
+4. **Azul é o lugar, laranja é a ação ou o dinheiro.**
 
-A assinatura visual se apoia no **N de tijolos** da logomarca, em linhas de projeto e no contraste controlado entre azul profundo e laranja.
+## Arquivos
 
-### Tokens da marca
+| Arquivo | Conteúdo | Quem carrega |
+|---|---|---|
+| `assets/sistema.css` | Tokens, base e componentes | Todas as páginas, por `partes/cabeca.html` |
+| `assets/interna.css` | Composições por tipo de página | Todas menos a home |
+| `assets/home.css` | Abertura com cinco fatias, etapas, orçamento gigante | Só a home |
+| `assets/sistema.js` | Busca, lista de materiais, menu, barra do celular, botão do topo | Todas, por `partes/rodape.html` |
+| `assets/site.js` | Tema, formulários, WhatsApp e GA4 | Todas. Não mudou no redesign |
+| `partes/*.html` | Cabeça, topo e rodapé | Entram no build |
+| `partes/faixas/*.html` | As três faixas permanentes da home | Uma por vez, escolhida em `content/loja.json` |
+| `content/loja.json` | Horário, fotos reais e faixa | Build e Pages CMS ("Dados da loja") |
+| `assets/fontes/` | As três fontes e a licença OFL | `sistema.css` |
 
-- **Azul Narciso** `#000062`: primário e blocos institucionais.
-- **Azul profundo** `#050642`: hero, orçamento, rodapé e contraste.
-- **Laranja da marca** `#F26B1D`: logotipo, detalhes, filetes e destaques gráficos. Para botões com texto branco usar `#BF4D10`, que garante contraste maior; para pequenos textos coloridos sobre fundo claro usar `#B3480D`.
-- **Branco** `#FFFFFF`: superfícies de leitura e formulários.
-- **Cinza técnico claro** `#F6F7FA`: fundo de seções e respiro. Evitar blocos grandes em azul; alternar branco e cinza claro.
-- **Tinta escura** `#11172D`: texto sobre superfícies claras.
+**Mudar o menu ou o rodapé** é editar um arquivo só em `partes/`. As páginas guardam `<!--parte:cabeca-->`, `<!--parte:topo-->` e `<!--parte:rodape-->`; o build (`scripts/lib/partes.mjs`) insere o trecho, marca a página atual no menu e falha se faltar uma parte. Página com formulário próprio usa `<!--parte:topo orcamento="#id-do-formulario"-->`. O link de WhatsApp do topo e do rodapé leva o nome da página na mensagem; para trocar o nome, use `<!--parte:topo assunto="..."-->`.
 
-A fonte de títulos é **Barlow Condensed**, com caixa alta quando apropriado. A fonte de corpo e controles é **IBM Plex Sans**. Não adicionar novas famílias web sem necessidade mensurada.
+**Largura de texto em `em`, nunca em `ch`.** A unidade `ch` muda quando a fonte termina de carregar e a página salta.
 
-### Composição
+**Regra para CSS novo:** primeiro procure um componente. Se só uma página precisa, ainda assim ele entra em `interna.css`, na seção do tipo de página. Não crie `<style>` nem folha por página.
 
-- Cabeçalho de navegação estável, com logo original e orçamento visível.
-- Home com manchete azul sobre fundo claro à esquerda e foto real à direita, inclusive no mobile. Não usar hero azul integral.
-- Faixa de benefícios em fundo neutro, com ícones e informações comprovadas.
-- Categorias apresentadas com fotos de produtos reais, tamanho generoso e respiro editorial.
-- Blocos explicativos com linhas discretas e hierarquia clara; usar laranja como guia, não decoração indiscriminada.
-- Bloco de orçamento sobre fundo cinza claro, texto escuro e formulário branco, com destaque por borda superior laranja e WhatsApp como ação principal.
-- Azul intenso concentrado no logotipo, títulos, alguns detalhes e no rodapé; preservar o azul profundo no rodapé como assinatura institucional.
-- Animações discretas; respeitar preferência de movimento reduzido.
+## Cores
 
-### Comportamento / produção
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `--azul` | `#000062` | igual | Marca, títulos no claro |
+| `--azul-fundo` | `#050642` | igual | Abertura, placa de oferta, rodapé, texto sobre laranja |
+| `--laranja` | `#f26b1d` | igual | Botão principal, preço, faixa de oferta, orçamento |
+| `--bg` / `--soft` / `--sheet` | `#fff` / `#eef0f6` / `#fff` | `#0a0c24` / `#141738` / `#171a40` | Fundo, apoio, formulário |
+| `--ink` / `--muted` | `#141a33` / `#515973` | `#e8eaf6` / `#b0b5d0` | Texto, texto de apoio |
+| `--title` | `#000062` | `#fff` | Títulos |
+| `--link` | `#ad430a` | `#ffab75` | Links e números das etapas |
+| `--line` / `--field` | `#cdd2e0` / `#767e97` | `#333864` / `#8c93b8` | Divisória, borda de campo |
 
-- **Mobile-first:** texto e imagens sem cortes de informação importante; menus e botões tocáveis; CTA fixo na base somente quando não encobrir conteúdo.
-- **Acessibilidade:** teclado e foco visível, contraste adequado, rótulos nos campos, sem navegação apenas por hover.
-- **Performance:** priorizar HTML/CSS/JS nativos; reutilizar imagens WebP existentes, manter `width`/`height`, `loading="lazy"` em mídia fora da dobra; evitar novas bibliotecas e fontes desnecessárias.
-- **Tema claro e escuro:** respeitar tokens sem modificar imagem e logo originais.
-- **SEO:** preservar URL, title, metas, heading H1, dados estruturados, canonical e sitemap. Alteração visual não deve causar mudanças inadvertidas de SEO.
-- **Comércio real:** não inventar preços, estoque, entrega, avaliações, frete, horário ou categorias sem confirmação. Preferir "consultar disponibilidade" a alegações vagas.
-- **WhatsApp:** +55 27 99925-9494. Preservar links e instrumentos de medição já existentes.
-- **Marca:** nunca redesenhar o logo N sem pedido explícito.
+**Superfícies.** `em-azul` e `em-laranja` trocam os papéis de tudo o que está dentro: texto, link, foco e botão. Não crie versão azul ou laranja de um componente: ponha o componente dentro da superfície.
 
-## Regra editorial de cores — aprovada após revisão de mobile
+**Regra de contraste.** Sobre laranja, texto sempre em azul fundo. Branco sobre `#f26b1d` tem 3:1 e não passa.
 
-As capturas mobile mostraram excesso de blocos azuis, especialmente no hero e no orçamento. A partir desta revisão, a preferência da marca é por um visual **mais claro e clean**, com o azul utilizado em pontos de identificação, não como cor de fundo dominante. Não voltar a pintar seções inteiras de azul sem necessidade visual clara. A prioridade é: página clara, fotos reais, tipografia expressiva em azul, CTA laranja de alto contraste e rodapé azul.
+## Tipografia
 
-O design é compartilhado entre Home, categorias, blog, Vale Encantado e tintas. Regras gerais estão no final de `assets/site.css` sob **NARCISO — CLEAN VISUAL 2026**; as páginas com CSS próprio possuem complementos locais com a marca **NARCISO CLEAN**.
+| Papel | Fonte | Tamanho | Entrelinha |
+|---|---|---|---|
+| H1 | Sofia Sans Extra Condensed 800, caixa alta | `--t1` 56 a 112 px | 0,90 |
+| H2 | idem | `--t2` 42 a 84 px | 0,92 |
+| H3 | idem | `--t3` 29 a 36 px | 1,00 |
+| Texto | Sofia Sans 400 | 18 px, 17 px no celular | 1,55 |
+| Botão e rótulo | Sofia Sans 600 e 700 | 16 a 20 px | 1,20 |
+| Nota | Sofia Sans 400 | 15 ou 16 px | 1,45 |
 
-## Implementação
+- A palavra NARCISO ao lado do logotipo continua em Barlow Condensed 800, como hoje.
+- Caixa alta é feita no CSS. O HTML guarda o texto normal, que é o que buscadores e leitores de tela recebem.
+- As fontes são servidas pelo próprio site. Nada vem do Google Fonts.
+- As fontes de reserva no topo do arquivo têm as medidas das fontes finais, para o texto não saltar.
 
-- Origem dos tokens e do design compartilhado: `assets/site.css` (seção `NARCISO DESIGN SYSTEM — EVOLUÇÃO PREMIUM 2026`).
-- Páginas locais e editoriais possuem CSS complementar próprio. Não reimplementar cabeçalho, tipografia e botões em cada uma.
-- Projeto estático publicado a partir da branch `main` do repositório `andrebotelhomoreira/narciso-site` pelo Netlify.
-- Domínio oficial: `https://narcisomaterial.com.br/`.
+## Espaço e grade
 
-## Lista de verificação para próximas mudanças
+`--e1` 8, `--e2` 16, `--e3` 24, `--e4` 40 px. Entre seções, `--sec` (56 a 112 px). Margem lateral `--pad` (16 a 56 px). Largura máxima `--max` 1440 px, com `.wrap`. Texto corrido até 70 caracteres por linha.
 
-1. Conferir branch/commit atuais e estilos globais.
-2. Preservar logo, conteúdo editorial e SEO existente.
-3. Verificar desktop e mobile (320, 375, 768, 1024, 1440 px), menu, formulários, contraste, foco e tema escuro.
-4. Confirmar CSS, imagens e JS do site inteiro após deploy; evitar substituir a árvore do GitHub por apenas arquivos modificados.
-5. Conferir o commit publicado e status pronto no Netlify; não declarar inspeção visual se não houve.
+## Componentes
 
-## Home 2027 (fase 2): componentes e regras
+| Componente | Classe | Regras |
+|---|---|---|
+| Botão principal | `.btn .btn-main` | Um por tela. 62 px de altura |
+| Botão | `.btn` | 52 px. Encolhe 3% ao toque |
+| Contorno | `.btn .btn-line` | Ação secundária ao lado de um `.btn` |
+| Link com seta | `.seta` | Leva a uma lista maior. A seta anda 5 px quando apontada |
+| Atalho | `.ficha` | Preenche algo. Com `data-category`, escolhe a categoria do orçamento |
+| Busca | `.search` | Borda de 2 px; contorno laranja quando em uso |
+| Departamentos | `.deps` | Sempre à vista. No celular correm de lado |
+| Menu geral | `.nav` | O que não é departamento. No celular fica no botão de menu |
+| Botão alternado | `.swap` | Telefone enquanto a ação principal está na tela; botão de orçamento quando ela sai |
+| Faixa com campanha | `.faixa` com `.placa` | Preço e prazo vêm de `content/campanhas/` |
+| Faixa permanente | `.faixa-obra`, `.faixa-lista`, `.faixa-loja` | Entra sozinha quando a campanha termina. Nunca leva preço, prazo ou frete |
+| Confiança | `.facts .confianca` | Logo abaixo da abertura da home. As divisas usam o corte do N |
+| Foto da loja | `<!--loja:foto-fachada-->`, `<!--loja:foto-interior-->` | Só aparece quando existe foto real em `content/loja.json` |
+| Horário | `<!--loja:horario-->`, `<!--loja:horario-fato-->` | Só aparece com `horario_confirmado` ligado; o mesmo dado vai para o JSON-LD |
+| Tabela de números | `table.numeros` | Continua tabela no celular. Unidade nunca em caixa alta |
+| Categoria | `.cats > .cat` | Foto 4:3, nome, uma linha de texto. Área inteira clicável |
+| Formulário | `.sheet`, `.field`, `.picks` | Campo de 54 px, rótulo sempre visível, erro e ajuda em texto |
+| Lista de leitura | `.lista` | Tipo e título, com linha acima |
+| Dúvidas | `details` | Elemento nativo |
 
-A home combina três direções: **Prancheta de obra** (identidade e arquitetura da informação, com linhas de projeto e percurso por etapas), **Balcão do bairro** (orçamento sempre a um toque) e **Vitrine real** (fotos reais com recorte padronizado). Os estilos ficam em `assets/home.css`, carregado só pela home e com escopo `body.home`. Os componentes usam o prefixo `hx-` e reaproveitam os tokens, botões, cabeçalho e rodapé de `assets/site.css`. As demais páginas não mudam.
+## Rótulo das ações
 
-### Tokens da home
+| Rótulo | Destino | Ícone |
+|---|---|---|
+| Pedir orçamento | Formulário | nenhum |
+| Chamar no WhatsApp | Conversa direta, sempre com mensagem de contexto | `icon-wa` |
+| Como chegar | Rota no Google Maps | `icon-pin` |
 
-| Token | Uso |
+Com vários "Chamar no WhatsApp" na mesma página, o `aria-label` diz o assunto e começa pelo texto visível. Seta é sempre `#icon-arrow`, nunca o caractere →.
+
+## Fotografia
+
+- Categoria sempre em 4:3. A primeira ocupa a largura toda no celular, em 2:1.
+- Abertura: cinco fatias na ordem da obra. Uma foto real do pátio, com variedade de materiais, pode substituir as cinco em `.frente` sem mexer no resto. Mínimo de 1600 px de largura.
+- Sem foto gerada, sem embalagem com texto ilegível e sem legenda que sugira estoque.
+- As imagens passam pelo Image CDN da Netlify com `srcset`, `width` e `height`.
+
+## Movimento
+
+Cada movimento responde a uma ação e dura até 0,45 s, exceto o aviso de campo preenchido.
+
+| Onde | Para quê |
 |---|---|
-| `--hx-title` | Títulos: `#000062` no claro e `#eef0ff` no escuro |
-| `--hx-accent` | Pequenos textos de destaque: `#B3480D` no claro e `#FFAE79` no escuro |
-| `--hx-action` / `.btn-orange` | Botões com texto branco: `#BF4D10` |
-| `--hx-orange` | Filetes, marcadores e ícones: `#F26B1D`, nunca em texto pequeno. No tema escuro, também o "Vila Velha." do H1; no claro ele usa `--hx-action`, com contraste de 4,9:1 |
-| `--hx-grid` | Quadriculado de projeto do hero, em 32 px e com baixa opacidade |
-| `--hx-s1` a `--hx-s6` | Espaçamentos de 8, 16, 24, 32, 48 e 72 px |
+| Campo que acende (`.recebeu`) | Mostra onde o atalho escreveu a categoria ou o item |
+| Telefone vira botão de orçamento | Mantém a ação disponível sem repetir o botão na mesma tela |
+| Barra laranja no menu | Mostra o item apontado ou focado |
+| Painel da busca | Liga a lista ao campo |
+| Botão que encolhe | Confirma o toque |
+| Foto da categoria | Mostra que a área toda é clicável |
 
-### Tipografia
+Nenhum conteúdo começa escondido nem entra animado com a rolagem. Só dois controles reagem a ela: a barra do celular e a troca do telefone pelo botão de orçamento. Com movimento reduzido no sistema, tudo acontece sem transição.
 
-| Elemento | Fonte e tamanho |
+## Larguras
+
+| Largura | O que muda |
 |---|---|
-| Títulos | Barlow Condensed 800, em caixa alta |
-| H1 | `clamp(48px, 6.2vw, 96px)` |
-| H2 de seção | `clamp(40px, 4.6vw, 68px)` |
-| Títulos de card | 22 a 32 px |
-| Corpo | IBM Plex Sans, 13,5 a 16 px, com entrelinha de 1,6 a 1,8 |
-| Rótulos (kicker, eyebrow) | 10 px, em caixa alta, com espaçamento de 0,14 em |
+| até 559 px | Preço da oferta em cima das condições |
+| até 759 px | Barra fixa de ação embaixo e topo solto. Na abertura: título, botão, fotos, atalhos e só então o parágrafo |
+| 760 px | Abertura em duas metades, topo fixo |
+| 900 px | Categorias em três grandes e quatro menores |
+| 1000 px | Marca, busca e ações na mesma linha; orçamento em duas colunas |
+| 1240 px | Departamentos e menu geral na mesma linha, sem botão de menu |
 
-### Componentes
+## Páginas internas
 
-- **Cabeçalho:** a mesma estrutura das outras páginas, com a busca entre o logo e a navegação. A busca roda no navegador, sobre uma lista fixa de páginas que fica em `assets/home.js`. O campo não tem `name`, e o texto digitado não sai do navegador. Sem JavaScript, o botão leva a `/materiais/`. A faixa de categorias (`.hx-catbar`) fica fora do cabeçalho fixo e, no celular, rola na horizontal.
-- **Hero (`.hx-hero`):**
-  - fundo claro com quadriculado, H1 azul, CTA laranja e atalhos de orçamento (`.hx-chip`) que preenchem a categoria do formulário;
-  - os atalhos usam só valores existentes no `<select>`;
-  - a foto real tem moldura laranja deslocada e etiqueta azul profunda;
-  - no celular, o texto e o CTA vêm antes da foto.
-- **Faixa de confiança (`.hx-trust`):** só fatos verificáveis. "Entrega sem frete" sempre vem acompanhada da ressalva "nos bairros atendidos".
-- **Vitrine de categorias (`.hx-cat`):**
-  - fotos em 4:5, ou 16:11 no destaque em mobile;
-  - a imagem é decorativa (`alt=""`) e o link dela fica fora da ordem de tabulação;
-  - o link textual e o "Pedir orçamento" continuam acessíveis;
-  - o card de destaque (`.hx-cat--wide`) ocupa duas colunas;
-  - o bloco escuro "Todas as categorias" fecha a grade.
-- **Etapas da obra (`.hx-steps`):** linha de projeto com marcadores laranja e quatro etapas. Cada uma liga a categoria, a calculadora e o guia pertinentes. Links de calculadora e de guia recebem os prefixos "Calcular ·" e "Guia ·".
-- **Calculadoras (`.hx-calcs`):** cartões com filete laranja à esquerda.
-- **Ofertas (`.hx-offers`):** faixa discreta que leva a `/ofertas/`, sem preços nem promessa de campanha vigente.
-- **Guias (`.hx-guide-list`):** grade editorial com borda fina.
-- **Rodapé:** marca e CTA no topo, seguidos de quatro colunas (Explore, Categorias, Planejar a obra, Contato).
+| Tipo | Composição | Classes |
+|---|---|---|
+| Abertura com foto | Painel azul e uma fatia só, no ângulo do N | `.abertura.em-azul > .wrap.abertura-grade`, `.abertura-texto`, `.abertura-foto` |
+| Abertura sem foto | O título ocupa a largura toda, texto e ação embaixo | `.abertura.em-azul > .wrap` |
+| Categoria | "Balcão": assunto à esquerda, itens em linhas à direita | `.balcao`, `.tira`, `.vitrine`, `.tabela`, `.destaque` |
+| Ofertas | Placa azul com preço grande; campanha encerrada só com contorno; preços históricos em quadro | `.campanha`, `.quadro`, `.preco`, `.placa-preco` |
+| Calculadora | Medidas à esquerda, resultado em placa azul à direita, unidade gigante na abertura | `.abertura-calc[data-unidade]`, `.calc`, `.campos`, `.resultado`, `.par` |
+| Artigo e guia | Leitura de até 74 caracteres, índice e chamada fixos ao lado | `.leitura`, `.texto`, `.lateral`, `.indice`, `.figura`, `.citacao` |
+| Listagem de guias | O mais recente grande, os outros em três colunas | `.vitrine.guias`, `.cat.guia` |
+| Loja e SEO local | O endereço em letra de título | `address`, `.local-placa` |
+| Pedido com formulário | Faixa laranja com o formulário branco | `.pedido.em-laranja`, `.sheet` |
+| Fecho | Faixa laranja que leva ao pedido | `.chamada.em-laranja` |
 
-### Foco e alvos de toque
+A campanha é publicada dentro de um `<div data-campanha style="display:contents">`. Por isso, não use seletor de filho direto (`>`) para estilizar o que fica dentro dela.
 
-- Contorno de foco de 3 px em `--hx-accent`, ou `#FFAE79` nos fundos azuis e no tema escuro, sempre com contraste mínimo de 3:1.
-- Nas listas com rolagem, o contorno é interno.
-- Links e botões têm no mínimo 24 px de altura; nos menus e cards, 40 a 44 px.
+## O que não muda sem pedido
 
-### Fotografia
+- Logotipo, URLs, títulos, metadados, H1, dados estruturados e canonical.
+- Preço, estoque, frete, horário e avaliações: nunca inventar. Preço de campanha só em `content/campanhas/`.
+- WhatsApp +55 27 99925-9494 e os eventos de medição.
+- Fotos: só as reais já publicadas. Sem foto gerada.
 
-- **Proporção:** 4:5 nos cartões e no hero desktop, 16:10 no hero mobile.
-- **Recorte:** `object-fit: cover`, com o produto no terço central.
-- **Tamanhos:** usar a Image CDN da Netlify (`/.netlify/images?url=…&w=…&fm=webp&q=72`) com `srcset`, `sizes`, `width` e `height`. Só a imagem do hero usa `fetchpriority="high"` e preload. Quando houver preload, ele repete os mesmos candidatos e tamanhos do `<img>`.
-- **Novas fotos:** produto real, fundo limpo, luz uniforme, sem texto sobreposto. Entregar no mínimo 1200 px no lado maior.
+## Antes de publicar uma mudança
 
-### Medição
-
-Os links com `data-track` (`category`, `stage`, `calculator`, `guide`, `offer` ou `search_result`) geram `select_content` pelo `track()` de `assets/site.js`. O `item_id` é o destino do próprio link: uma rota do site, como `/materiais/hidraulica/`, ou uma âncora da página, como `orcamento`. Esses eventos medem navegação. Nunca devem ser lidos como intenção de compra, e nunca levam texto digitado.
-
-### Testes da home
-
-`node scripts/test-home-preservacao.mjs` exige que a home mantenha os metadados, o JSON-LD, o H1 e todos os títulos, links internos, links de WhatsApp e âncoras de antes do redesign. A home pode ganhar conteúdo, mas não pode perder.
+1. `node scripts/build-blog.mjs`
+2. Os testes de `scripts/test-*.mjs`. `test-loja-seguranca.mjs` confere CSP, cache versionado e dados da loja. O de SEO deve rodar sobre um build com data posterior às campanhas; veja [docs/homologacao/seo.md](docs/homologacao/seo.md).
+3. Conferir 390, 820 e 1440 px, tema claro e escuro.

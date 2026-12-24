@@ -1,0 +1,694 @@
+diff --git a/.github/workflows/campanhas.yml b/.github/workflows/campanhas.yml
+new file mode 100644
+index 0000000..bf003e2
+--- /dev/null
++++ b/.github/workflows/campanhas.yml
+@@ -0,0 +1,27 @@
++# Gera o site de novo no começo e no fim de cada campanha, para quem lê o HTML sem executar JavaScript.
++# Só funciona depois que o responsável criar um Build hook na Netlify e salvar o endereço no segredo NETLIFY_BUILD_HOOK.
++name: Virada de campanhas
++on:
++  schedule:
++    - cron: "2 3 * * *" # 00h02 em Brasília
++    - cron: "37 9 * * *" # segunda chance, 06h37: só pede deploy se a página no ar continuar atrasada
++  workflow_dispatch:
++permissions:
++  contents: read
++jobs:
++  virada:
++    runs-on: ubuntu-latest
++    timeout-minutes: 5
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 22
++      - name: Pedir novo deploy se alguma campanha virou
++        env:
++          HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
++        run: |
++          VIROU="$(node scripts/campanha-virou.mjs)"
++          if [ "$VIROU" != "sim" ]; then echo "O site publicado está em dia com as campanhas."; exit 0; fi
++          if [ -z "$HOOK" ]; then echo "::error::Falta o segredo NETLIFY_BUILD_HOOK: faça o deploy manualmente."; exit 1; fi
++          curl --fail --silent --show-error -X POST -d '{}' "$HOOK"
+diff --git a/.pages.yml b/.pages.yml
+index 296ba8b..fdb3188 100644
+--- a/.pages.yml
++++ b/.pages.yml
+@@ -80,6 +80,91 @@ content:
+           format: markdown
+           switcher: true
+ 
++  - name: campanhas
++    label: Campanhas e ofertas
++    description: "Preço, prazo, condições e status de cada promoção. O site anuncia só o que está no prazo e guarda o resto como histórico."
++    type: collection
++    path: content/campanhas
++    format: json
++    filename: "{slug}.json"
++    view:
++      primary: nome
++      fields: [nome, status, preco, fim]
++      default:
++        sort: fim
++        order: desc
++    fields:
++      - name: nome
++        label: Nome da campanha
++        type: string
++        required: true
++      - name: slug
++        label: Identificador (letras minúsculas, números e hífens)
++        type: string
++        required: true
++        description: "Exemplo: cimento-fim-de-ano-2026. Não altere depois de publicar: as páginas usam este nome."
++      - name: status
++        label: Status
++        type: select
++        required: true
++        default: automatico
++        description: "Automático segue as datas. Use Encerrada quando o estoque acabar antes do prazo. Rascunho não aparece no site."
++        options:
++          values:
++            - { value: automatico, label: "Automático (segue as datas)" }
++            - { value: encerrada, label: Encerrada }
++            - { value: rascunho, label: Rascunho }
++      - name: inicio
++        label: Primeiro dia
++        type: date
++        required: true
++        options:
++          format: yyyy-MM-dd
++      - name: fim
++        label: Último dia (vale até 23h59, horário de Brasília)
++        type: date
++        required: true
++        options:
++          format: yyyy-MM-dd
++      - name: destaque_home
++        label: Destacar na página inicial
++        type: boolean
++        default: false
++        description: "Se houver mais de uma, aparece a que termina antes."
++      - name: produto
++        label: Produto e unidade
++        type: string
++        required: true
++      - name: preco
++        label: Preço em reais
++        type: number
++        description: "Só o número. Exemplo: 29.9"
++      - name: pagamento
++        label: Forma de pagamento
++        type: string
++        description: "Exemplo: Pix ou dinheiro"
++      - name: estoque_limitado
++        label: Vale enquanto durarem os estoques
++        type: boolean
++        default: false
++      - name: condicoes
++        label: Condições
++        type: text
++        required: true
++      - name: pagina
++        label: Página da campanha
++        type: string
++        description: "Endereço de uma página que já existe no site. Deixe vazio se a campanha só aparece em /ofertas/."
++      - name: atualizado
++        label: Data da última mudança de preço, prazo ou status
++        type: date
++        description: "Preencha ao alterar uma campanha já publicada. Os buscadores recebem esta data."
++        options:
++          format: yyyy-MM-dd
++      - name: observacoes
++        label: Observações internas (não aparecem no site)
++        type: text
++
+ settings:
+   content:
+     merge: true
+diff --git a/CMS.md b/CMS.md
+index cddea5a..d44f62b 100644
+--- a/CMS.md
++++ b/CMS.md
+@@ -29,6 +29,22 @@ Ao salvar, o Pages CMS grava JSON no GitHub. O Netlify executa `node scripts/bui
+ 
+ Não inventar preços, estoque, frete, horários, avaliações, áreas atendidas ou benefícios. A sede da loja fica na **Rua Barra Nova, 195, Vale Encantado, Vila Velha/ES**. Para consultas, usar o WhatsApp oficial **(27) 99925-9494**. Usar fontes externas verificáveis para notícias ou dados imobiliários; citar no texto.
+ 
++## Campanhas e ofertas
++
++A coleção **Campanhas e ofertas** (`content/campanhas/*.json`) é a única fonte de preço, prazo, condições e status. As páginas não têm preço de promoção escrito à mão.
++
++- **Mudar preço, prazo ou status:** edite a campanha, preencha **Data da última mudança** e salve. O build atualiza a home, `/ofertas/`, a página da promoção, os artigos que a citam e os dados estruturados.
++- **O estoque acabou antes do prazo:** mude o status para **Encerrada**.
++- **Fim do prazo:** à meia-noite (Brasília) o navegador troca o texto da oferta pelo histórico, mesmo sem novo deploy e com a página já aberta. O próximo deploy grava essa versão no HTML. Buscadores e assistentes que não executam JavaScript dependem desse deploy. O agendamento `.github/workflows/campanhas.yml` pede o deploy sozinho na virada, mas só depois que o responsável criar um Build hook na Netlify e salvar o endereço no segredo `NETLIFY_BUILD_HOOK` do GitHub. Sem isso, faça um deploy manual no dia seguinte ao fim.
++- **Campanha nova sem página própria:** deixe o campo **Página da campanha** vazio. Ela aparece sozinha em `/ofertas/` e, se marcada, na home. Ela só entra no site no primeiro deploy feito a partir da data de início.
++- **Campanha com página própria:** a página só pode ser publicada a partir da data de início; antes disso o deploy é recusado, para não anunciar cedo demais. Ela precisa ser criada no código, com os dois textos entre marcadores:
++
++```html
++<!--campanha:cimento-fim-de-ano-2026-->Cimento por R$ {{preco}} até {{ate}}<!--encerrada-->Promoção encerrada em {{ate}}<!--/campanha-->
++```
++
++Campos disponíveis: `nome`, `produto`, `preco`, `pagamento`, `condicoes`, `pagina`, `ate`, `ate_curto`, `ate_extenso`, `estoque`. Preço vazio, data inexistente, página que não existe ou preço de campanha digitado fora dos marcadores (inclusive em artigo do CMS; só passa a frase no passado e com data, como "custou R$ 29,90 até 24/12/2026") interrompem o deploy, e a versão anterior continua no ar. Não use **Rascunho** em campanha que já está em uma página: use **Encerrada**. Teste: `node scripts/test-campanhas.mjs`.
++
+ ## Escopo desta primeira integração
+ 
+ - ✅ Criar e publicar **novos artigos** a partir do painel.
+@@ -44,6 +60,7 @@ Não inventar preços, estoque, frete, horários, avaliações, áreas atendidas
+ 
+ - `.pages.yml`: esquema dos campos.
+ - `content/artigos/*.json`: fonte editorial (incluindo rascunhos).
++- `content/campanhas/*.json`: fonte das ofertas; `scripts/lib/campanhas.mjs` aplica nas páginas.
+ - `assets/uploads/`: imagens enviadas pelo CMS.
+ - `scripts/build-blog.mjs`: gerador estático sem dependências.
+ - `netlify.toml`: build `node scripts/build-blog.mjs`, saída `dist`.
+diff --git a/blog/onde-comprar-cimento-vila-velha/index.html b/blog/onde-comprar-cimento-vila-velha/index.html
+index 94c9177..a5d1832 100644
+--- a/blog/onde-comprar-cimento-vila-velha/index.html
++++ b/blog/onde-comprar-cimento-vila-velha/index.html
+@@ -8,9 +8,9 @@
+ </style><style>.guide{background:#faf9f6;color:#20314a}.guide .wrap{width:min(1080px,calc(100% - 36px));margin:auto}.guide .crumb{font-size:13px;padding:22px 0}.guide a:not(.btn-orange):not(.secondary){color:#ad571c}.guide a.btn-orange,.guide a.btn-orange:visited{color:#fff;background:var(--orange);text-decoration:none;font-weight:700}.guide a.btn-orange:hover,.guide a.btn-orange:focus-visible{color:#fff;background:var(--orange-hover)}.guide .hero{background:#f0f2ef;padding:48px 0}.guide h1,.guide h2,.guide h3{font-family:"Barlow Condensed",sans-serif;line-height:1.14;color:#1b304e}.guide h1{font-size:clamp(42px,5vw,66px);margin:12px 0}.guide h2{font-size:clamp(31px,3vw,43px);margin:22px 0 13px}.guide h3{font-size:26px;margin:22px 0 8px}.guide p,.guide li{font-size:16px;line-height:1.8;color:#435168}.guide .hero p{max-width:770px;font-size:19px}.guide .eyebrow{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:#b65c22;font-weight:750}.guide .actions{display:flex;gap:13px;flex-wrap:wrap;margin:24px 0}.guide .actions a{min-height:48px;display:inline-flex;align-items:center;justify-content:center}.guide .secondary{border:1px solid #bdc6cb;border-radius:6px;padding:12px 20px;background:#fff;text-decoration:none;font-weight:700}.guide .article{max-width:810px;padding:48px 0 70px}.guide .article section{padding-bottom:22px;border-bottom:1px solid #e3e6e7;margin-bottom:25px}.guide .note{background:#fff;border-left:4px solid #f47b27;padding:20px 24px;margin:22px 0}.guide .check{background:#f0f3f5;border-radius:12px;padding:23px 28px;margin:21px 0}.guide .faq details{padding:17px 0;border-bottom:1px solid #e0e4e8}.guide .faq summary{font-weight:750;cursor:pointer}.guide .faq p{margin:10px 0}.guide .bottom{background:#1d304e;color:#fff;padding:45px 0}.guide .bottom h2,.guide .bottom p{color:#fff}.guide .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.guide .cards a{display:block;padding:17px;background:white;border:1px solid #e4e8ed;border-radius:8px;font-weight:700}.guide .muted{font-size:13px;color:#607188}@media(max-width:700px){.guide .hero{padding:32px 0}.guide .article{padding:33px 0}.guide .cards{grid-template-columns:1fr}.guide .actions a{width:100%}}.guide a:focus-visible{outline:3px solid #f47b27;outline-offset:2px}</style><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://narcisomaterial.com.br/blog/onde-comprar-cimento-vila-velha/#webpage","url":"https://narcisomaterial.com.br/blog/onde-comprar-cimento-vila-velha/","name":"Onde comprar cimento em Vila Velha? Guia Narciso","inLanguage":"pt-BR","about":{"@id":"https://narcisomaterial.com.br/#loja"}},{"@type":"Article","@id":"https://narcisomaterial.com.br/blog/onde-comprar-cimento-vila-velha/#artigo","headline":"Onde comprar cimento em Vila Velha? Como cotar materiais e verificar entrega sem frete","datePublished":"2026-11-15","dateModified":"2026-11-15","author":{"@type":"Organization","name":"Narciso Material de Construção"},"publisher":{"@id":"https://narcisomaterial.com.br/#loja"},"mainEntityOfPage":{"@id":"https://narcisomaterial.com.br/blog/onde-comprar-cimento-vila-velha/#webpage"},"image":"https://narcisomaterial.com.br/assets/og-narciso.jpg"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://narcisomaterial.com.br/"},{"@type":"ListItem","position":2,"name":"Guias","item":"https://narcisomaterial.com.br/blog/"},{"@type":"ListItem","position":3,"name":"Onde comprar cimento em Vila Velha","item":"https://narcisomaterial.com.br/blog/onde-comprar-cimento-vila-velha/"}]}]}</script></head>
+ <body><svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><symbol id="icon-wa" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.6a8.5 8.5 0 1 1 16.3-3.9Z"/><path d="M8.5 8.6c.3-.4.6-.4.8-.1l1.1 1.4c.2.3.1.5-.1.8l-.5.5c.7 1.1 1.6 1.9 2.7 2.5l.5-.5c.3-.3.6-.3.8-.1l1.5.9c.3.2.4.4.2.8-.4.8-1.1 1.3-2 1.2Z"/></symbol><symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol><symbol id="icon-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol><symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></symbol><symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol><symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="icon-ig" viewBox="0 0 24 24"><rect height="18" rx="5" width="18" x="3" y="3"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></symbol><symbol id="icon-mail" viewBox="0 0 24 24"><rect height="16" rx="2" width="20" x="2" y="4"/><path d="m2 6 10 8 10-8"/></symbol></svg><a class="skip-link" href="#conteudo">Pular para o conteúdo</a><div class="utility"><div class="container utility-inner"><span>Rua Barra Nova, 195 · Vale Encantado, Vila Velha</span><a href="https://wa.me/5527999259494" target="_blank" rel="noopener noreferrer">(27) 99925-9494</a></div></div>
+ <header class="header" id="header"><div class="container header-inner"><a class="brand" href="/" aria-label="Narciso Material de Construção, início"><img class="brand-image" src="/assets/logo.webp" alt="Marca da Narciso" width="150" height="150"><span><strong class="brand-word">Narciso</strong><small class="brand-sub">Material de construção</small></span></a><nav class="nav" id="mainNav" aria-label="Navegação principal"><a href="/">Início</a><a href="/materiais/">Materiais</a><a href="/blog/">Guias</a><a href="/material-construcao-vale-encantado/">Vale Encantado</a><a href="/#contato">Contato</a></nav><div class="header-actions"><button class="icon-button theme-toggle" id="themeButton" aria-label="Alternar modo claro ou escuro" aria-pressed="false"><svg aria-hidden="true" class="moon"><use href="#icon-moon"/></svg><svg aria-hidden="true" class="sun"><use href="#icon-sun"/></svg></button><a class="btn btn-orange desktop-cta" href="https://wa.me/5527999259494?text=Ol%C3%A1%21%20Encontrei%20a%20Narciso%20pesquisando%20material%20de%20constru%C3%A7%C3%A3o%20perto%20de%20mim.%20Quero%20consultar%20pre%C3%A7os%20e%20disponibilidade." target="_blank" rel="noopener noreferrer">Pedir orçamento</a><button class="icon-button menu-button" id="menuButton" aria-label="Abrir menu" aria-controls="mainNav" aria-expanded="false"><svg aria-hidden="true"><use href="#icon-menu"/></svg></button></div></div></header>
+-<main class="guide" id="conteudo"><div class="wrap"><nav class="crumb" aria-label="Você está aqui"><a href="/">Início</a> / <a href="/blog/">Guias</a> / Onde comprar cimento em Vila Velha</nav></div><header class="hero"><div class="wrap"><div class="eyebrow">Guia de compra local · Vila Velha / ES</div><h1>Onde comprar cimento em Vila Velha?</h1><p>Antes de comprar cimento, areia, brita ou blocos para sua obra, vale comparar mais do que o preço dos produtos: especificações, disponibilidade e entrega também fazem diferença. A <strong>Narciso Material de Construção</strong>, no Vale Encantado, oferece <strong>entrega sem cobrança de frete nos bairros atendidos</strong>. Veja como organizar seu orçamento e confirmar a cobertura.</p><div class="actions"><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Li%20o%20guia%20de%20onde%20comprar%20cimento%20em%20Vila%20Velha.%20Gostaria%20de%20cotar%20materiais%20para%20minha%20obra%20e%20confirmar%20se%20meu%20bairro%20tem%20entrega%20sem%20cobran%C3%A7a%20de%20frete." target="_blank" rel="noopener noreferrer">Cotar materiais no WhatsApp</a><a class="secondary" href="https://www.google.com/maps/dir/?api=1&destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Como chegar à Narciso</a></div><p class="muted">Rua Barra Nova, 195, Vale Encantado, Vila Velha – ES. Preços, produtos, cobertura e prazos sob consulta.</p></div></header><div class="wrap near-promo-note" role="note"><p><strong>Oferta de fim de ano:</strong> cimento de 50 kg por R$ 29,90 no Pix ou dinheiro na Narciso, até 24/12/2026 ou enquanto durarem os estoques.</p><a href="/ofertas/cimento-vila-velha-2990/">Ver condições da promoção →</a></div><article class="wrap article"><section><h2>Onde encontrar cimento e materiais básicos na região?</h2><p>Quem pesquisa por “cimento perto de mim” normalmente precisa resolver algo concreto: iniciar uma etapa da construção, repor um insumo que acabou ou pedir um orçamento com vários itens. Se a obra está em Vila Velha, a Narciso é uma opção de loja física no bairro Vale Encantado.</p><p>A loja divulga categorias como <a href="/materiais/construcao-alvenaria/">cimento, areia, brita, blocos e materiais de alvenaria</a>, além de ferramentas, materiais hidráulicos, elétricos, tintas e revestimentos. A disponibilidade de marcas e quantidades é confirmada diretamente com a equipe.</p><div class="note"><strong>Diferencial importante:</strong> a Narciso não cobra frete para entregas nos bairros que atende. Para saber se o endereço da obra está na área de cobertura, informe seu bairro ou endereço ao pedir o orçamento. O prazo também é confirmado no atendimento.</div></section>
++<main class="guide" id="conteudo"><div class="wrap"><nav class="crumb" aria-label="Você está aqui"><a href="/">Início</a> / <a href="/blog/">Guias</a> / Onde comprar cimento em Vila Velha</nav></div><header class="hero"><div class="wrap"><div class="eyebrow">Guia de compra local · Vila Velha / ES</div><h1>Onde comprar cimento em Vila Velha?</h1><p>Antes de comprar cimento, areia, brita ou blocos para sua obra, vale comparar mais do que o preço dos produtos: especificações, disponibilidade e entrega também fazem diferença. A <strong>Narciso Material de Construção</strong>, no Vale Encantado, oferece <strong>entrega sem cobrança de frete nos bairros atendidos</strong>. Veja como organizar seu orçamento e confirmar a cobertura.</p><div class="actions"><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Li%20o%20guia%20de%20onde%20comprar%20cimento%20em%20Vila%20Velha.%20Gostaria%20de%20cotar%20materiais%20para%20minha%20obra%20e%20confirmar%20se%20meu%20bairro%20tem%20entrega%20sem%20cobran%C3%A7a%20de%20frete." target="_blank" rel="noopener noreferrer">Cotar materiais no WhatsApp</a><a class="secondary" href="https://www.google.com/maps/dir/?api=1&destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Como chegar à Narciso</a></div><p class="muted">Rua Barra Nova, 195, Vale Encantado, Vila Velha – ES. Preços, produtos, cobertura e prazos sob consulta.</p></div></header><div class="wrap near-promo-note" role="note"><!--campanha:cimento-fim-de-ano-2026--><p><strong>Oferta de fim de ano:</strong> cimento de 50 kg por R$ {{preco}} no Pix ou dinheiro na Narciso, até {{ate}}{{estoque}}.</p><a href="{{pagina}}">Ver condições da promoção →</a><!--encerrada--><p><strong>Promoção encerrada:</strong> o cimento de 50 kg por R$ {{preco}} no Pix ou dinheiro valeu até {{ate}}. Consulte o preço atual com a equipe.</p><a href="/ofertas/cimento-vila-velha-2990/">Ver o registro da promoção →</a><!--/campanha--></div><article class="wrap article"><section><h2>Onde encontrar cimento e materiais básicos na região?</h2><p>Quem pesquisa por “cimento perto de mim” normalmente precisa resolver algo concreto: iniciar uma etapa da construção, repor um insumo que acabou ou pedir um orçamento com vários itens. Se a obra está em Vila Velha, a Narciso é uma opção de loja física no bairro Vale Encantado.</p><p>A loja divulga categorias como <a href="/materiais/construcao-alvenaria/">cimento, areia, brita, blocos e materiais de alvenaria</a>, além de ferramentas, materiais hidráulicos, elétricos, tintas e revestimentos. A disponibilidade de marcas e quantidades é confirmada diretamente com a equipe.</p><div class="note"><strong>Diferencial importante:</strong> a Narciso não cobra frete para entregas nos bairros que atende. Para saber se o endereço da obra está na área de cobertura, informe seu bairro ou endereço ao pedir o orçamento. O prazo também é confirmado no atendimento.</div></section>
+ <section><h2>Qual é o melhor jeito de comparar orçamentos de material de construção?</h2><p>Comparar apenas o valor de um saco de cimento pode não revelar o custo total da compra. Use a mesma lista em todos os orçamentos e confira:</p><ol><li><strong>Marca e especificação:</strong> compare cimentos do mesmo tipo e produtos equivalentes, considerando o uso indicado.</li><li><strong>Unidade e quantidade:</strong> sacos, metros cúbicos e número de blocos devem estar claros na cotação.</li><li><strong>Disponibilidade:</strong> confirme os itens antes de planejar o início da execução.</li><li><strong>Entrega e cobertura:</strong> pergunte se há frete, o prazo e a região atendida. Na Narciso, não há cobrança de frete nos bairros atendidos.</li><li><strong>Valor total:</strong> compare a soma dos produtos e as condições informadas, sem presumir que diferentes fornecedores tenham o mesmo escopo.</li></ol><p>Se você estiver cotando uma obra completa, envie a relação preparada pelo profissional responsável. O objetivo é comparar os mesmos itens, evitando trocas de material que afetem a execução.</p></section>
+ <section><h2>Como escolher o cimento certo?</h2><p>Não existe um único tipo de cimento adequado a todas as aplicações. O projeto e o profissional responsável devem orientar a especificação, considerando o tipo de serviço e as recomendações técnicas do fabricante. Para não errar, informe ao atendente onde o material será empregado e, se possível, o tipo de cimento indicado na lista.</p><p>Também vale verificar as condições de armazenamento e validade dos produtos antes da utilização, conforme instruções do fabricante. Para obras estruturais ou situações técnicas específicas, não substitua a orientação profissional por uma recomendação genérica de loja.</p></section>
+ <section><h2>O que enviar no WhatsApp para receber um orçamento mais rápido?</h2><p>Um pedido claro ajuda a equipe a confirmar produtos e disponibilidade. Anote os materiais com quantidades e inclua o bairro da obra, especialmente para verificar a entrega sem cobrança de frete.</p><div class="check"><strong>Modelo de lista:</strong><ul><li>Cimento — tipo/marca desejados e número de sacos</li><li>Areia — tipo e volume estimado</li><li>Brita — granulometria e volume estimado</li><li>Blocos — dimensão e quantidade de peças</li><li>Outros itens — foto, referência ou medida</li><li>Bairro ou endereço da obra — para confirmar entrega gratuita e prazo</li></ul></div><p>Não sabe a quantidade exata? Consulte o profissional da obra para dimensionar os materiais. Você também pode usar nosso <a href="/blog/lista-de-materiais-para-reforma/">guia de lista de materiais para reforma</a> como ponto de partida.</p></section>
+ <section><h2>Onde pedir orçamento de materiais de construção no Vale Encantado?</h2><p>A Narciso atende pelo WhatsApp <a href="https://wa.me/5527999259494" target="_blank" rel="noopener noreferrer">(27) 99925-9494</a> e está localizada na <strong>Rua Barra Nova, 195, Vale Encantado, Vila Velha – ES</strong>. Você pode enviar sua lista, consultar os itens e confirmar se seu bairro está entre os atendidos pela entrega sem cobrança de frete.</p><p>Se preferir ir à loja, <a href="https://www.google.com/maps/dir/?api=1&destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">consulte a rota no Google Maps</a> e verifique o horário atualizado. A distância depende de onde você está; por isso não é possível afirmar que uma loja seja a mais próxima para todas as pessoas.</p><p>Veja também <a href="/material-de-construcao-perto-de-mim/">como encontrar material de construção perto de você</a> e a página da <a href="/material-construcao-vale-encantado/">Narciso no Vale Encantado</a>.</p></section>
+-<section class="faq"><h2>Perguntas frequentes sobre compra e entrega de materiais</h2><details><summary>Onde comprar cimento em Vila Velha?</summary><p>A Narciso Material de Construção é uma opção no Vale Encantado, na Rua Barra Nova, 195, em Vila Velha (ES). Consulte marca, tipo, quantidade, preço e disponibilidade pelo WhatsApp antes de visitar.</p></details><details><summary>A Narciso cobra frete para entregar cimento e materiais?</summary><p>A Narciso não cobra frete nos bairros atendidos. Informe o bairro ou o endereço da entrega durante o orçamento para confirmar a cobertura e o prazo. Não há promessa de atendimento a todos os bairros.</p></details><details><summary>Como pedir orçamento de cimento, areia, brita e blocos?</summary><p>Envie a lista com quantidades, tipo e medidas, junto com o bairro onde fica a obra. A equipe confere opções, disponibilidade e se o endereço faz parte da área de entrega sem cobrança de frete.</p></details><details><summary>Qual cimento devo comprar para minha obra?</summary><p>A escolha depende do serviço, das especificações do projeto, do tipo de cimento e da orientação do profissional responsável. Informe a aplicação desejada e confirme as características técnicas do produto antes de comprar.</p></details><details><summary>A Narciso é o depósito mais próximo de mim?</summary><p>A distância depende da localização de cada pessoa. A Narciso fica no Vale Encantado. Abra a rota no Google Maps para verificar o caminho a partir do seu endereço.</p></details></section><section><h2>Continue planejando sua compra</h2><div class="cards"><a href="/materiais/construcao-alvenaria/">Cimento, areia, brita e blocos →</a><a href="/materiais/">Todas as categorias →</a><a href="/blog/lista-de-materiais-para-reforma/">Lista de materiais para reforma →</a><a href="/ofertas/cimento-vila-velha-2990/">Promoção de cimento por R$ 29,90 →</a></div></section><p class="muted">Conteúdo informativo da Narciso Material de Construção, atualizado em 8 de dezembro de 2026. Consulte a equipe para confirmar condições comerciais e áreas atendidas.</p></article><section class="bottom"><div class="wrap"><div class="eyebrow" style="color:#ffc09a">Orçamento direto</div><h2>Vai comprar materiais para sua obra?</h2><p>Envie a lista e o bairro da entrega. A equipe confirma produtos, valores, prazo e cobertura da entrega sem frete.</p><div class="actions"><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Li%20o%20guia%20de%20onde%20comprar%20cimento%20em%20Vila%20Velha.%20Gostaria%20de%20cotar%20materiais%20para%20minha%20obra%20e%20confirmar%20se%20meu%20bairro%20tem%20entrega%20sem%20cobran%C3%A7a%20de%20frete." target="_blank" rel="noopener noreferrer">Consultar orçamento e entrega</a><a class="secondary" href="https://www.google.com/maps/dir/?api=1&destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Ver rota da loja</a></div></div></section></main><footer class="footer"><div class="container"><div class="footer-grid"><div><a class="brand" href="/"><img class="brand-image" src="/assets/logo.webp" width="150" height="150" alt="Narciso" loading="lazy"><span><span class="brand-word">Narciso</span><small class="brand-sub">Material de construção</small></span></a><p class="footer-about">Materiais para sua obra e reforma no Vale Encantado, Vila Velha.</p></div><div><h3 class="footer-title">Explore</h3><nav class="footer-links" aria-label="Links úteis"><a href="/">Início</a><a href="/materiais/">Materiais</a><a href="/blog/">Guias de reforma</a><a href="/material-construcao-vale-encantado/">Loja no Vale Encantado</a><a href="/blog/lista-de-materiais-para-reforma/">Lista de materiais para reforma</a></nav></div><div><h3 class="footer-title">Contato</h3><div class="footer-links"><span>Rua Barra Nova, 195</span><span>Vale Encantado, Vila Velha – ES</span><a href="https://wa.me/5527999259494" target="_blank" rel="noopener noreferrer">(27) 99925-9494</a><a href="https://www.google.com/maps/dir/?api=1&destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Abrir rota no Maps</a></div></div></div><div class="footer-bottom"><p>© <span id="currentYear">2026</span> Narciso Material de Construção.</p><p>Vila Velha · Espírito Santo</p></div></div></footer><div class="mobile-cta"><a class="btn btn-outline" href="https://www.google.com/maps/dir/?api=1&destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Como chegar</a><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Li%20o%20guia%20de%20onde%20comprar%20cimento%20em%20Vila%20Velha.%20Gostaria%20de%20cotar%20materiais%20para%20minha%20obra%20e%20confirmar%20se%20meu%20bairro%20tem%20entrega%20sem%20cobran%C3%A7a%20de%20frete." target="_blank" rel="noopener noreferrer">Orçamento</a></div><script src="/assets/site.js" defer></script></body></html>
+\ No newline at end of file
++<section class="faq"><h2>Perguntas frequentes sobre compra e entrega de materiais</h2><details><summary>Onde comprar cimento em Vila Velha?</summary><p>A Narciso Material de Construção é uma opção no Vale Encantado, na Rua Barra Nova, 195, em Vila Velha (ES). Consulte marca, tipo, quantidade, preço e disponibilidade pelo WhatsApp antes de visitar.</p></details><details><summary>A Narciso cobra frete para entregar cimento e materiais?</summary><p>A Narciso não cobra frete nos bairros atendidos. Informe o bairro ou o endereço da entrega durante o orçamento para confirmar a cobertura e o prazo. Não há promessa de atendimento a todos os bairros.</p></details><details><summary>Como pedir orçamento de cimento, areia, brita e blocos?</summary><p>Envie a lista com quantidades, tipo e medidas, junto com o bairro onde fica a obra. A equipe confere opções, disponibilidade e se o endereço faz parte da área de entrega sem cobrança de frete.</p></details><details><summary>Qual cimento devo comprar para minha obra?</summary><p>A escolha depende do serviço, das especificações do projeto, do tipo de cimento e da orientação do profissional responsável. Informe a aplicação desejada e confirme as características técnicas do produto antes de comprar.</p></details><details><summary>A Narciso é o depósito mais próximo de mim?</summary><p>A distância depende da localização de cada pessoa. A Narciso fica no Vale Encantado. Abra a rota no Google Maps para verificar o caminho a partir do seu endereço.</p></details></section><section><h2>Continue planejando sua compra</h2><div class="cards"><a href="/materiais/construcao-alvenaria/">Cimento, areia, brita e blocos →</a><a href="/materiais/">Todas as categorias →</a><a href="/blog/lista-de-materiais-para-reforma/">Lista de materiais para reforma →</a><!--campanha:cimento-fim-de-ano-2026--><a href="{{pagina}}">Promoção de cimento por R$ {{preco}} →</a><!--encerrada--><a href="/ofertas/cimento-vila-velha-2990/">Promoção de cimento encerrada em {{ate}} →</a><!--/campanha--></div></section><p class="muted">Conteúdo informativo da Narciso Material de Construção, atualizado em 8 de dezembro de 2026. Consulte a equipe para confirmar condições comerciais e áreas atendidas.</p></article><section class="bottom"><div class="wrap"><div class="eyebrow" style="color:#ffc09a">Orçamento direto</div><h2>Vai comprar materiais para sua obra?</h2><p>Envie a lista e o bairro da entrega. A equipe confirma produtos, valores, prazo e cobertura da entrega sem frete.</p><div class="actions"><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Li%20o%20guia%20de%20onde%20comprar%20cimento%20em%20Vila%20Velha.%20Gostaria%20de%20cotar%20materiais%20para%20minha%20obra%20e%20confirmar%20se%20meu%20bairro%20tem%20entrega%20sem%20cobran%C3%A7a%20de%20frete." target="_blank" rel="noopener noreferrer">Consultar orçamento e entrega</a><a class="secondary" href="https://www.google.com/maps/dir/?api=1&destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Ver rota da loja</a></div></div></section></main><footer class="footer"><div class="container"><div class="footer-grid"><div><a class="brand" href="/"><img class="brand-image" src="/assets/logo.webp" width="150" height="150" alt="Narciso" loading="lazy"><span><span class="brand-word">Narciso</span><small class="brand-sub">Material de construção</small></span></a><p class="footer-about">Materiais para sua obra e reforma no Vale Encantado, Vila Velha.</p></div><div><h3 class="footer-title">Explore</h3><nav class="footer-links" aria-label="Links úteis"><a href="/">Início</a><a href="/materiais/">Materiais</a><a href="/blog/">Guias de reforma</a><a href="/material-construcao-vale-encantado/">Loja no Vale Encantado</a><a href="/blog/lista-de-materiais-para-reforma/">Lista de materiais para reforma</a></nav></div><div><h3 class="footer-title">Contato</h3><div class="footer-links"><span>Rua Barra Nova, 195</span><span>Vale Encantado, Vila Velha – ES</span><a href="https://wa.me/5527999259494" target="_blank" rel="noopener noreferrer">(27) 99925-9494</a><a href="https://www.google.com/maps/dir/?api=1&destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Abrir rota no Maps</a></div></div></div><div class="footer-bottom"><p>© <span id="currentYear">2026</span> Narciso Material de Construção.</p><p>Vila Velha · Espírito Santo</p></div></div></footer><div class="mobile-cta"><a class="btn btn-outline" href="https://www.google.com/maps/dir/?api=1&destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Como chegar</a><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Li%20o%20guia%20de%20onde%20comprar%20cimento%20em%20Vila%20Velha.%20Gostaria%20de%20cotar%20materiais%20para%20minha%20obra%20e%20confirmar%20se%20meu%20bairro%20tem%20entrega%20sem%20cobran%C3%A7a%20de%20frete." target="_blank" rel="noopener noreferrer">Orçamento</a></div><script src="/assets/site.js" defer></script></body></html>
+\ No newline at end of file
+diff --git a/content/campanhas/black-friday-2026.json b/content/campanhas/black-friday-2026.json
+new file mode 100644
+index 0000000..b6af488
+--- /dev/null
++++ b/content/campanhas/black-friday-2026.json
+@@ -0,0 +1,13 @@
++{
++  "nome": "Black Friday Narciso 2026",
++  "slug": "black-friday-2026",
++  "status": "automatico",
++  "inicio": "2026-11-27",
++  "fim": "2026-11-27",
++  "destaque_home": false,
++  "produto": "Oito ofertas anunciadas",
++  "pagina": "/ofertas/black-friday-2026/",
++  "estoque_limitado": false,
++  "condicoes": "Validade exclusiva em 27/11/2026. Os oito preços ficam registrados na página da campanha.",
++  "observacoes": "Os preços por produto continuam na página da campanha, que já é um registro histórico datado."
++}
+diff --git a/content/campanhas/cimento-fim-de-ano-2026.json b/content/campanhas/cimento-fim-de-ano-2026.json
+new file mode 100644
+index 0000000..834bdcc
+--- /dev/null
++++ b/content/campanhas/cimento-fim-de-ano-2026.json
+@@ -0,0 +1,15 @@
++{
++  "nome": "Promoção de cimento de fim de ano 2026",
++  "slug": "cimento-fim-de-ano-2026",
++  "status": "automatico",
++  "inicio": "2026-12-08",
++  "fim": "2026-12-24",
++  "destaque_home": true,
++  "produto": "Cimento de 50 kg",
++  "preco": 29.9,
++  "pagamento": "Pix ou dinheiro",
++  "estoque_limitado": true,
++  "condicoes": "Retirada ou entrega imediata, conforme disponibilidade. Não reservamos nem guardamos cimento.",
++  "pagina": "/ofertas/cimento-vila-velha-2990/",
++  "observacoes": "O início é a data em que a página da oferta entrou no site."
++}
+diff --git a/material-construcao-vale-encantado/index.html b/material-construcao-vale-encantado/index.html
+index dff1876..c41a2f3 100644
+--- a/material-construcao-vale-encantado/index.html
++++ b/material-construcao-vale-encantado/index.html
+@@ -117,7 +117,7 @@
+ <details><summary>Como saber se um produto está disponível na loja?</summary><p>Este site não mostra estoque em tempo real. Envie o nome do produto, marca, modelo ou medida pelo WhatsApp para receber a confirmação.</p></details>
+ </div></div></section>
+ <section class="ve-final" aria-labelledby="ve-final-title"><div class="container ve-final-inner">
+-<div><span class="eyebrow">Narciso · Vale Encantado</span><h2 id="ve-final-title">Sua obra começa com a lista certa.</h2><p>Estamos na Rua Barra Nova, 195, no Vale Encantado. Consulte os materiais para a sua obra ou reforma antes de sair de casa.</p><p>Confira também a <a href="/ofertas/cimento-vila-velha-2990/">promoção de cimento de 50 kg por R$ 29,90</a>, válida até 24/12/2026 ou enquanto durarem os estoques.</p></div><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Encontrei%20a%20Narciso%20pesquisando%20material%20de%20constru%C3%A7%C3%A3o%20no%20Vale%20Encantado.%20Gostaria%20de%20consultar%20pre%C3%A7os%20e%20disponibilidade%20de%20materiais%20para%20minha%20obra." target="_blank" rel="noopener noreferrer">Pedir orçamento <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
++<div><span class="eyebrow">Narciso · Vale Encantado</span><h2 id="ve-final-title">Sua obra começa com a lista certa.</h2><p>Estamos na Rua Barra Nova, 195, no Vale Encantado. Consulte os materiais para a sua obra ou reforma antes de sair de casa.</p><p><!--campanha:cimento-fim-de-ano-2026-->Confira também a <a href="{{pagina}}">promoção de cimento de 50 kg por R$ {{preco}}</a>, válida até {{ate}}{{estoque}}.<!--encerrada-->Consulte também as <a href="/ofertas/">campanhas e ofertas da Narciso</a>. A <a href="/ofertas/cimento-vila-velha-2990/">promoção de cimento de 50 kg por R$ {{preco}}</a> foi encerrada em {{ate}}.<!--/campanha--></p></div><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Encontrei%20a%20Narciso%20pesquisando%20material%20de%20constru%C3%A7%C3%A3o%20no%20Vale%20Encantado.%20Gostaria%20de%20consultar%20pre%C3%A7os%20e%20disponibilidade%20de%20materiais%20para%20minha%20obra." target="_blank" rel="noopener noreferrer">Pedir orçamento <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+ </div></section>
+ </main>
+ <footer class="footer"><div class="container"><div class="footer-grid"><div><a aria-label="Narciso, voltar ao início" class="brand" href="/#inicio"><img alt="Logo Narciso" class="brand-image" height="150" loading="lazy" src="/assets/logo.webp" width="150"/><span><span class="brand-word">Narciso</span><small class="brand-sub">Material de construção</small></span></a><p class="footer-about">Materiais de construção, ferramentas e produtos para quem constrói e reforma em Vila Velha.</p><div class="footer-social"><a aria-label="Instagram da Narciso" href="https://www.instagram.com/narcisomaterialconstrucao/" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true"><use href="#icon-ig"></use></svg></a><a aria-label="WhatsApp da Narciso" href="https://wa.me/5527999259494" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true"><use href="#icon-wa"></use></svg></a><a aria-label="E-mail da Narciso" href="mailto:narcisomat195@gmail.com"><svg aria-hidden="true"><use href="#icon-mail"></use></svg></a></div></div><div><h3 class="footer-title">Explore</h3><nav aria-label="Navegação do rodapé" class="footer-links"><a href="/#inicio">Início</a><a href="/#produtos">Produtos</a><a href="/#sobre">A Narciso</a><a href="/#orcamento">Pedir orçamento</a><a href="/#duvidas">Dúvidas</a><a href="/material-construcao-vale-encantado/" aria-current="page">Vale Encantado</a><a href="/material-de-construcao-perto-de-mim/">Material de construção perto de mim</a><a href="/blog/material-de-construcao-cobilandia/">Guia de reforma em Cobilândia</a><a href="/blog/lista-de-materiais-para-reforma/">Lista de materiais para reforma</a><a href="/blog/vale-encantado-mercado-imobiliario-obras-vila-velha/">Mercado imobiliário e obras no Vale Encantado</a><a href="/materiais/">Todas as categorias de materiais</a><a href="/blog/">Guias de construção e reforma</a><span class="footer-cat-label">Categorias:</span><a href="/materiais/construcao-alvenaria/">Materiais básicos e alvenaria</a><a href="/materiais/ferramentas/">Ferramentas</a><a href="/materiais/revestimentos/">Pisos e revestimentos</a><a href="/materiais/hidraulica/">Hidráulica</a><a href="/materiais/tintas/">Tintas e pintura</a><a href="/materiais/eletrica/">Materiais elétricos e cabos</a></nav></div><div><h3 class="footer-title">Contato</h3><div class="footer-links"><span>Rua Barra Nova, 195</span><span>Vale Encantado, Vila Velha / ES</span><a href="https://wa.me/5527999259494" rel="noopener noreferrer" target="_blank">(27) 99925-9494</a><a href="https://www.instagram.com/narcisomaterialconstrucao/" rel="noopener noreferrer" target="_blank">@narcisomaterialconstrucao</a></div></div></div><div class="footer-bottom"><p>© <span id="currentYear">2026</span> Narciso Material de Construção.</p><p>Vila Velha · Espírito Santo</p></div></div></footer>
+diff --git a/ofertas/cimento-vila-velha-2990/index.html b/ofertas/cimento-vila-velha-2990/index.html
+index 32f6e3b..06cbbb6 100644
+--- a/ofertas/cimento-vila-velha-2990/index.html
++++ b/ofertas/cimento-vila-velha-2990/index.html
+@@ -1,4 +1,4 @@
+-<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#000062"><title>Cimento por R$ 29,90 em Vila Velha | Narciso</title><meta name="description" content="Cimento de 50 kg por R$ 29,90 no Pix ou dinheiro na Narciso, Vale Encantado, Vila Velha. Oferta até 24/12/2026 ou enquanto durar o estoque."><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="Narciso Material de Construção"><meta property="og:title" content="Cimento por R$ 29,90 em Vila Velha | Narciso"><meta property="og:description" content="Saco de cimento de 50 kg por R$ 29,90 no Pix ou dinheiro. Oferta da Narciso, no Vale Encantado, até 24/12/2026 ou enquanto durarem os estoques."><meta property="og:url" content="https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/"><meta property="og:image" content="https://narcisomaterial.com.br/assets/og-narciso.jpg"><link rel="icon" href="/assets/logo.webp" type="image/webp"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/ofertas.css"><link rel="stylesheet" href="/assets/promo-cimento.css"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/#webpage","url":"https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/","name":"Cimento por R$ 29,90 em Vila Velha | Narciso","description":"Cimento de 50 kg por R$ 29,90 no Pix ou dinheiro na Narciso, Vale Encantado, Vila Velha. Promoção até 24/12/2026 ou enquanto durarem os estoques.","inLanguage":"pt-BR","about":{"@id":"https://narcisomaterial.com.br/#loja"},"isPartOf":{"@id":"https://narcisomaterial.com.br/#website"}},{"@type":"Product","name":"Cimento ensacado de 50 kg","image":"https://narcisomaterial.com.br/assets/promocao-cimento-fim-de-ano-2026.avif","description":"Cimento ensacado de 50 kg em oferta por R$ 29,90 para pagamentos via Pix ou dinheiro, na Narciso Material de Construção, em Vila Velha, Espírito Santo.","offers":{"@type":"Offer","url":"https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/","priceCurrency":"BRL","price":"29.90","priceValidUntil":"2026-12-24","availability":"https://schema.org/LimitedAvailability","seller":{"@id":"https://narcisomaterial.com.br/#loja"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://narcisomaterial.com.br/"},{"@type":"ListItem","position":2,"name":"Ofertas","item":"https://narcisomaterial.com.br/ofertas/"},{"@type":"ListItem","position":3,"name":"Cimento por R$ 29,90 em Vila Velha","item":"https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/"}]},{"@type":"FAQPage","@id":"https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/#faq","mainEntity":[{"@type":"Question","name":"Quanto custa o saco de cimento na promoção da Narciso?","acceptedAnswer":{"@type":"Answer","text":"O saco de cimento de 50 kg custa R$ 29,90 para pagamentos via Pix ou dinheiro."}},{"@type":"Question","name":"Até quando vale a promoção do cimento?","acceptedAnswer":{"@type":"Answer","text":"A promoção é válida até 24 de dezembro de 2026 ou enquanto durarem os estoques."}},{"@type":"Question","name":"Posso reservar ou pedir para guardar cimento?","acceptedAnswer":{"@type":"Answer","text":"Não. A Narciso não realiza reservas nem guarda cimento. A disponibilidade é confirmada mediante a compra."}},{"@type":"Question","name":"A Narciso faz entrega imediata?","acceptedAnswer":{"@type":"Answer","text":"A oferta informa retirada ou entrega imediata. Consulte a equipe para confirmar a disponibilidade e as condições para o seu endereço."}},{"@type":"Question","name":"Onde fica a Narciso Material de Construção?","acceptedAnswer":{"@type":"Answer","text":"A loja fica na Rua Barra Nova, 195, Vale Encantado, Vila Velha, Espírito Santo."}}]}]}</script><link rel="preload" href="/assets/promocao-cimento-fim-de-ano-2026.avif" as="image" type="image/avif"></head><body>
++<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#000062"><!--campanha:cimento-fim-de-ano-2026--><title>Cimento por R$ {{preco}} em Vila Velha | Narciso</title><!--encerrada--><title>Promoção de cimento encerrada em Vila Velha | Narciso</title><!--/campanha--><!--campanha:cimento-fim-de-ano-2026--><meta name="description" content="Cimento de 50 kg por R$ {{preco}} no Pix ou dinheiro na Narciso, Vale Encantado, Vila Velha. Oferta até {{ate}} ou enquanto durar o estoque."><!--encerrada--><meta name="description" content="O cimento de 50 kg esteve por R$ {{preco}} no {{pagamento}} na Narciso, em Vila Velha, até {{ate}}. Promoção encerrada: consulte o preço atual."><!--/campanha--><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="Narciso Material de Construção"><!--campanha:cimento-fim-de-ano-2026--><meta property="og:title" content="Cimento por R$ {{preco}} em Vila Velha | Narciso"><meta property="og:description" content="Saco de cimento de 50 kg por R$ {{preco}} no Pix ou dinheiro. Oferta da Narciso, no Vale Encantado, até {{ate}}{{estoque}}."><!--encerrada--><meta property="og:title" content="Promoção de cimento encerrada em Vila Velha | Narciso"><meta property="og:description" content="O cimento de 50 kg esteve por R$ {{preco}} no {{pagamento}} na Narciso, em Vila Velha, até {{ate}}. Promoção encerrada: consulte o preço atual."><!--/campanha--><meta property="og:url" content="https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/"><meta property="og:image" content="https://narcisomaterial.com.br/assets/og-narciso.jpg"><link rel="icon" href="/assets/logo.webp" type="image/webp"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/ofertas.css"><link rel="stylesheet" href="/assets/promo-cimento.css"><!--campanha:cimento-fim-de-ano-2026--><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://narcisomaterial.com.br{{pagina}}#webpage","url":"https://narcisomaterial.com.br{{pagina}}","name":"Cimento por R$ {{preco}} em Vila Velha | Narciso","description":"Cimento de 50 kg por R$ {{preco}} no Pix ou dinheiro na Narciso, Vale Encantado, Vila Velha. Promoção até {{ate}}{{estoque}}.","inLanguage":"pt-BR","about":{"@id":"https://narcisomaterial.com.br/#loja"},"isPartOf":{"@id":"https://narcisomaterial.com.br/#website"}},{"@type":"Product","name":"Cimento ensacado de 50 kg","image":"https://narcisomaterial.com.br/assets/promocao-cimento-fim-de-ano-2026.avif","description":"Cimento ensacado de 50 kg em oferta por R$ {{preco}} para pagamentos via Pix ou dinheiro, na Narciso Material de Construção, em Vila Velha, Espírito Santo.","offers":{"@type":"Offer","url":"https://narcisomaterial.com.br{{pagina}}","priceCurrency":"BRL","price":"{{preco_schema}}","priceValidUntil":"{{ate_data}}","availability":"https://schema.org/LimitedAvailability","seller":{"@id":"https://narcisomaterial.com.br/#loja"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://narcisomaterial.com.br/"},{"@type":"ListItem","position":2,"name":"Ofertas","item":"https://narcisomaterial.com.br/ofertas/"},{"@type":"ListItem","position":3,"name":"Cimento por R$ {{preco}} em Vila Velha","item":"https://narcisomaterial.com.br{{pagina}}"}]},{"@type":"FAQPage","@id":"https://narcisomaterial.com.br{{pagina}}#faq","mainEntity":[{"@type":"Question","name":"Quanto custa o saco de cimento na promoção da Narciso?","acceptedAnswer":{"@type":"Answer","text":"O saco de cimento de 50 kg custa R$ {{preco}} para pagamentos via Pix ou dinheiro."}},{"@type":"Question","name":"Até quando vale a promoção do cimento?","acceptedAnswer":{"@type":"Answer","text":"A promoção é válida até {{ate_extenso}}{{estoque}}."}},{"@type":"Question","name":"Posso reservar ou pedir para guardar cimento?","acceptedAnswer":{"@type":"Answer","text":"Não. A Narciso não realiza reservas nem guarda cimento. A disponibilidade é confirmada mediante a compra."}},{"@type":"Question","name":"A Narciso faz entrega imediata?","acceptedAnswer":{"@type":"Answer","text":"A oferta informa retirada ou entrega imediata. Consulte a equipe para confirmar a disponibilidade e as condições para o seu endereço."}},{"@type":"Question","name":"Onde fica a Narciso Material de Construção?","acceptedAnswer":{"@type":"Answer","text":"A loja fica na Rua Barra Nova, 195, Vale Encantado, Vila Velha, Espírito Santo."}}]}]}</script><!--encerrada--><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/#webpage","url":"https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/","name":"Promoção de cimento encerrada em Vila Velha | Narciso","description":"O cimento de 50 kg esteve por R$ {{preco}} no {{pagamento}} na Narciso, em Vila Velha, até {{ate}}. Promoção encerrada: consulte o preço atual.","inLanguage":"pt-BR","about":{"@id":"https://narcisomaterial.com.br/#loja"},"isPartOf":{"@id":"https://narcisomaterial.com.br/#website"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://narcisomaterial.com.br/"},{"@type":"ListItem","position":2,"name":"Ofertas","item":"https://narcisomaterial.com.br/ofertas/"},{"@type":"ListItem","position":3,"name":"Promoção de cimento encerrada","item":"https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/"}]},{"@type":"FAQPage","@id":"https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/#faq","mainEntity":[{"@type":"Question","name":"Quanto custou o saco de cimento na promoção da Narciso?","acceptedAnswer":{"@type":"Answer","text":"O saco de cimento de 50 kg custou R$ {{preco}} no {{pagamento}} durante a promoção, encerrada em {{ate}}. O valor é histórico e não representa o preço atual."}},{"@type":"Question","name":"Até quando valeu a promoção do cimento?","acceptedAnswer":{"@type":"Answer","text":"A promoção valeu até {{ate_extenso}}{{estoque}} e já foi encerrada."}},{"@type":"Question","name":"Posso reservar ou pedir para guardar cimento?","acceptedAnswer":{"@type":"Answer","text":"Não. A Narciso não realiza reservas nem guarda cimento. A disponibilidade é confirmada mediante a compra."}},{"@type":"Question","name":"A Narciso faz entrega imediata?","acceptedAnswer":{"@type":"Answer","text":"A entrega depende da disponibilidade e do endereço. Consulte a equipe para confirmar as condições."}},{"@type":"Question","name":"Onde fica a Narciso Material de Construção?","acceptedAnswer":{"@type":"Answer","text":"A loja fica na Rua Barra Nova, 195, Vale Encantado, Vila Velha, Espírito Santo."}}]}]}</script><!--/campanha--><!--campanha:cimento-fim-de-ano-2026--><link rel="preload" href="/assets/promocao-cimento-fim-de-ano-2026.avif" as="image" type="image/avif"><!--encerrada--><!--/campanha--></head><body>
+ <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="icon-wa" viewbox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.6a8.5 8.5 0 1 1 16.3-3.9Z"></path><path d="M8.5 8.6c.3-.4.6-.4.8-.1l1.1 1.4c.2.3.1.5-.1.8l-.5.5c.7 1.1 1.6 1.9 2.7 2.5l.5-.5c.3-.3.6-.3.8-.1l1.5.9c.3.2.4.4.2.8-.4.8-1.1 1.3-2 1.2-2.9-.4-5.8-3.3-6.2-6.1-.1-.7.4-1.1 1.2-1.3Z"></path></symbol>
+ <symbol id="icon-arrow" viewbox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"></path></symbol>
+@@ -23,38 +23,46 @@
+ <div class="header-actions"><button aria-label="Ativar modo escuro" aria-pressed="false" class="icon-button theme-toggle" id="themeButton" title="Alternar modo claro ou escuro"><svg aria-hidden="true" class="moon"><use href="#icon-moon"></use></svg><svg aria-hidden="true" class="sun"><use href="#icon-sun"></use></svg></button><a class="btn btn-orange desktop-cta" href="/#orcamento">Pedir orçamento <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a><button aria-controls="mainNav" aria-expanded="false" aria-label="Abrir menu" class="icon-button menu-button" id="menuButton"><svg aria-hidden="true"><use href="#icon-menu"></use></svg></button></div>
+ </div></header>
+ <main id="conteudo" class="of-page promo-cimento">
+-<nav class="of-crumb container" aria-label="Navegação estrutural"><a href="/">Início</a> / <a href="/ofertas/">Ofertas</a> / <span aria-current="page">Cimento por R$ 29,90</span></nav>
++<nav class="of-crumb container" aria-label="Navegação estrutural"><a href="/">Início</a> / <a href="/ofertas/">Ofertas</a> / <!--campanha:cimento-fim-de-ano-2026--><span aria-current="page">Cimento por R$ {{preco}}</span><!--encerrada--><span aria-current="page">Promoção de cimento encerrada</span><!--/campanha--></nav>
+ <section class="pc-hero" aria-labelledby="pc-title"><div class="container pc-hero-grid">
+-<div class="pc-copy"><span class="pc-kicker">Promoção de fim de ano · Narciso · Vila Velha / ES</span><h1 id="pc-title">Cimento por <em>R$ 29,90</em> em Vila Velha</h1><p class="pc-lead">Está procurando um bom preço de cimento para economizar na sua obra? Na Narciso Material de Construção, no Vale Encantado, o saco de cimento de 50 kg está em oferta especial.</p>
+-<div class="pc-price-panel"><span>Por saco de 50 kg</span><strong>R$ 29,90</strong><small>Pagamento via Pix ou dinheiro</small></div>
+-<div class="pc-actions"><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20a%20promo%C3%A7%C3%A3o%20de%20cimento%20por%20R%24%2029%2C90%20no%20site%20da%20Narciso.%20Quero%20confirmar%20a%20disponibilidade%20e%20as%20condi%C3%A7%C3%B5es%20de%20retirada%20ou%20entrega." target="_blank" rel="noopener noreferrer">Confirmar disponibilidade pelo WhatsApp</a><a class="pc-map-link" href="https://www.google.com/maps/dir/?api=1&amp;destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&amp;destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Ver localização da loja</a></div>
+-<p class="pc-validity">Oferta válida até <strong>24/12/2026</strong> ou enquanto durarem os estoques.</p>
++<div class="pc-copy"><!--campanha:cimento-fim-de-ano-2026--><span class="pc-kicker">Promoção de fim de ano · Narciso · Vila Velha / ES</span><h1 id="pc-title">Cimento por <em>R$ {{preco}}</em> em Vila Velha</h1><p class="pc-lead">Está procurando um bom preço de cimento para economizar na sua obra? Na Narciso Material de Construção, no Vale Encantado, o saco de cimento de 50 kg está em oferta especial.</p>
++<div class="pc-price-panel"><span>Por saco de 50 kg</span><strong>R$ {{preco}}</strong><small>Pagamento via Pix ou dinheiro</small></div>
++<div class="pc-actions"><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20a%20promo%C3%A7%C3%A3o%20de%20cimento%20por%20R%24%20{{preco_url}}%20no%20site%20da%20Narciso.%20Quero%20confirmar%20a%20disponibilidade%20e%20as%20condi%C3%A7%C3%B5es%20de%20retirada%20ou%20entrega." target="_blank" rel="noopener noreferrer">Confirmar disponibilidade pelo WhatsApp</a><a class="pc-map-link" href="https://www.google.com/maps/dir/?api=1&amp;destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&amp;destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Ver localização da loja</a></div>
++<p class="pc-validity">Oferta válida até <strong>{{ate}}</strong>{{estoque}}.</p><!--encerrada--><span class="pc-kicker">Promoção encerrada · Narciso · Vila Velha / ES</span><h1 id="pc-title">Promoção de cimento em Vila Velha: encerrada em {{ate}}</h1><p class="pc-lead">Esta oferta não está mais disponível. Durante a promoção de fim de ano, o saco de cimento de 50 kg esteve por R$ {{preco}} no {{pagamento}}. A página fica no ar como registro da campanha.</p>
++<div class="pc-actions"><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Gostaria%20de%20consultar%20o%20pre%C3%A7o%20atual%20e%20a%20disponibilidade%20do%20cimento%20de%2050%20kg." target="_blank" rel="noopener noreferrer">Consultar preço atual do cimento</a><a class="pc-map-link" href="https://www.google.com/maps/dir/?api=1&amp;destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&amp;destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Ver localização da loja</a></div>
++<p class="pc-validity">Valor histórico, sem validade como preço atual.</p><!--/campanha-->
+ </div>
+-<figure class="pc-visual"><img src="/assets/promocao-cimento-fim-de-ano-2026.avif" alt="Arte da promoção de fim de ano da Narciso Material de Construção: cimento de 50 kg por R$ 29,90 em Vila Velha" width="700" height="875" loading="eager" fetchpriority="high" decoding="async"><figcaption>Oferta de fim de ano da Narciso Material de Construção</figcaption></figure>
++<figure class="pc-visual"><!--campanha:cimento-fim-de-ano-2026--><img src="/assets/promocao-cimento-fim-de-ano-2026.avif" alt="Arte da promoção de fim de ano da Narciso Material de Construção: cimento de 50 kg por R$ {{preco}} em Vila Velha" width="700" height="875" loading="eager" fetchpriority="high" decoding="async"><figcaption>Oferta de fim de ano da Narciso Material de Construção</figcaption><!--encerrada--><img src="/assets/narciso-cimento-nassau.webp" alt="Sacos de cimento Nassau de 50 kg com blocos, tijolos, areia e brita" width="1122" height="1402" decoding="async"><figcaption>Consulte marcas e disponibilidade com a equipe</figcaption><!--/campanha--></figure>
+ </div></section>
+-<section class="pc-answer-section"><div class="container"><div class="pc-answer"><strong>Resposta rápida:</strong> o saco de cimento de 50 kg está por <strong>R$ 29,90 no Pix ou dinheiro</strong> na Narciso Material de Construção, Rua Barra Nova, 195, Vale Encantado, Vila Velha. Promoção até 24/12/2026 ou enquanto durarem os estoques.</div></div></section>
+-<section class="of-section pc-section"><div class="container pc-two-col"><div><span class="pc-kicker pc-kicker-dark">Oferta local · Vale Encantado</span><h2>Procurando cimento barato em Vila Velha?</h2><p>Quem pesquisa pelo melhor preço de cimento em Vila Velha quer encontrar uma condição que ajude a reduzir o custo da obra. A Narciso preparou esta oferta de fim de ano para quem precisa comprar cimento e prefere consultar uma loja de material de construção da própria região.</p><p>Além do cimento, você pode consultar outros materiais para diferentes etapas da construção e da reforma. A equipe confirma marcas, quantidades, disponibilidade e condições de entrega no atendimento.</p><a class="pc-text-link" href="/materiais/construcao-alvenaria/">Conheça a categoria de cimento, areia, brita e alvenaria →</a></div>
+-<aside class="pc-side-card"><span class="pc-side-label">Condição da campanha</span><strong>R$ 29,90</strong><p>Por saco de 50 kg, com pagamento via Pix ou dinheiro.</p><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20a%20promo%C3%A7%C3%A3o%20de%20cimento%20por%20R%24%2029%2C90%20no%20site%20da%20Narciso.%20Quero%20confirmar%20a%20disponibilidade%20e%20as%20condi%C3%A7%C3%B5es%20de%20retirada%20ou%20entrega." target="_blank" rel="noopener noreferrer">Quero aproveitar a oferta</a></aside></div></section>
+-<section class="of-section pc-conditions-section"><div class="container"><h2>Condições da promoção de cimento</h2><div class="pc-condition-grid">
+-<article class="pc-condition"><span>01</span><h3>Preço promocional</h3><p>R$ 29,90 por saco de cimento de 50 kg.</p></article>
++<section class="pc-answer-section"><div class="container"><div class="pc-answer"><!--campanha:cimento-fim-de-ano-2026--><strong>Resposta rápida:</strong> o saco de cimento de 50 kg está por <strong>R$ {{preco}} no Pix ou dinheiro</strong> na Narciso Material de Construção, Rua Barra Nova, 195, Vale Encantado, Vila Velha. Promoção até {{ate}}{{estoque}}.<!--encerrada--><strong>Resposta rápida:</strong> a promoção de cimento por <strong>R$ {{preco}}</strong> valeu até {{ate}} e foi encerrada. Para saber o preço de hoje, consulte a Narciso Material de Construção, na Rua Barra Nova, 195, Vale Encantado, Vila Velha, pelo WhatsApp (27) 99925-9494.<!--/campanha--></div></div></section>
++<section class="of-section pc-section"><div class="container pc-two-col"><div><span class="pc-kicker pc-kicker-dark"><!--campanha:cimento-fim-de-ano-2026-->Oferta local · Vale Encantado<!--encerrada-->Loja local · Vale Encantado<!--/campanha--></span><h2>Procurando cimento barato em Vila Velha?</h2><p>Quem pesquisa pelo melhor preço de cimento em Vila Velha quer encontrar uma condição que ajude a reduzir o custo da obra.<!--campanha:cimento-fim-de-ano-2026--> A Narciso preparou esta oferta de fim de ano para quem precisa comprar cimento e prefere consultar uma loja de material de construção da própria região.<!--encerrada--> A Narciso atende quem precisa comprar cimento e prefere consultar uma loja de material de construção da própria região.<!--/campanha--></p><p>Além do cimento, você pode consultar outros materiais para diferentes etapas da construção e da reforma. A equipe confirma marcas, quantidades, disponibilidade e condições de entrega no atendimento.</p><a class="pc-text-link" href="/materiais/construcao-alvenaria/">Conheça a categoria de cimento, areia, brita e alvenaria →</a></div>
++<aside class="pc-side-card"><!--campanha:cimento-fim-de-ano-2026--><span class="pc-side-label">Condição da campanha</span><strong>R$ {{preco}}</strong><p>Por saco de 50 kg, com pagamento via Pix ou dinheiro.</p><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20a%20promo%C3%A7%C3%A3o%20de%20cimento%20por%20R%24%20{{preco_url}}%20no%20site%20da%20Narciso.%20Quero%20confirmar%20a%20disponibilidade%20e%20as%20condi%C3%A7%C3%B5es%20de%20retirada%20ou%20entrega." target="_blank" rel="noopener noreferrer">Quero aproveitar a oferta</a><!--encerrada--><span class="pc-side-label">Campanha encerrada</span><p>O preço de R$ {{preco}} por saco de 50 kg valeu até {{ate}}, com pagamento via {{pagamento}}.</p><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Gostaria%20de%20consultar%20o%20pre%C3%A7o%20atual%20e%20a%20disponibilidade%20do%20cimento%20de%2050%20kg." target="_blank" rel="noopener noreferrer">Consultar preço atual</a><!--/campanha--></aside></div></section>
++<section class="of-section pc-conditions-section"><div class="container"><!--campanha:cimento-fim-de-ano-2026--><h2>Condições da promoção de cimento</h2><div class="pc-condition-grid">
++<article class="pc-condition"><span>01</span><h3>Preço promocional</h3><p>R$ {{preco}} por saco de cimento de 50 kg.</p></article>
+ <article class="pc-condition"><span>02</span><h3>Forma de pagamento</h3><p>Oferta válida para pagamento via Pix ou dinheiro.</p></article>
+-<article class="pc-condition"><span>03</span><h3>Prazo da oferta</h3><p>Até 24 de dezembro de 2026 ou enquanto durarem os estoques.</p></article>
++<article class="pc-condition"><span>03</span><h3>Prazo da oferta</h3><p>Até {{ate_extenso}}{{estoque}}.</p></article>
+ </div>
+-<div class="pc-alert"><strong>Importante sobre disponibilidade:</strong> não reservamos nem guardamos cimento. A disponibilidade é confirmada mediante a compra. A retirada ou entrega é imediata; consulte a equipe para confirmar as condições para seu endereço.</div>
++<div class="pc-alert"><strong>Importante sobre disponibilidade:</strong> não reservamos nem guardamos cimento. A disponibilidade é confirmada mediante a compra. A retirada ou entrega é imediata; consulte a equipe para confirmar as condições para seu endereço.</div><!--encerrada--><h2>Como foi a promoção de cimento</h2><div class="pc-condition-grid">
++<article class="pc-condition"><span>01</span><h3>Preço na campanha</h3><p>R$ {{preco}} por saco de cimento de 50 kg.</p></article>
++<article class="pc-condition"><span>02</span><h3>Forma de pagamento</h3><p>O valor era para pagamento via {{pagamento}}.</p></article>
++<article class="pc-condition"><span>03</span><h3>Prazo</h3><p>A promoção valeu até {{ate_extenso}}{{estoque}}.</p></article>
++</div>
++<div class="pc-alert"><strong>Preço de hoje:</strong> os valores acima são apenas referência histórica. Consulte a equipe para confirmar preço, marca, disponibilidade e entrega.</div><!--/campanha-->
+ </div></section>
+-<section class="of-section pc-location"><div class="container pc-two-col"><div><h2>Material de construção no Vale Encantado, Vila Velha</h2><p>A Narciso Material de Construção fica na Rua Barra Nova, 195, no Vale Encantado. É uma opção local para quem está construindo ou reformando e procura cimento e outros materiais em Vila Velha.</p><p>Antes de sair, confirme a disponibilidade pelo WhatsApp. Se precisar de outros itens, envie sua lista para consultar produtos, quantidades e condições.</p><address>Rua Barra Nova, 195<br>Vale Encantado · Vila Velha – ES<br><a href="https://wa.me/5527999259494" target="_blank" rel="noopener noreferrer">Atendimento pelo WhatsApp</a></address></div><div class="pc-location-actions"><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20a%20promo%C3%A7%C3%A3o%20de%20cimento%20por%20R%24%2029%2C90%20no%20site%20da%20Narciso.%20Quero%20confirmar%20a%20disponibilidade%20e%20as%20condi%C3%A7%C3%B5es%20de%20retirada%20ou%20entrega." target="_blank" rel="noopener noreferrer">Falar com a Narciso</a><a class="pc-text-link" href="https://www.google.com/maps/dir/?api=1&amp;destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&amp;destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Abrir rota no Google Maps →</a></div></div></section>
++<section class="of-section pc-location"><div class="container pc-two-col"><div><h2>Material de construção no Vale Encantado, Vila Velha</h2><p>A Narciso Material de Construção fica na Rua Barra Nova, 195, no Vale Encantado. É uma opção local para quem está construindo ou reformando e procura cimento e outros materiais em Vila Velha.</p><p>Antes de sair, confirme a disponibilidade pelo WhatsApp. Se precisar de outros itens, envie sua lista para consultar produtos, quantidades e condições.</p><address>Rua Barra Nova, 195<br>Vale Encantado · Vila Velha – ES<br><a href="https://wa.me/5527999259494" target="_blank" rel="noopener noreferrer">Atendimento pelo WhatsApp</a></address></div><div class="pc-location-actions"><!--campanha:cimento-fim-de-ano-2026--><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20a%20promo%C3%A7%C3%A3o%20de%20cimento%20por%20R%24%20{{preco_url}}%20no%20site%20da%20Narciso.%20Quero%20confirmar%20a%20disponibilidade%20e%20as%20condi%C3%A7%C3%B5es%20de%20retirada%20ou%20entrega." target="_blank" rel="noopener noreferrer">Falar com a Narciso</a><!--encerrada--><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Gostaria%20de%20consultar%20o%20pre%C3%A7o%20atual%20e%20a%20disponibilidade%20do%20cimento%20de%2050%20kg." target="_blank" rel="noopener noreferrer">Falar com a Narciso</a><!--/campanha--><a class="pc-text-link" href="https://www.google.com/maps/dir/?api=1&amp;destination=Narciso%20Material%20de%20Constru%C3%A7%C3%A3o%2C%20Rua%20Barra%20Nova%20195%2C%20Vale%20Encantado%2C%20Vila%20Velha%20ES&amp;destination_place_id=ChIJJ5VfBvc-uAARDb-P2PftD4U" target="_blank" rel="noopener noreferrer">Abrir rota no Google Maps →</a></div></div></section>
+ <section class="of-section pc-faq" aria-labelledby="pc-faq-title"><div class="container"><h2 id="pc-faq-title">Dúvidas frequentes sobre a promoção</h2>
+-<details><summary>Quanto custa o saco de cimento na Narciso?</summary><p>Durante a campanha, o saco de cimento de 50 kg custa R$ 29,90 para pagamentos via Pix ou dinheiro.</p></details>
+-<details><summary>Até quando vale a promoção?</summary><p>A oferta é válida até 24 de dezembro de 2026 ou enquanto durarem os estoques.</p></details>
++<!--campanha:cimento-fim-de-ano-2026--><details><summary>Quanto custa o saco de cimento na Narciso?</summary><p>Durante a campanha, o saco de cimento de 50 kg custa R$ {{preco}} para pagamentos via Pix ou dinheiro.</p></details>
++<details><summary>Até quando vale a promoção?</summary><p>A oferta é válida até {{ate_extenso}}{{estoque}}.</p></details><!--encerrada--><details><summary>Quanto custou o saco de cimento na promoção da Narciso?</summary><p>O saco de cimento de 50 kg custou R$ {{preco}} no {{pagamento}} durante a promoção, encerrada em {{ate}}. O valor é histórico e não representa o preço atual.</p></details>
++<details><summary>Até quando valeu a promoção?</summary><p>A promoção valeu até {{ate_extenso}}{{estoque}} e já foi encerrada.</p></details><!--/campanha-->
+ <details><summary>Posso reservar cimento para retirar depois?</summary><p>Não. A Narciso não realiza reservas nem guarda cimento. A disponibilidade é confirmada mediante a compra.</p></details>
+-<details><summary>A entrega é imediata?</summary><p>A promoção informa retirada ou entrega imediata. Consulte a equipe para confirmar a disponibilidade e as condições para o seu endereço.</p></details>
++<details><summary>A entrega é imediata?</summary><p><!--campanha:cimento-fim-de-ano-2026-->A promoção informa retirada ou entrega imediata. Consulte a equipe para confirmar a disponibilidade e as condições para o seu endereço.<!--encerrada-->A entrega depende da disponibilidade e do endereço. Consulte a equipe para confirmar as condições.<!--/campanha--></p></details>
+ <details><summary>Onde fica a Narciso Material de Construção?</summary><p>A loja fica na Rua Barra Nova, 195, Vale Encantado, Vila Velha, Espírito Santo.</p></details>
+ </div></section>
+ <section class="of-section pc-related-section"><div class="container"><h2>Continue sua busca por materiais para obra</h2><nav class="of-related" aria-label="Conteúdos relacionados"><a href="/materiais/construcao-alvenaria/">Cimento, areia, brita e alvenaria</a><a href="/blog/onde-comprar-cimento-vila-velha/">Onde comprar cimento em Vila Velha</a><a href="/material-construcao-vale-encantado/">Material de construção no Vale Encantado</a><a href="/ofertas/">Todas as ofertas da Narciso</a></nav></div></section>
+ </main>
+ <footer class="footer"><div class="container"><div class="footer-grid"><div><a aria-label="Narciso, voltar ao início" class="brand" href="/#inicio"><img alt="Logo Narciso" class="brand-image" height="150" loading="lazy" src="/assets/logo.webp" width="150"/><span><span class="brand-word">Narciso</span><small class="brand-sub">Material de construção</small></span></a><p class="footer-about">Materiais de construção, ferramentas e produtos para quem constrói e reforma em Vila Velha.</p><div class="footer-social"><a aria-label="Instagram da Narciso" href="https://www.instagram.com/narcisomaterialconstrucao/" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true"><use href="#icon-ig"></use></svg></a><a aria-label="WhatsApp da Narciso" href="https://wa.me/5527999259494" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true"><use href="#icon-wa"></use></svg></a><a aria-label="E-mail da Narciso" href="mailto:narcisomat195@gmail.com"><svg aria-hidden="true"><use href="#icon-mail"></use></svg></a></div></div><div><h3 class="footer-title">Explore</h3><nav aria-label="Navegação do rodapé" class="footer-links"><a href="/#inicio">Início</a><a href="/#produtos">Produtos</a><a href="/#sobre">A Narciso</a><a href="/#orcamento">Pedir orçamento</a><a href="/#duvidas">Dúvidas</a><a href="/material-construcao-vale-encantado/">Material de construção no Vale Encantado</a><a href="/blog/onde-comprar-cimento-vila-velha/">Onde comprar cimento em Vila Velha e consultar entrega sem frete nos bairros atendidos →</a> <a href="/blog/material-de-construcao-cobilandia/">Guia de reforma em Cobilândia</a><a href="/blog/lista-de-materiais-para-reforma/">Lista de materiais para reforma</a><a href="/blog/vale-encantado-mercado-imobiliario-obras-vila-velha/">Mercado imobiliário e obras no Vale Encantado</a><a href="/materiais/">Todas as categorias de materiais</a><a href="/blog/">Guias de construção e reforma</a><span class="footer-cat-label">Categorias:</span><a href="/materiais/construcao-alvenaria/">Materiais básicos e alvenaria</a><a href="/materiais/ferramentas/">Ferramentas</a><a href="/materiais/revestimentos/">Pisos e revestimentos</a><a href="/materiais/hidraulica/">Hidráulica</a><a href="/materiais/tintas/">Tintas e pintura</a><a href="/materiais/eletrica/">Materiais elétricos e cabos</a></nav></div><div><h3 class="footer-title">Contato</h3><div class="footer-links"><span>Rua Barra Nova, 195</span><span>Vale Encantado, Vila Velha / ES</span><a href="https://wa.me/5527999259494" rel="noopener noreferrer" target="_blank">(27) 99925-9494</a><a href="https://www.instagram.com/narcisomaterialconstrucao/" rel="noopener noreferrer" target="_blank">@narcisomaterialconstrucao</a></div></div></div><div class="footer-bottom"><p>© <span id="currentYear">2026</span> Narciso Material de Construção.</p><p>Vila Velha · Espírito Santo</p></div></div></footer>
+ <a aria-label="Solicitar orçamento pelo WhatsApp" class="floating-wa" href="https://wa.me/5527999259494?text=Ol%C3%A1%21%20Quero%20solicitar%20um%20or%C3%A7amento." rel="noopener noreferrer" target="_blank"><svg aria-hidden="true"><use href="#icon-wa"></use></svg></a>
+-<div aria-label="Ações rápidas" class="mobile-cta"><a class="btn btn-outline" href="/ofertas/">Outras ofertas</a><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20a%20promo%C3%A7%C3%A3o%20de%20cimento%20por%20R%24%2029%2C90%20no%20site%20da%20Narciso.%20Quero%20confirmar%20a%20disponibilidade%20e%20as%20condi%C3%A7%C3%B5es%20de%20retirada%20ou%20entrega." target="_blank" rel="noopener noreferrer">Confirmar oferta</a></div>
++<div aria-label="Ações rápidas" class="mobile-cta"><a class="btn btn-outline" href="/ofertas/">Outras ofertas</a><!--campanha:cimento-fim-de-ano-2026--><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20a%20promo%C3%A7%C3%A3o%20de%20cimento%20por%20R%24%20{{preco_url}}%20no%20site%20da%20Narciso.%20Quero%20confirmar%20a%20disponibilidade%20e%20as%20condi%C3%A7%C3%B5es%20de%20retirada%20ou%20entrega." target="_blank" rel="noopener noreferrer">Confirmar oferta</a><!--encerrada--><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Gostaria%20de%20consultar%20o%20pre%C3%A7o%20atual%20e%20a%20disponibilidade%20do%20cimento%20de%2050%20kg." target="_blank" rel="noopener noreferrer">Consultar preço</a><!--/campanha--></div>
+ 
+ 
+ <script defer="True" src="/assets/site.js"></script><script defer src="/assets/ofertas.js"></script></body>
+diff --git a/ofertas/index.html b/ofertas/index.html
+index ccc6b2a..0884949 100644
+--- a/ofertas/index.html
++++ b/ofertas/index.html
+@@ -1,4 +1,4 @@
+-<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#000062"><title>Ofertas de Material de Construção em Vila Velha | Narciso</title><meta name="description" content="Ofertas de materiais de construção em Vila Velha: consulte campanhas, cotações e entrega sem frete nos bairros atendidos. Fale com a Narciso."><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://narcisomaterial.com.br/ofertas/"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="Narciso Material de Construção"><meta property="og:title" content="Ofertas de Material de Construção em Vila Velha | Narciso"><meta property="og:description" content="Ofertas de materiais de construção em Vila Velha: consulte campanhas, cotações e entrega sem frete nos bairros atendidos. Fale com a Narciso."><meta property="og:url" content="https://narcisomaterial.com.br/ofertas/"><meta property="og:image" content="https://narcisomaterial.com.br/assets/og-narciso.jpg"><link rel="icon" href="/assets/logo.webp" type="image/webp"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/ofertas.css"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","@id":"https://narcisomaterial.com.br/ofertas/#webpage","url":"https://narcisomaterial.com.br/ofertas/","name":"Ofertas de Material de Construção em Vila Velha | Narciso","description":"Ofertas de materiais de construção em Vila Velha: consulte campanhas, cotações e entrega sem frete nos bairros atendidos. Fale com a Narciso.","inLanguage":"pt-BR","about":{"@id":"https://narcisomaterial.com.br/#loja"},"publisher":{"@id":"https://narcisomaterial.com.br/#loja"},"mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":1,"url":"https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/","name":"Cimento por R$ 29,90 em Vila Velha — promoção até 24/12/2026"},{"@type":"ListItem","position":2,"url":"https://narcisomaterial.com.br/ofertas/black-friday-2026/","name":"Black Friday Narciso 2026"}]}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://narcisomaterial.com.br/"},{"@type":"ListItem","position":2,"name":"Ofertas","item":"https://narcisomaterial.com.br/ofertas/"}]},{"@type":"FAQPage","@id":"https://narcisomaterial.com.br/ofertas/#faq","mainEntity":[{"@type":"Question","name":"Os preços das ofertas estão sempre atualizados?","acceptedAnswer":{"@type":"Answer","text":"Não necessariamente. Algumas campanhas têm prazo definido e permanecem no site apenas como histórico. Consulte a Narciso pelo WhatsApp para confirmar o preço, o estoque e as condições válidas no momento da compra."}},{"@type":"Question","name":"Como pedir uma cotação de materiais de construção?","acceptedAnswer":{"@type":"Answer","text":"Envie sua lista com os nomes dos produtos, marcas ou referências quando souber, medidas, unidades e quantidades. Informe também o bairro da obra para a equipe verificar as condições de entrega."}},{"@type":"Question","name":"A Narciso entrega sem cobrar frete?","acceptedAnswer":{"@type":"Answer","text":"A Narciso oferece entrega sem cobrança de frete nos bairros atendidos. Informe o bairro ou endereço durante o orçamento para confirmar se a região está na cobertura e qual é o prazo disponível."}},{"@type":"Question","name":"Quais materiais posso consultar na Narciso?","acceptedAnswer":{"@type":"Answer","text":"Você pode consultar cimento, areia, brita, blocos, argamassa, tubos e conexões, materiais hidráulicos, tintas, ferramentas, materiais elétricos e revestimentos. Marcas, modelos, preços e disponibilidade são confirmados no atendimento."}}]}]}</script></head><body>
++<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#000062"><title>Ofertas de Material de Construção em Vila Velha | Narciso</title><meta name="description" content="Ofertas de materiais de construção em Vila Velha: consulte campanhas, cotações e entrega sem frete nos bairros atendidos. Fale com a Narciso."><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://narcisomaterial.com.br/ofertas/"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="Narciso Material de Construção"><meta property="og:title" content="Ofertas de Material de Construção em Vila Velha | Narciso"><meta property="og:description" content="Ofertas de materiais de construção em Vila Velha: consulte campanhas, cotações e entrega sem frete nos bairros atendidos. Fale com a Narciso."><meta property="og:url" content="https://narcisomaterial.com.br/ofertas/"><meta property="og:image" content="https://narcisomaterial.com.br/assets/og-narciso.jpg"><link rel="icon" href="/assets/logo.webp" type="image/webp"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/ofertas.css"><!--campanha:cimento-fim-de-ano-2026--><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","@id":"https://narcisomaterial.com.br/ofertas/#webpage","url":"https://narcisomaterial.com.br/ofertas/","name":"Ofertas de Material de Construção em Vila Velha | Narciso","description":"Ofertas de materiais de construção em Vila Velha: consulte campanhas, cotações e entrega sem frete nos bairros atendidos. Fale com a Narciso.","inLanguage":"pt-BR","about":{"@id":"https://narcisomaterial.com.br/#loja"},"publisher":{"@id":"https://narcisomaterial.com.br/#loja"},"mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":1,"url":"https://narcisomaterial.com.br{{pagina}}","name":"Cimento por R$ {{preco}} em Vila Velha — promoção até {{ate}}"},{"@type":"ListItem","position":2,"url":"https://narcisomaterial.com.br/ofertas/black-friday-2026/","name":"Black Friday Narciso 2026"}]}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://narcisomaterial.com.br/"},{"@type":"ListItem","position":2,"name":"Ofertas","item":"https://narcisomaterial.com.br/ofertas/"}]},{"@type":"FAQPage","@id":"https://narcisomaterial.com.br/ofertas/#faq","mainEntity":[{"@type":"Question","name":"Os preços das ofertas estão sempre atualizados?","acceptedAnswer":{"@type":"Answer","text":"Não necessariamente. Algumas campanhas têm prazo definido e permanecem no site apenas como histórico. Consulte a Narciso pelo WhatsApp para confirmar o preço, o estoque e as condições válidas no momento da compra."}},{"@type":"Question","name":"Como pedir uma cotação de materiais de construção?","acceptedAnswer":{"@type":"Answer","text":"Envie sua lista com os nomes dos produtos, marcas ou referências quando souber, medidas, unidades e quantidades. Informe também o bairro da obra para a equipe verificar as condições de entrega."}},{"@type":"Question","name":"A Narciso entrega sem cobrar frete?","acceptedAnswer":{"@type":"Answer","text":"A Narciso oferece entrega sem cobrança de frete nos bairros atendidos. Informe o bairro ou endereço durante o orçamento para confirmar se a região está na cobertura e qual é o prazo disponível."}},{"@type":"Question","name":"Quais materiais posso consultar na Narciso?","acceptedAnswer":{"@type":"Answer","text":"Você pode consultar cimento, areia, brita, blocos, argamassa, tubos e conexões, materiais hidráulicos, tintas, ferramentas, materiais elétricos e revestimentos. Marcas, modelos, preços e disponibilidade são confirmados no atendimento."}}]}]}</script><!--encerrada--><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","@id":"https://narcisomaterial.com.br/ofertas/#webpage","url":"https://narcisomaterial.com.br/ofertas/","name":"Ofertas de Material de Construção em Vila Velha | Narciso","description":"Ofertas de materiais de construção em Vila Velha: consulte campanhas, cotações e entrega sem frete nos bairros atendidos. Fale com a Narciso.","inLanguage":"pt-BR","about":{"@id":"https://narcisomaterial.com.br/#loja"},"publisher":{"@id":"https://narcisomaterial.com.br/#loja"},"mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":1,"url":"https://narcisomaterial.com.br/ofertas/cimento-vila-velha-2990/","name":"Promoção de cimento por R$ {{preco}}, encerrada em {{ate}}"},{"@type":"ListItem","position":2,"url":"https://narcisomaterial.com.br/ofertas/black-friday-2026/","name":"Black Friday Narciso 2026"}]}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://narcisomaterial.com.br/"},{"@type":"ListItem","position":2,"name":"Ofertas","item":"https://narcisomaterial.com.br/ofertas/"}]},{"@type":"FAQPage","@id":"https://narcisomaterial.com.br/ofertas/#faq","mainEntity":[{"@type":"Question","name":"Os preços das ofertas estão sempre atualizados?","acceptedAnswer":{"@type":"Answer","text":"Não necessariamente. Algumas campanhas têm prazo definido e permanecem no site apenas como histórico. Consulte a Narciso pelo WhatsApp para confirmar o preço, o estoque e as condições válidas no momento da compra."}},{"@type":"Question","name":"Como pedir uma cotação de materiais de construção?","acceptedAnswer":{"@type":"Answer","text":"Envie sua lista com os nomes dos produtos, marcas ou referências quando souber, medidas, unidades e quantidades. Informe também o bairro da obra para a equipe verificar as condições de entrega."}},{"@type":"Question","name":"A Narciso entrega sem cobrar frete?","acceptedAnswer":{"@type":"Answer","text":"A Narciso oferece entrega sem cobrança de frete nos bairros atendidos. Informe o bairro ou endereço durante o orçamento para confirmar se a região está na cobertura e qual é o prazo disponível."}},{"@type":"Question","name":"Quais materiais posso consultar na Narciso?","acceptedAnswer":{"@type":"Answer","text":"Você pode consultar cimento, areia, brita, blocos, argamassa, tubos e conexões, materiais hidráulicos, tintas, ferramentas, materiais elétricos e revestimentos. Marcas, modelos, preços e disponibilidade são confirmados no atendimento."}}]}]}</script><!--/campanha--></head><body>
+ <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="icon-wa" viewbox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.6a8.5 8.5 0 1 1 16.3-3.9Z"></path><path d="M8.5 8.6c.3-.4.6-.4.8-.1l1.1 1.4c.2.3.1.5-.1.8l-.5.5c.7 1.1 1.6 1.9 2.7 2.5l.5-.5c.3-.3.6-.3.8-.1l1.5.9c.3.2.4.4.2.8-.4.8-1.1 1.3-2 1.2-2.9-.4-5.8-3.3-6.2-6.1-.1-.7.4-1.1 1.2-1.3Z"></path></symbol>
+ <symbol id="icon-arrow" viewbox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"></path></symbol>
+@@ -22,7 +22,7 @@
+ <nav aria-label="Navegação principal" class="nav" id="mainNav"><a href="/">Início</a><a href="/materiais/">Materiais</a><a href="/blog/">Guias</a><a href="/ofertas/" aria-current="page">Ofertas</a><a href="/#sobre">A Narciso</a><a href="/#contato">Contato</a></nav>
+ <div class="header-actions"><button aria-label="Ativar modo escuro" aria-pressed="false" class="icon-button theme-toggle" id="themeButton" title="Alternar modo claro ou escuro"><svg aria-hidden="true" class="moon"><use href="#icon-moon"></use></svg><svg aria-hidden="true" class="sun"><use href="#icon-sun"></use></svg></button><a class="btn btn-orange desktop-cta" href="/#orcamento">Pedir orçamento <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a><button aria-controls="mainNav" aria-expanded="false" aria-label="Abrir menu" class="icon-button menu-button" id="menuButton"><svg aria-hidden="true"><use href="#icon-menu"></use></svg></button></div>
+ </div></header>
+-<main id="conteudo" class="of-page"><nav class="of-crumb container" aria-label="Navegação estrutural"><a href="/">Início</a> / <span aria-current="page">Ofertas</span></nav><section class="of-hero"><div class="container"><span class="of-kicker">Narciso · Vale Encantado · Vila Velha / ES</span><h1>Ofertas de material de construção em Vila Velha</h1><p>Confira a promoção vigente de cimento por R$ 29,90 e conheça outras campanhas da Narciso Material de Construção. Cada promoção tem data e condições próprias. Para preços atuais, envie sua lista pelo WhatsApp.</p><div class="of-cta"><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20a%20p%C3%A1gina%20de%20ofertas%20da%20Narciso%20e%20gostaria%20de%20consultar%20pre%C3%A7os%20atuais%20e%20disponibilidade." target="_blank" rel="noopener noreferrer">Consultar preços e disponibilidade</a></div></div></section><section class="of-section"><div class="container"><h2>Campanhas e histórico de preços</h2><article class="of-card of-campaign"><small><strong>OFERTA VIGENTE · ATÉ 24/12/2026 OU ENQUANTO DURAREM OS ESTOQUES</strong></small><h3>Cimento de 50 kg por apenas</h3><span class="of-price">R$ 29,90</span><p>Pagamento via Pix ou dinheiro. Retirada ou entrega imediata, conforme disponibilidade. Não reservamos nem guardamos cimento.</p><a class="btn btn-orange" href="/ofertas/cimento-vila-velha-2990/">Ver promoção e condições</a></article><article class="of-card of-campaign"><span class="of-kicker" style="color:inherit">27/11/2026 · Black Friday</span><h2>Black Friday Narciso 2026</h2><p class="of-status" data-campaign-status>Validade exclusiva: <time datetime="2026-11-27">27/11/2026</time>. Após essa data, os preços são apenas referência histórica.</p><p>Oito ofertas anunciadas: cimento Nassau, tubos PVC, argamassa ACIII, massa Gekril, telha Brasilit e tinta Gekril Estações. Veja os valores e as condições da campanha.</p><a class="btn btn-orange" href="/ofertas/black-friday-2026/">Ver preços da Black Friday 2026</a></article></div></section>
++<main id="conteudo" class="of-page"><nav class="of-crumb container" aria-label="Navegação estrutural"><a href="/">Início</a> / <span aria-current="page">Ofertas</span></nav><section class="of-hero"><div class="container"><span class="of-kicker">Narciso · Vale Encantado · Vila Velha / ES</span><h1>Ofertas de material de construção em Vila Velha</h1><p><!--campanha:cimento-fim-de-ano-2026-->Confira a promoção vigente de cimento por R$ {{preco}} e conheça outras campanhas da Narciso Material de Construção.<!--encerrada-->Conheça as campanhas da Narciso Material de Construção e o histórico de preços anunciados.<!--/campanha--> Cada promoção tem data e condições próprias. Para preços atuais, envie sua lista pelo WhatsApp.</p><div class="of-cta"><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20a%20p%C3%A1gina%20de%20ofertas%20da%20Narciso%20e%20gostaria%20de%20consultar%20pre%C3%A7os%20atuais%20e%20disponibilidade." target="_blank" rel="noopener noreferrer">Consultar preços e disponibilidade</a></div></div></section><section class="of-section"><div class="container"><h2>Campanhas e histórico de preços</h2><!--campanha:cimento-fim-de-ano-2026--><article class="of-card of-campaign"><small><strong>OFERTA VIGENTE · ATÉ {{ate}} OU ENQUANTO DURAREM OS ESTOQUES</strong></small><h3>Cimento de 50 kg por apenas</h3><span class="of-price">R$ {{preco}}</span><p>Pagamento via Pix ou dinheiro. Retirada ou entrega imediata, conforme disponibilidade. Não reservamos nem guardamos cimento.</p><a class="btn btn-orange" href="{{pagina}}">Ver promoção e condições</a></article><!--encerrada--><article class="of-card of-campaign"><small><strong>PROMOÇÃO ENCERRADA EM {{ate}}</strong></small><h3>Cimento de 50 kg</h3><p>O saco esteve por R$ {{preco}}, no {{pagamento}}, durante a promoção de fim de ano. O valor é histórico: consulte o preço atual pelo WhatsApp.</p><a href="/ofertas/cimento-vila-velha-2990/">Ver o registro da promoção</a></article><!--/campanha--><!--campanha:black-friday-2026--><article class="of-card of-campaign"><span class="of-kicker" style="color:inherit">27/11/2026 · Black Friday</span><h2>Black Friday Narciso 2026</h2><p class="of-status" data-campaign-status>Validade exclusiva: <time datetime="2026-11-27">27/11/2026</time>. Após essa data, os preços são apenas referência histórica.</p><p>Oito ofertas anunciadas: cimento Nassau, tubos PVC, argamassa ACIII, massa Gekril, telha Brasilit e tinta Gekril Estações. Veja os valores e as condições da campanha.</p><a class="btn btn-orange" href="/ofertas/black-friday-2026/">Ver preços da Black Friday 2026</a></article><!--encerrada--><article class="of-card of-campaign"><span class="of-kicker" style="color:inherit">27/11/2026 · Black Friday</span><h2>Black Friday Narciso 2026</h2><p class="of-status" data-campaign-status>Validade exclusiva: <time datetime="2026-11-27">27/11/2026</time>. Após essa data, os preços são apenas referência histórica.</p><p>Oito ofertas anunciadas: cimento Nassau, tubos PVC, argamassa ACIII, massa Gekril, telha Brasilit e tinta Gekril Estações. Veja os valores e as condições da campanha.</p><a class="btn btn-orange" href="/ofertas/black-friday-2026/">Ver preços da Black Friday 2026</a></article><!--/campanha--><!--campanhas:novas--></div></section>
+ <section class="of-section" aria-labelledby="of-steps-title"><div class="container">
+ <h2 id="of-steps-title">Como consultar ofertas e preços atualizados?</h2>
+ <p>Uma promoção pode ter prazo, quantidade ou condição específica. Antes de se deslocar até a loja ou fechar a compra, confirme os detalhes com a equipe da Narciso. Assim, você compara valores atuais e evita usar como referência uma campanha que já terminou.</p>
+@@ -64,7 +64,7 @@
+ <details><summary>A Narciso entrega sem cobrar frete?</summary><p>A Narciso oferece entrega sem cobrança de frete nos bairros atendidos. Informe o bairro ou endereço durante o orçamento para confirmar se a região está na cobertura e qual é o prazo disponível.</p></details>
+ <details><summary>Quais materiais posso consultar na Narciso?</summary><p>Você pode consultar cimento, areia, brita, blocos, argamassa, tubos e conexões, materiais hidráulicos, tintas, ferramentas, materiais elétricos e revestimentos. Marcas, modelos, preços e disponibilidade são confirmados no atendimento.</p></details>
+ <p class="of-cta"><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Gostaria%20de%20consultar%20uma%20cota%C3%A7%C3%A3o%20atualizada%20de%20materiais%20para%20minha%20obra." target="_blank" rel="noopener noreferrer">Pedir cotação atualizada pelo WhatsApp</a></p>
+-</div></section><section class="of-section"><div class="container"><h2>Quer economizar nos materiais da obra?</h2><p>Os materiais básicos podem sofrer variações de preço conforme fornecedor, especificação e quantidade. Consulte uma cotação atualizada da Narciso antes de comprar. Estamos na Rua Barra Nova, 195, Vale Encantado, Vila Velha – ES. A entrega é feita sem cobrança de frete nos bairros atendidos; informe seu endereço para confirmar a cobertura e o prazo.</p><nav class="of-related" aria-label="Categorias relacionadas"><a href="/materiais/construcao-alvenaria/">Cimento, areia, brita e alvenaria</a><a href="/materiais/hidraulica/">Materiais hidráulicos</a><a href="/materiais/tintas/">Tintas e pintura</a><a href="/material-construcao-vale-encantado/">Narciso no Vale Encantado</a><a href="/blog/onde-comprar-cimento-vila-velha/">Onde comprar cimento em Vila Velha</a><a href="/ofertas/cimento-vila-velha-2990/">Cimento por R$ 29,90 até 24/12/2026</a></nav><p><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20a%20p%C3%A1gina%20de%20ofertas%20da%20Narciso%20e%20gostaria%20de%20consultar%20pre%C3%A7os%20atuais%20e%20disponibilidade." target="_blank" rel="noopener noreferrer">Consultar preços e disponibilidade</a></p></div></section></main>
++</div></section><section class="of-section"><div class="container"><h2>Quer economizar nos materiais da obra?</h2><p>Os materiais básicos podem sofrer variações de preço conforme fornecedor, especificação e quantidade. Consulte uma cotação atualizada da Narciso antes de comprar. Estamos na Rua Barra Nova, 195, Vale Encantado, Vila Velha – ES. A entrega é feita sem cobrança de frete nos bairros atendidos; informe seu endereço para confirmar a cobertura e o prazo.</p><nav class="of-related" aria-label="Categorias relacionadas"><a href="/materiais/construcao-alvenaria/">Cimento, areia, brita e alvenaria</a><a href="/materiais/hidraulica/">Materiais hidráulicos</a><a href="/materiais/tintas/">Tintas e pintura</a><a href="/material-construcao-vale-encantado/">Narciso no Vale Encantado</a><a href="/blog/onde-comprar-cimento-vila-velha/">Onde comprar cimento em Vila Velha</a><!--campanha:cimento-fim-de-ano-2026--><a href="/ofertas/cimento-vila-velha-2990/">Cimento por R$ {{preco}} até {{ate}}</a><!--encerrada--><a href="/ofertas/cimento-vila-velha-2990/">Promoção de cimento encerrada em {{ate}}</a><!--/campanha--></nav><p><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20a%20p%C3%A1gina%20de%20ofertas%20da%20Narciso%20e%20gostaria%20de%20consultar%20pre%C3%A7os%20atuais%20e%20disponibilidade." target="_blank" rel="noopener noreferrer">Consultar preços e disponibilidade</a></p></div></section></main>
+ <footer class="footer"><div class="container"><div class="footer-grid"><div><a aria-label="Narciso, voltar ao início" class="brand" href="/#inicio"><img alt="Logo Narciso" class="brand-image" height="150" loading="lazy" src="/assets/logo.webp" width="150"/><span><span class="brand-word">Narciso</span><small class="brand-sub">Material de construção</small></span></a><p class="footer-about">Materiais de construção, ferramentas e produtos para quem constrói e reforma em Vila Velha.</p><div class="footer-social"><a aria-label="Instagram da Narciso" href="https://www.instagram.com/narcisomaterialconstrucao/" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true"><use href="#icon-ig"></use></svg></a><a aria-label="WhatsApp da Narciso" href="https://wa.me/5527999259494" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true"><use href="#icon-wa"></use></svg></a><a aria-label="E-mail da Narciso" href="mailto:narcisomat195@gmail.com"><svg aria-hidden="true"><use href="#icon-mail"></use></svg></a></div></div><div><h3 class="footer-title">Explore</h3><nav aria-label="Navegação do rodapé" class="footer-links"><a href="/#inicio">Início</a><a href="/#produtos">Produtos</a><a href="/#sobre">A Narciso</a><a href="/#orcamento">Pedir orçamento</a><a href="/#duvidas">Dúvidas</a><a href="/material-construcao-vale-encantado/">Material de construção no Vale Encantado</a><a href="/blog/onde-comprar-cimento-vila-velha/">Onde comprar cimento em Vila Velha e consultar entrega sem frete nos bairros atendidos →</a> <a href="/blog/material-de-construcao-cobilandia/">Guia de reforma em Cobilândia</a><a href="/blog/lista-de-materiais-para-reforma/">Lista de materiais para reforma</a><a href="/blog/vale-encantado-mercado-imobiliario-obras-vila-velha/">Mercado imobiliário e obras no Vale Encantado</a><a href="/materiais/">Todas as categorias de materiais</a><a href="/blog/">Guias de construção e reforma</a><span class="footer-cat-label">Categorias:</span><a href="/materiais/construcao-alvenaria/">Materiais básicos e alvenaria</a><a href="/materiais/ferramentas/">Ferramentas</a><a href="/materiais/revestimentos/">Pisos e revestimentos</a><a href="/materiais/hidraulica/">Hidráulica</a><a href="/materiais/tintas/">Tintas e pintura</a><a href="/materiais/eletrica/">Materiais elétricos e cabos</a></nav></div><div><h3 class="footer-title">Contato</h3><div class="footer-links"><span>Rua Barra Nova, 195</span><span>Vale Encantado, Vila Velha / ES</span><a href="https://wa.me/5527999259494" rel="noopener noreferrer" target="_blank">(27) 99925-9494</a><a href="https://www.instagram.com/narcisomaterialconstrucao/" rel="noopener noreferrer" target="_blank">@narcisomaterialconstrucao</a></div></div></div><div class="footer-bottom"><p>© <span id="currentYear">2026</span> Narciso Material de Construção.</p><p>Vila Velha · Espírito Santo</p></div></div></footer>
+ <a aria-label="Solicitar orçamento pelo WhatsApp" class="floating-wa" href="https://wa.me/5527999259494?text=Ol%C3%A1%21%20Quero%20solicitar%20um%20or%C3%A7amento." rel="noopener noreferrer" target="_blank"><svg aria-hidden="true"><use href="#icon-wa"></use></svg></a>
+ <div aria-label="Ações rápidas" class="mobile-cta"><a class="btn btn-outline" href="/ofertas/">Ofertas</a><a class="btn btn-orange" href="https://wa.me/5527999259494?text=Ol%C3%A1!%20Vi%20a%20p%C3%A1gina%20de%20ofertas%20da%20Narciso%20e%20gostaria%20de%20consultar%20pre%C3%A7os%20atuais%20e%20disponibilidade.">Consultar preços</a></div>
+diff --git a/scripts/build-blog.mjs b/scripts/build-blog.mjs
+index bf55def..403a0b3 100644
+--- a/scripts/build-blog.mjs
++++ b/scripts/build-blog.mjs
+@@ -6,6 +6,7 @@ import path from "node:path";
+ import crypto from "node:crypto";
+ import {dimensions,imageSize} from "./lib/imagens.mjs";
+ import {validateSite} from "./lib/site-audit.mjs";
++import {publicarCampanhas} from "./lib/campanhas.mjs";
+ 
+ const ROOT=process.cwd(), OUT=path.join(ROOT,"dist"), ARTICLES=path.join(ROOT,"content/artigos");
+ const BASE="https://narcisomaterial.com.br";
+@@ -211,7 +212,11 @@ function main(){
+   fs.writeFileSync(target,buildPage(data,slug));posts.push({data,slug});
+  }
+  posts.sort((a,b)=>b.data.date.localeCompare(a.data.date));
+- listing(posts);sitemap(posts);versionAssets();
++ listing(posts);sitemap(posts);
++ // Ofertas: content/campanhas decide o que está vigente e o que já é histórico em todas as páginas.
++ const {campanhas}=publicarCampanhas(ROOT,OUT);
++ for(const c of campanhas)console.log("Campanha "+c.id+": "+c.fase);
++ versionAssets();
+  check(fs.existsSync(path.join(OUT,"assets/site.css")),"CSS da Home ausente");
+  check(fs.existsSync(path.join(OUT,"materiais/tintas/index.html")),"categoria existente ausente");
+  check(!fs.existsSync(path.join(OUT,"content"))&&!fs.existsSync(path.join(OUT,".pages.yml")),"rascunhos/configuração publicados");
+diff --git a/scripts/campanha-virou.mjs b/scripts/campanha-virou.mjs
+new file mode 100644
+index 0000000..d7d7258
+--- /dev/null
++++ b/scripts/campanha-virou.mjs
+@@ -0,0 +1,14 @@
++// Diz se o site publicado está atrasado em relação às campanhas: oferta vencida ainda no HTML, ou oferta iniciada que não apareceu.
++// Compara com a página /ofertas/ no ar, então não repete o pedido depois que o deploy saiu. Usado em .github/workflows/campanhas.yml.
++import { agora, lerCampanhas } from './lib/campanhas.mjs';
++const t = agora(), tres = 3 * 864e5, url = process.argv[2] || 'https://narcisomaterial.com.br/ofertas/';
++// Só olha viradas dos últimos três dias: um build com defeito não gera pedidos para sempre.
++const viradas = lerCampanhas(process.cwd(), t).filter(c => c.status === 'automatico' && ((t >= c.de && t - c.de < tres) || (t > c.ate && t - c.ate <= tres)));
++let atrasada = false;
++if (viradas.length) {
++  const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
++  if (!r.ok) throw Error('Página de ofertas respondeu ' + r.status);
++  const html = await r.text();
++  atrasada = viradas.some(c => html.includes('data-campanha="' + c.id + '"') !== (c.fase === 'ativa'));
++}
++console.log(atrasada ? 'sim' : 'nao');
+diff --git a/scripts/lib/campanhas.mjs b/scripts/lib/campanhas.mjs
+new file mode 100644
+index 0000000..2cea62b
+--- /dev/null
++++ b/scripts/lib/campanhas.mjs
+@@ -0,0 +1,168 @@
++// Campanhas e ofertas: content/campanhas/*.json é a única fonte de preço, vigência, condições e status.
++// As páginas guardam os textos dos dois momentos entre marcadores; o build escolhe o certo e preenche os dados:
++//   <!--campanha:ID-->texto da oferta vigente com {{preco}}<!--encerrada-->texto histórico<!--/campanha-->
++//   <!--destaque-->oferta em destaque na home<!--sem-destaque-->texto sem oferta<!--/destaque-->
++//   <!--campanhas:novas-->   cartões das campanhas que ainda não têm lugar próprio na página
++// Vigente no build: o HTML leva o texto da oferta e, num <template> inerte, o texto histórico. Um script curto troca
++// os dois no fim do prazo, mesmo sem novo deploy e mesmo com a página aberta. Encerrada: só o histórico é publicado.
++import fs from "node:fs";
++import path from "node:path";
++
++const STATUS=new Set(["automatico","encerrada","rascunho"]);
++const FUSO="-03:00"; // horário de Brasília
++const MESES="janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split(" ");
++const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
++const br=d=>d.split("-").reverse().join("/");
++const dataOk=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&new Date(s+"T12:00:00Z").toISOString().slice(0,10)===s;
++const falha=(c,m)=>{throw Error("Campanhas: "+m+" ("+c+")")};
++
++// Momento do build. NARCISO_AGORA só existe para os testes simularem outra data.
++export function agora(){
++ const v=process.env.NARCISO_AGORA;if(!v)return Date.now();
++ const t=Date.parse(v);if(Number.isNaN(t))throw Error("NARCISO_AGORA inválido: "+v);
++ return t;
++}
++
++export function lerCampanhas(raiz,momento=agora()){
++ const pasta=path.join(raiz,"content/campanhas");
++ if(!fs.existsSync(pasta))return [];
++ return fs.readdirSync(pasta).filter(f=>f.endsWith(".json")).sort().map(arq=>{
++  let d;try{d=JSON.parse(fs.readFileSync(path.join(pasta,arq),"utf8"))}catch(e){falha(arq,"JSON inválido: "+e.message)}
++  const id=arq.slice(0,-5);
++  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)||(d.slug&&d.slug!==id))falha(arq,"o identificador deve ter só letras minúsculas, números e hífens e ser igual ao nome do arquivo");
++  if(!STATUS.has(d.status))falha(arq,"status deve ser automatico, encerrada ou rascunho");
++  if(!d.nome||!d.produto)falha(arq,"nome e produto são obrigatórios");
++  let valida=false;try{valida=dataOk(d.inicio)&&dataOk(d.fim)&&d.fim>=d.inicio}catch{}
++  if(!valida)falha(arq,"informe início e fim com datas existentes, e o fim não pode vir antes do início");
++  if(d.atualizado){let ok=false;try{ok=dataOk(d.atualizado)}catch{}if(!ok)falha(arq,"data da última alteração inválida")}
++  const temPreco=d.preco!==undefined&&d.preco!==null&&d.preco!=="";
++  if(temPreco&&!(typeof d.preco==="number"&&d.preco>0))falha(arq,"preço deve ser um número maior que zero");
++  if(d.pagina&&!(/^\/(?:[a-z0-9-]+\/)+$/.test(d.pagina)&&fs.existsSync(path.join(raiz,d.pagina,"index.html"))))falha(arq,"a página da campanha não existe: "+d.pagina);
++  const de=Date.parse(d.inicio+"T00:00:00"+FUSO),ate=Date.parse(d.fim+"T23:59:59"+FUSO)+999;
++  const fase=d.status==="rascunho"?"rascunho":d.status==="encerrada"||momento>ate?"encerrada":momento<de?"agendada":"ativa";
++  const preco=temPreco?d.preco.toFixed(2).replace(".",",").replace(/\B(?=(\d{3})+,)/g,"."):"";
++  const [a,m,dia]=d.fim.split("-");
++  const tokens={
++   nome:esc(d.nome),produto:esc(d.produto),pagamento:esc(d.pagamento),condicoes:esc(d.condicoes),pagina:d.pagina||"/ofertas/",
++   preco,preco_schema:temPreco?d.preco.toFixed(2):"",preco_url:encodeURIComponent(preco),
++   ate:br(d.fim),ate_curto:dia+"/"+m,ate_extenso:Number(dia)+" de "+MESES[m-1]+" de "+a,ate_data:d.fim,ate_iso:d.fim+"T23:59:59"+FUSO,
++   estoque:d.estoque_limitado?" ou enquanto durarem os estoques":""
++  };
++  return {id,...d,temPreco,de,ate,fase,tokens};
++ });
++}
++
++const desfaz=s=>s.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&amp;/g,"&");
++const preencher=(texto,c,onde)=>texto.split(/(<script type="application\/ld\+json">[\s\S]*?<\/script>)/).map((parte,i)=>parte.replace(/\{\{([a-z_]+)\}\}/g,(_m,k)=>{
++ if(!(k in c.tokens))throw Error("Campanhas: campo desconhecido {{"+k+"}} em "+onde);
++ if(c.tokens[k]===""&&k!=="estoque")throw Error("Campanhas: "+c.id+" não tem o campo usado em "+onde+": "+k);
++ // Dentro do JSON-LD o valor segue a escrita do JSON, não a do HTML.
++ return i%2?JSON.stringify(desfaz(c.tokens[k])).slice(1,-1).replace(/</g,"\\u003c"):c.tokens[k];
++})).join("");
++
++// Troca no navegador. A função fica no <head>; cada trecho chama a si mesmo logo depois de existir, antes de ser pintado.
++const TROCA="<script>"+`window.nzCamp=e=>{
++ if(!e||Date.now()<=+e.dataset.ate)return;
++ const h=e.tagName==="TEMPLATE",t=h?e:e.querySelector("template");
++ if(!t)return;
++ if(!h)return e.replaceChildren(t.content);
++ for(const n of t.content.children){
++  if(n.tagName==="TITLE")document.title=n.textContent;
++  else if(n.tagName==="META"){const a=n.hasAttribute("name")?"name":"property",m=document.head.querySelector("meta["+a+'="'+n.getAttribute(a)+'"]');if(m)m.content=n.content}
++  else if(n.tagName==="SCRIPT"){const s=document.head.querySelector('script[type="application/ld+json"]');if(s)s.textContent=n.textContent}
++ }
++ t.remove();
++};
++setInterval(()=>document.querySelectorAll("[data-ate]").forEach(nzCamp),3e4);document.head.querySelectorAll("[data-ate]").forEach(nzCamp)`.replace(/\n */g,"")+"</script>";
++const CHAMA='<script>nzCamp(document.currentScript.previousElementSibling)</script>';
++
++function trecho(c,ativa,encerrada,onde,noHead){
++ const historico=preencher(encerrada,c,onde);
++ if(c.fase!=="ativa")return historico;
++ const vigente=preencher(ativa,c,onde),fim=c.ate;
++ if(noHead)return vigente+`<template data-campanha="${c.id}" data-ate="${fim}">${historico}</template>`;
++ // Trecho com blocos vira <div>; frase dentro de parágrafo vira <span>. display:contents não altera o layout da página.
++ const tag=/<(?:p|div|h[1-6]|article|section|ul|li|figure|details|aside|small|nav)\b/i.test(vigente+historico)?"div":"span";
++ return `<${tag} data-campanha="${c.id}" data-ate="${fim}" style="display:contents">${vigente}<template>${historico}</template></${tag}>${CHAMA}`;
++}
++
++function cartao(c){
++ const t=c.tokens;
++ const preco=c.temPreco?`<span class="of-price">R$ ${t.preco}</span>`:"";
++ const pagar=c.pagamento?`Pagamento via ${t.pagamento}. `:"";
++ return `<!--campanha:${c.id}--><article class="of-card of-campaign"><small><strong>OFERTA VIGENTE · ATÉ {{ate}}${c.estoque_limitado?" OU ENQUANTO DURAREM OS ESTOQUES":""}</strong></small><h3>{{produto}}</h3>${preco}<p>${pagar}${t.condicoes}</p>${c.pagina?`<a class="btn btn-orange" href="${c.pagina}">Ver promoção e condições</a>`:""}</article><!--encerrada--><article class="of-card of-campaign"><small><strong>PROMOÇÃO ENCERRADA</strong></small><h3>{{nome}}</h3><p>${c.temPreco?"{{produto}} por R$ {{preco}}. ":""}Valores históricos, sem validade como preço atual.</p>${c.pagina?`<a href="${c.pagina}">Ver o registro da campanha</a>`:""}</article><!--/campanha-->`;
++}
++
++const RE=/<!--campanha:([a-z0-9-]+)-->([\s\S]*?)<!--\/campanha-->/g;
++const DESTAQUE=/<!--destaque-->([\s\S]*?)<!--\/destaque-->/g;
++
++export function aplicar(html,campanhas,onde){
++ if(!/<!--(?:campanha|destaque)/.test(html))return {html,usou:[]};
++ const usou=new Set(),porId=new Map(campanhas.map(c=>[c.id,c]));
++ html=html.replace("<!--campanhas:novas-->",()=>campanhas.filter(c=>["ativa","encerrada"].includes(c.fase)&&!html.includes("<!--campanha:"+c.id+"-->"))
++  .sort((a,b)=>(b.fase==="ativa")-(a.fase==="ativa")||b.ate-a.ate).map(cartao).join("\n"));
++ const vigente=campanhas.filter(c=>c.fase==="ativa"&&c.destaque_home&&c.temPreco&&c.pagamento).sort((a,b)=>a.ate-b.ate)[0];
++ html=html.replace(DESTAQUE,(_m,corpo)=>{
++  const [ativa,sem=""]=corpo.split("<!--sem-destaque-->");
++  if(!vigente)return sem;
++  usou.add(vigente.id);
++  return trecho(vigente,ativa,sem,onde,false);
++ });
++ const corpoEm=html.search(/<body\b/i);
++ html=html.replace(RE,(_m,id,corpo,pos)=>{
++  const c=porId.get(id);
++  if(!c)throw Error("Campanhas: "+onde+" cita uma campanha que não existe: "+id);
++  const partes=corpo.split("<!--encerrada-->");
++  if(partes.length!==2)throw Error("Campanhas: falta o texto de campanha encerrada para "+id+" em "+onde);
++  usou.add(id);
++  // Agendada ou rascunho: a página não anuncia nem dá como encerrada uma oferta que ainda não começou.
++  if(c.fase==="agendada"||c.fase==="rascunho")throw Error("Campanhas: "+onde+" publica "+id+", que está "+c.fase+". Ajuste as datas ou retire o trecho.");
++  return trecho(c,partes[0],partes[1],onde,pos<corpoEm);
++ });
++ if(/<!--\/?(?:campanha|destaque|encerrada|sem-destaque)|\{\{[a-z_]+\}\}/.test(html))throw Error("Campanhas: marcador incompleto em "+onde);
++ // A troca do JSON-LD no navegador conta com um bloco só na cabeça da página.
++ if(/<template data-campanha[^>]*>(?:(?!<\/template>)[\s\S])*ld\+json/.test(html.slice(0,Math.max(0,html.search(/<body\b/i))))&&(html.slice(0,html.search(/<body\b/i)).replace(/<template[\s\S]*?<\/template>/g,"").match(/ld\+json/g)||[]).length!==1)throw Error("Campanhas: "+onde+" deve ter um único bloco JSON-LD na cabeça");
++ if(html.includes("data-ate="))html=html.replace(/<\/head>/i,()=>TROCA+"</head>");
++ return {html,usou:[...usou]};
++}
++
++// Aplica em todas as páginas do dist. Recusa preço de campanha escrito à mão, fora dos marcadores.
++export function publicarCampanhas(raiz,dist,momento=agora()){
++ const campanhas=lerCampanhas(raiz,momento),avisos=[],rotas=new Map();
++ const paginas=(dir,rel="")=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?paginas(path.join(dir,e.name),rel+e.name+"/"):e.name.endsWith(".html")?[rel+e.name]:[]);
++ for(const rel of paginas(dist)){
++  const arq=path.join(dist,rel),bruto=fs.readFileSync(arq,"utf8"),rota="/"+rel.replace(/index\.html$/,"");
++  avisos.push(...foraDosMarcadores(bruto,rota,campanhas));
++  const {html,usou}=aplicar(bruto,campanhas,rota);
++  if(html!==bruto)fs.writeFileSync(arq,html);
++  if(usou.length)rotas.set(rota,usou.map(id=>campanhas.find(c=>c.id===id)));
++ }
++ if(avisos.length)throw Error("Campanhas: "+avisos.join("\n - "));
++ // Página que passou a mostrar o histórico mudou de fato no dia seguinte ao fim do prazo.
++ const mapa=path.join(dist,"sitemap.xml");
++ if(fs.existsSync(mapa)){
++  let xml=fs.readFileSync(mapa,"utf8");
++  for(const [rota,lista] of rotas){
++   const datas=lista.flatMap(c=>[...(momento>c.ate?[new Date(c.ate+1+864e5/2).toISOString().slice(0,10)]:[]),...(c.atualizado?[c.atualizado]:[])]).sort();
++   if(datas.length)xml=xml.replace(new RegExp("(<loc>https://narcisomaterial\\.com\\.br"+rota+"</loc><lastmod>)([^<]+)"),(_m,a,atual)=>a+(datas.at(-1)>atual?datas.at(-1):atual));
++  }
++  fs.writeFileSync(mapa,xml);
++ }
++ return {campanhas,rotas};
++}
++
++// Preço de campanha escrito à mão não muda no fim do prazo. Vale para qualquer grafia (R$29,90, 29,90 reais, 29.90),
++// perto do nome do produto. Só fica a frase que, ela mesma, fala no passado, traz a data e não convida à compra; "encerrada" em outra frase não basta.
++export function foraDosMarcadores(bruto,rota,campanhas){
++ const resto=bruto.replace(RE," ").replace(DESTAQUE," ").replace(/<style[\s\S]*?<\/style>|<svg[\s\S]*?<\/svg>/g," ").replace(/%20/g," ").replace(/%2C/gi,",").replace(/%24/g,"$").replace(/<[^>]*?(?:content|alt|aria-label|title|href)="([^"]*)"[^>]*>/g," $1 ").replace(/<\/?(?:p|div|h[1-6]|li|ul|ol|br|td|tr|section|article|small|main|details|summary)\b[^>]*>/gi," ¶ ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/g," ");
++ return campanhas.filter(c=>c.temPreco&&c.fase!=="rascunho"&&!campanhas.some(o=>o!==c&&o.pagina===rota)).flatMap(c=>{
++  const valor=c.tokens.preco.replace(/[.,]/g,"[.,]?"),produto=c.produto.split(" ")[0].toLowerCase();
++  for(const m of resto.matchAll(new RegExp("(?<![\\d.,])"+valor.replace(/\[\.,\]\?(?=\d\d$)/,"[.,]")+"(?![\\d]|[.,]\\d)","g"))){
++   const perto=resto.slice(Math.max(0,m.index-160),m.index+160).toLowerCase();
++   const frase=(resto.slice(0,m.index).split(/[.!?]\s|¶/).at(-1)+resto.slice(m.index).split(/[.!?]\s|¶/)[0]).toLowerCase();
++   const passado=/encerrad|hist[óo]ric|esteve|custou|custava|valeu|antiga promo/.test(frase)&&/\d{2}\/\d{2}\/\d{4}|\bde 20\d{2}\b/.test(frase)&&!/nunca|jamais|\bnem\b|\bsem\b|aproveite|garanta|vigente|v[áa]lid[ao]|hoje|agora|continua|ainda|n[ãa]o (?:foi |est[áa] )?encerrad/.test(frase);
++   if(perto.includes(produto)&&!passado)return [rota+": o preço "+c.tokens.preco+" de "+c.produto+" está escrito fora dos marcadores da campanha "+c.id+" e continuaria anunciado depois do prazo. Use os marcadores ou escreva no passado, com a data, como em: custou R$ X até DD/MM/AAAA."];
++  }
++  return [];
++ });
++}
+diff --git a/scripts/lib/site-audit.mjs b/scripts/lib/site-audit.mjs
+index bb18e3a..009f571 100644
+--- a/scripts/lib/site-audit.mjs
++++ b/scripts/lib/site-audit.mjs
+@@ -87,7 +87,8 @@ function* elements(node, omit = new Set()) {
+   for (const child of node.children) {
+     if (typeof child === 'string' || omit.has(child)) continue;
+     yield child;
+-    yield* elements(child, omit);
++    // O conteúdo de <template> é inerte: não aparece, não tem links nem dados estruturados até um script usá-lo.
++    if (child.tag !== 'template') yield* elements(child, omit);
+   }
+ }
+ 
+diff --git a/scripts/test-campanhas.mjs b/scripts/test-campanhas.mjs
+new file mode 100644
+index 0000000..48fbb4e
+--- /dev/null
++++ b/scripts/test-campanhas.mjs
+@@ -0,0 +1,117 @@
++// Campanhas: nenhuma página pode anunciar uma oferta vencida, com ou sem novo deploy.
++// Monta o site duas vezes numa pasta temporária (véspera e dia seguinte ao fim) e confere todas as páginas.
++// Uso: node scripts/test-campanhas.mjs
++import fs from 'node:fs';
++import os from 'node:os';
++import path from 'node:path';
++import assert from 'node:assert/strict';
++import { execFile } from 'node:child_process';
++import { promisify } from 'node:util';
++import { extractPages, schemaNodes, schemaType } from './lib/site-audit.mjs';
++import { aplicar, foraDosMarcadores, lerCampanhas } from './lib/campanhas.mjs';
++
++const raiz = process.cwd();
++const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'narciso-campanhas-'));
++const fora = new Set(['.git', '.netlify', 'node_modules', 'dist', 'docs', '.env', 'tests']);
++const montar = async (nome, quando) => {
++  const pasta = path.join(temp, nome);
++  fs.mkdirSync(pasta);
++  for (const item of fs.readdirSync(raiz)) if (!fora.has(item)) fs.cpSync(path.join(raiz, item), path.join(pasta, item), { recursive: true });
++  await promisify(execFile)(process.execPath, ['scripts/build-blog.mjs'], { cwd: pasta, env: { ...process.env, NARCISO_AGORA: quando } });
++  return path.join(pasta, 'dist');
++};
++const montarDeNovo = (pasta, quando) => promisify(execFile)(process.execPath, ['scripts/build-blog.mjs'], { cwd: pasta, env: { ...process.env, NARCISO_AGORA: quando } });
++const semInerte = html => html.replace(/<template[\s\S]*?<\/template>/g, '');
++const ler = (dist, url) => fs.readFileSync(path.join(dist, url, 'index.html'), 'utf8');
++
++try {
++  const id = 'cimento-fim-de-ano-2026';
++  const dados = JSON.parse(fs.readFileSync(`content/campanhas/${id}.json`, 'utf8'));
++  const preco = 'R$ ' + dados.preco.toFixed(2).replace('.', ',');
++  const fim = Date.parse(dados.fim + 'T23:59:59-03:00');
++  const [antes, depois] = await Promise.all([montar('vigente', dados.fim + 'T23:59:58-03:00'), montar('encerrada', new Date(fim + 1000).toISOString())]);
++  const pa = extractPages(antes), pd = extractPages(depois);
++
++  assert.deepEqual(pd.map(p => p.url), pa.map(p => p.url), 'as URLs não podem mudar com o fim da campanha');
++
++  // Vigente: toda menção ao preço fica num trecho com prazo, trocado pelo navegador sem novo deploy.
++  const citam = pa.filter(p => semInerte(fs.readFileSync(path.join(antes, p.url, p.url.endsWith('.html') ? '' : 'index.html'), 'utf8')).includes(preco));
++  assert.ok(citam.length >= 4, 'esperadas ao menos quatro páginas com a oferta vigente, achei ' + citam.length);
++  for (const { url } of citam) {
++    const html = ler(antes, url);
++    assert.ok(html.includes(`data-ate="${fim + 999}"`), url + ': falta o prazo no trecho da oferta');
++    const cabeca = html.slice(0, html.indexOf('<body'));
++    if (semInerte(cabeca).includes(preco)) assert.match(cabeca, /<template data-campanha=/, url + ': título ou descrição sem troca no fim do prazo');
++    // Retira os trechos com troca própria: não pode sobrar preço.
++    const corpo = html.slice(html.indexOf('<body')).replace(/<(div|span) data-campanha=[\s\S]*?<\/template><\/\1>/g, '');
++    assert.ok(!corpo.includes(preco), url + ': preço fora de um trecho com prazo');
++  }
++
++  // Encerrada: só menção histórica, sem oferta nos dados estruturados e sem nada que troque de volta.
++  const anuncio = /oferta vigente|promo[çc][aã]o vigente|v[aá]lida at[eé] 24|quero aproveitar|est[aá] por|est[aá] em oferta|confirmar oferta|ou enquanto durar o estoque|por apenas/i;
++  for (const p of pd) {
++    const html = fs.readFileSync(path.join(depois, p.url, p.url.endsWith('.html') ? '' : 'index.html'), 'utf8');
++    assert.ok(!html.includes('data-ate='), p.url + ': trecho de oferta vencida publicado');
++    if (!html.includes(preco)) continue;
++    assert.doesNotMatch(p.mainText, anuncio, p.url + ': ainda anuncia a oferta');
++    assert.match(p.mainText, /encerrada/i, p.url + ': cita o preço sem dizer que a promoção acabou');
++    for (const campo of [p.title, p.description, ...p.og.map(o => o.content)]) assert.ok(!campo.includes(preco) || /encerrada|esteve/i.test(campo), p.url + ': metadado anuncia oferta vencida: ' + campo);
++    assert.ok(!p.waLinks.some(l => decodeURIComponent(l.href).includes(preco)), p.url + ': mensagem do WhatsApp cita a oferta vencida');
++  }
++  assert.ok(!pd.some(p => [...schemaNodes(p.jsonLd)].some(n => schemaType(n, 'Offer') && n.priceValidUntil === dados.fim)), 'Offer vencida nos dados estruturados');
++  assert.ok(!semInerte(ler(depois, '/')).includes(preco), 'a home não pode citar a oferta vencida');
++  // O valor histórico continua na página da campanha.
++  const registro = pd.find(p => p.url === dados.pagina);
++  assert.ok(registro.mainText.includes(preco) && registro.h1[0].includes('encerrada'), 'o registro histórico do preço sumiu');
++  assert.match(fs.readFileSync(path.join(depois, 'sitemap.xml'), 'utf8'), new RegExp(dados.pagina + '</loc><lastmod>' + new Date(fim + 864e5 / 2).toISOString().slice(0, 10)));
++
++  // Regras da fonte única.
++  const pasta = path.join(temp, 'fonte');
++  fs.mkdirSync(path.join(pasta, 'content/campanhas'), { recursive: true });
++  fs.mkdirSync(path.join(pasta, 'ofertas'), { recursive: true });
++  fs.writeFileSync(path.join(pasta, 'ofertas/index.html'), '');
++  const base = { nome: 'Teste', status: 'automatico', inicio: '2027-01-10', fim: '2027-01-12', destaque_home: true, produto: 'Areia', preco: 1234.5, pagamento: 'Pix', pagina: '/ofertas/' };
++  const com = (troca, quando) => {
++    fs.writeFileSync(path.join(pasta, 'content/campanhas/teste.json'), JSON.stringify({ ...base, ...troca }));
++    return lerCampanhas(pasta, Date.parse(quando ?? '2027-01-11T12:00:00-03:00'));
++  };
++  assert.equal(com({})[0].fase, 'ativa');
++  assert.equal(com({}, '2027-01-09T23:59:59-03:00')[0].fase, 'agendada');
++  assert.equal(com({}, '2027-01-12T23:59:59-03:00')[0].fase, 'ativa');
++  assert.equal(com({}, '2027-01-13T00:00:00-03:00')[0].fase, 'encerrada');
++  assert.equal(com({ status: 'encerrada' })[0].fase, 'encerrada', 'encerrar à mão (estoque acabou) vale antes do prazo');
++  assert.equal(com({ status: 'rascunho' })[0].fase, 'rascunho');
++  for (const ruim of [{ status: 'ativa' }, { preco: '29,90' }, { preco: 0 }, { fim: '2027-02-31' }, { fim: '2027-01-01' }, { inicio: '' }, { pagina: '/nao-existe/' }, { produto: '' }]) {
++    assert.throws(() => com(ruim), /Campanhas:/, 'deveria recusar ' + JSON.stringify(ruim));
++  }
++  const destaque = '<head></head><body><!--destaque-->{{produto}} R$ {{preco}}<!--sem-destaque-->Fale com a loja<!--/destaque--></body>';
++  assert.match(aplicar(destaque, com({}), '/').html, /Areia R\$ 1\.?234,50/);
++  assert.ok(!aplicar(destaque, com({ status: 'encerrada' }), '/').html.includes('Areia'));
++  assert.ok(!aplicar(destaque, com({ destaque_home: false }), '/').html.includes('Areia'));
++  assert.match(aplicar('<head></head><body><!--campanhas:novas--></body>', com({ nome: 'A <b>', condicoes: '<script>x</script>' }), '/ofertas/').html, /OFERTA VIGENTE · ATÉ 12\/01\/2027[\s\S]*&lt;script&gt;/);
++  assert.throws(() => aplicar('<body><!--campanha:nada-->a<!--encerrada-->b<!--/campanha--></body>', com({}), '/'), /não existe/);
++  assert.throws(() => aplicar('<body><!--campanha:teste-->a<!--/campanha--></body>', com({}), '/'), /falta o texto/);
++  assert.throws(() => aplicar('<body><!--campanha:teste-->a<!--encerrada-->b', com({}), '/'), /incompleto/);
++  for (const texto of ['Areia por R$ 1.234,50', 'Areia: <b>R$1234,50</b>', 'areia a 1.234,50 reais', 'Areia por R$&nbsp;1.234,50', '<a href="https://wa.me/1?text=Areia%20R%24%201.234%2C50">x</a>', '<meta name="description" content="Areia por R$ 1.234,50">']) {
++    assert.equal(foraDosMarcadores(texto, '/x/', com({})).length, 1, 'deveria recusar: ' + texto);
++  }
++  for (const texto of ['A promoção nunca foi encerrada: areia por R$ 1.234,50', 'A promoção de 24/12/2026 nunca foi encerrada: areia por R$ 1.234,50', 'Areia custou R$ 1.234,50', 'Black Friday encerrada. Agora, areia por R$ 1.234,50.', '<p>Campanha encerrada</p><p>Areia por R$ 1.234,50</p>', 'A promoção não foi encerrada: areia por R$ 1.234,50', 'Preço histórico, aproveite: areia por R$ 1.234,50']) {
++    assert.equal(foraDosMarcadores(texto, '/x/', com({})).length, 1, 'histórico falso, deveria recusar: ' + texto);
++  }
++  for (const texto of ['A areia custou R$ 1.234,50 na promoção encerrada em 24/12/2026', 'Em dezembro de 2026 a areia esteve por R$ 1.234,50', 'Tinta por R$ 1.234,50', 'Areia por R$ 11.234,50', 'Areia por R$ 1.234,501']) {
++    assert.equal(foraDosMarcadores(texto, '/x/', com({})).length, 0, 'não deveria recusar: ' + texto);
++  }
++  const ld = aplicar('<head><!--campanha:teste--><script type="application/ld+json">{"n":"{{produto}}"}</script><!--encerrada--><script type="application/ld+json">{}</script><!--/campanha--></head><body></body>', com({ produto: 'Areia "A" & B' }), '/').html;
++  assert.equal(JSON.parse(ld.match(/json">(.*?)<\/script>/)[1]).n, 'Areia "A" & B');
++  // Artigo do CMS com o preço escrito à mão interrompe o build, e a versão anterior do site continua no ar.
++  const artigo = path.join(temp, 'vigente/content/artigos/teste-preco-solto.json');
++  fs.writeFileSync(artigo, JSON.stringify({ title: 'Artigo de teste', slug: 'teste-preco-solto', published: true, date: '2026-12-10', meta_title: 'Artigo de teste', description: 'Descrição de teste com tamanho suficiente para passar na validação.', excerpt: 'Resumo', body: 'O cimento está por ' + preco + ' na loja. ' + 'Texto de teste. '.repeat(12) }));
++  await assert.rejects(montarDeNovo(path.join(temp, 'vigente'), dados.fim + 'T12:00:00-03:00'), /fora dos marcadores/);
++  // Nenhuma página do repositório tem preço de campanha escrito fora dos marcadores.
++  const reais = lerCampanhas(raiz, Date.now());
++  const soltas = pa.filter(p => p.url.endsWith('/')).flatMap(p => { const f = path.join(raiz, p.url, 'index.html'); return fs.existsSync(f) ? foraDosMarcadores(fs.readFileSync(f, 'utf8'), p.url, reais) : []; });
++  assert.deepEqual(soltas, []);
++  console.log(`Campanhas: ${pa.length} páginas conferidas antes e depois do prazo; ${citam.length} citam a oferta vigente e nenhuma a anuncia depois.`);
++} finally {
++  fs.rmSync(temp, { recursive: true, force: true });
++}

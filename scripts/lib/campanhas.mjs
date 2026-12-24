@@ -54,7 +54,7 @@ export function lerCampanhas(raiz,momento=agora()){
 
 const desfaz=s=>s.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&amp;/g,"&");
 const preencher=(texto,c,onde)=>texto.split(/(<script type="application\/ld\+json">[\s\S]*?<\/script>)/).map((parte,i)=>parte.replace(/\{\{([a-z_]+)\}\}/g,(_m,k)=>{
- if(!(k in c.tokens))throw Error("Campanhas: campo desconhecido {{"+k+"}} em "+onde);
+ if(!Object.hasOwn(c.tokens,k))throw Error("Campanhas: campo desconhecido {{"+k+"}} em "+onde);
  if(c.tokens[k]===""&&k!=="estoque")throw Error("Campanhas: "+c.id+" não tem o campo usado em "+onde+": "+k);
  // Dentro do JSON-LD o valor segue a escrita do JSON, não a do HTML.
  return i%2?JSON.stringify(desfaz(c.tokens[k])).slice(1,-1).replace(/</g,"\\u003c"):c.tokens[k];
@@ -92,9 +92,9 @@ function trecho(c,ativa,encerrada,onde,noHead){
 
 function cartao(c){
  const t=c.tokens;
- const preco=c.temPreco?`<span class="of-price">R$ ${t.preco}</span>`:"";
+ const preco=c.temPreco?`<span class="preco">R$ ${t.preco}</span>`:"";
  const pagar=c.pagamento?`Pagamento via ${t.pagamento}. `:"";
- return `<!--campanha:${c.id}--><article class="of-card of-campaign"><small><strong>OFERTA VIGENTE · ATÉ {{ate}}${c.estoque_limitado?" OU ENQUANTO DURAREM OS ESTOQUES":""}</strong></small><h3>{{produto}}</h3>${preco}<p>${pagar}${t.condicoes}</p>${c.pagina?`<a class="btn btn-orange" href="${c.pagina}">Ver promoção e condições</a>`:""}</article><!--encerrada--><article class="of-card of-campaign"><small><strong>PROMOÇÃO ENCERRADA</strong></small><h3>{{nome}}</h3><p>${c.temPreco?"{{produto}} por R$ {{preco}}. ":""}Valores históricos, sem validade como preço atual.</p>${c.pagina?`<a href="${c.pagina}">Ver o registro da campanha</a>`:""}</article><!--/campanha-->`;
+ return `<!--campanha:${c.id}--><article class="bloco campanha"><small><strong>OFERTA VIGENTE · ATÉ {{ate}}${c.estoque_limitado?" OU ENQUANTO DURAREM OS ESTOQUES":""}</strong></small><h3>{{produto}}</h3>${preco}<p>${pagar}${t.condicoes}</p>${c.pagina?`<a class="btn" href="${c.pagina}">Ver promoção e condições</a>`:""}</article><!--encerrada--><article class="bloco campanha"><small><strong>PROMOÇÃO ENCERRADA</strong></small><h3>{{nome}}</h3><p>${c.temPreco?"{{produto}} por R$ {{preco}}. ":""}Valores históricos, sem validade como preço atual.</p>${c.pagina?`<a href="${c.pagina}">Ver o registro da campanha</a>`:""}</article><!--/campanha-->`;
 }
 
 const RE=/<!--campanha:([a-z0-9-]+)-->([\s\S]*?)<!--\/campanha-->/g;
@@ -105,7 +105,10 @@ export function aplicar(html,campanhas,onde){
  const usou=new Set(),porId=new Map(campanhas.map(c=>[c.id,c]));
  html=html.replace("<!--campanhas:novas-->",()=>campanhas.filter(c=>["ativa","encerrada"].includes(c.fase)&&!html.includes("<!--campanha:"+c.id+"-->"))
   .sort((a,b)=>(b.fase==="ativa")-(a.fase==="ativa")||b.ate-a.ate).map(cartao).join("\n"));
- const vigente=campanhas.filter(c=>c.fase==="ativa"&&c.destaque_home&&c.temPreco&&c.pagamento).sort((a,b)=>a.ate-b.ate)[0];
+ // Mais de uma marcada para a home: aparece a que termina primeiro. As outras continuam em /ofertas/.
+ const [vigente,...fora]=campanhas.filter(c=>c.fase==="ativa"&&c.destaque_home&&c.temPreco&&c.pagamento).sort((a,b)=>a.ate-b.ate);
+ if(fora.length&&DESTAQUE.test(html))console.warn("Aviso, campanhas: a home mostra só "+vigente.id+". Também marcadas: "+fora.map(c=>c.id).join(", "));
+ DESTAQUE.lastIndex=0;
  html=html.replace(DESTAQUE,(_m,corpo)=>{
   const [ativa,sem=""]=corpo.split("<!--sem-destaque-->");
   if(!vigente)return sem;

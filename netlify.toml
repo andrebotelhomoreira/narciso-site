@@ -39,12 +39,20 @@
   [headers.values]
     Cache-Control = "public, max-age=3600, must-revalidate"
 
+# /v/<versão>/arquivo tem cache de um ano (dist/_headers, gerado pelo build). Versão antiga pedida por HTML guardado
+# em cache recebe o arquivo atual em vez de um 404.
+[[redirects]]
+  from = "/v/:versao/:arquivo"
+  to = "/assets/:arquivo"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Frame-Options = "SAMEORIGIN"
+    Permissions-Policy = "accelerometer=(), browsing-topics=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()"
 
 [[headers]]
   for = "/sitemap.xml"
