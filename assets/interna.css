@@ -49,7 +49,7 @@
 
 /* 2. Blocos comuns */
 .suave{background:var(--soft)}
-.section:not(.suave,.destaque,.pedido,.chamada)+.section:not(.suave,.destaque,.pedido,.chamada){padding-top:0}
+.section:not(.abertura,.suave,.destaque,.pedido,.chamada)+.section:not(.suave,.destaque,.pedido,.chamada){padding-top:0}
 .section h2,.chamada h2,.pedido h2,.par h2{max-width:9.2em}
 .section>.wrap>p{max-width:39.4em;margin-top:16px}
 .section .rotulo+h2,.chamada .rotulo+h2,.pedido .rotulo+h2{margin-top:10px}
@@ -94,9 +94,16 @@ td strong{color:var(--title)}
 details>:not(summary){padding-bottom:22px;color:var(--muted);max-width:38.3em}
 .faq-lista{max-width:980px}
 .section>.wrap>details:first-of-type{margin-top:30px}
+/* Dentro da marcação de campanha, a primeira dúvida é a que abre a lista; a seguinte só continua */
+.section>.wrap>[data-campanha]>details:first-child{margin-top:30px}
+.section>.wrap>[data-campanha]:has(>details)~details{margin-top:0}
 .dupla p{margin-top:16px;max-width:36em}
 .dupla details p{margin-top:0}
 .dupla>*>.btn{margin-top:24px}
+/* Botão solto ao lado do texto: tamanho de botão, não a altura da coluna */
+@media (min-width:1000px){.dupla>.btn{place-self:center start}}
+/* WhatsApp e rota dentro do endereço: altura de toque */
+.local a,.lado-a-lado>div>a:not(.btn){display:inline-block;padding-block:9px}
 /* Pedido com formulário próprio */
 .pedido{padding-block:var(--sec)}
 .pedido-grade{display:grid;gap:34px}

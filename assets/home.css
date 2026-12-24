@@ -106,7 +106,7 @@
 #materiais-vila-velha>a{display:inline-block;margin-top:16px;font-weight:700}
 .about+.facts{padding-top:var(--sec)}
 .faq h2+p{margin-block:16px;color:var(--muted)}
-.faq a{font-weight:700}
+.faq a{font-weight:700}.faq>div>a{display:inline-block;padding-block:9px}
 .contact h2+p{margin-block:20px 26px;color:var(--muted);max-width:25.5em}
 .contact dl{margin-block:26px 30px}
 .contact dl div{display:grid;grid-template-columns:100px 1fr;padding-block:10px;border-top:1px solid var(--line)}
