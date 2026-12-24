@@ -72,6 +72,14 @@ content:
       - name: cover_alt
         label: Descrição acessível da capa
         type: string
+      - name: cover_caption
+        label: Legenda da capa
+        type: string
+        description: "Aparece sob a foto. Vazio repete a descrição acessível. Se a imagem for gerada por IA, diga isso aqui."
+      - name: cover_social
+        label: Imagem para redes sociais (1200 × 630)
+        type: image
+        description: "Opcional, em JPG. Usada na prévia do link no WhatsApp e nas redes. Vazio usa a capa."
       - name: body
         label: Conteúdo do artigo
         type: rich-text

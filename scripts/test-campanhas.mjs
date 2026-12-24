@@ -130,6 +130,9 @@ try {
   const artigo = path.join(temp, 'vigente/content/artigos/teste-preco-solto.json');
   fs.writeFileSync(artigo, JSON.stringify({ title: 'Artigo de teste', slug: 'teste-preco-solto', published: true, date: '2026-12-10', meta_title: 'Artigo de teste', description: 'Descrição de teste com tamanho suficiente para passar na validação.', excerpt: 'Resumo', body: 'O cimento está por ' + preco + ' na loja. ' + 'Texto de teste. '.repeat(12) }));
   await assert.rejects(montarDeNovo(path.join(temp, 'vigente'), dados.fim + 'T12:00:00-03:00'), /fora dos marcadores/);
+  // Tabela com linha incompleta também interrompe o build, em vez de publicar colunas trocadas.
+  fs.writeFileSync(artigo, JSON.stringify({ ...JSON.parse(fs.readFileSync(artigo, 'utf8')), body: 'Texto de teste. '.repeat(12) + '\n\n| Serviço | Areia |\n| --- | --- |\n| Reboco |' }));
+  await assert.rejects(montarDeNovo(path.join(temp, 'vigente'), dados.fim + 'T12:00:00-03:00'), /número de colunas/);
   // Nenhuma página do repositório tem preço de campanha escrito fora dos marcadores.
   const reais = lerCampanhas(raiz, Date.now());
   const soltas = pa.filter(p => p.url.endsWith('/')).flatMap(p => { const f = path.join(raiz, p.url, 'index.html'); return fs.existsSync(f) ? foraDosMarcadores(fs.readFileSync(f, 'utf8'), p.url, reais) : []; });
