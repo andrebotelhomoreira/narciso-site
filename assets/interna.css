@@ -302,3 +302,6 @@ html[data-theme=dark] .form-erro{color:#ffb4ab}
 .local-placa,.destaque-placa.loja{padding:clamp(26px,3.4vw,48px)}
 .local-placa strong{display:block;font:800 clamp(56px,6vw,92px)/.86 var(--placa);text-transform:uppercase;color:#fff;margin-block:12px}
 @media (max-width:759px){.mobile-bar .btn{padding-inline:8px;font-size:16px;min-height:50px}}
+.historia-video{justify-self:center;width:min(100%,340px);margin:0}
+.historia-video video{display:block;width:100%;height:auto;aspect-ratio:9/16;background:#050642}
+.historia-video figcaption{margin-top:12px;font-size:16px;color:var(--muted)}
