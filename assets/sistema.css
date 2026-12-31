@@ -216,8 +216,8 @@ html[data-theme=dark] .search>button{background:var(--act);color:var(--act-ink)}
 @media (hover:hover){.cat:hover img{transform:scale(1.03)}.cat:hover h3 a{color:var(--link)}}
 
 /* 8. Formulário */
-.sheet{background:var(--sheet);color:var(--ink);align-self:start;padding:clamp(20px,3vw,44px);--ink:#141a33;--title:var(--azul);--muted:#515973;--line:#cdd2e0;--focus:#ad430a}
-html[data-theme=dark] .sheet{--ink:#e8eaf6;--title:#fff;--muted:#b0b5d0;--line:#333864;--focus:#ffab75}
+.sheet{background:var(--sheet);color:var(--ink);align-self:start;padding:clamp(20px,3vw,44px);--ink:#141a33;--title:var(--azul);--muted:#515973;--line:#cdd2e0;--link:#ad430a;--focus:#ad430a}
+html[data-theme=dark] .sheet{--ink:#e8eaf6;--title:#fff;--muted:#b0b5d0;--line:#333864;--link:#ffab75;--focus:#ffab75}
 .sheet>p{margin-top:8px;color:var(--muted)}
 .field{margin-top:22px}
 .field label{display:block;font-weight:700;margin-bottom:8px;color:var(--title)}
@@ -240,10 +240,6 @@ html[data-theme=dark] .sheet{--ink:#e8eaf6;--title:#fff;--muted:#b0b5d0;--line:#
 .lista a:hover strong{color:var(--link)}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:16px;line-height:1.4;color:var(--muted)}
 .facts strong{display:block;color:var(--title);font-size:18px}
-/* Confiança logo depois da abertura: quem é, onde fica, como compra. As divisas usam o corte do N */
-.confianca{padding-block:24px}
-@media (min-width:1000px){.facts{grid-template-columns:repeat(4,1fr);gap:32px}.confianca:has(.fato-horario){grid-template-columns:repeat(5,1fr)}.confianca li+li{position:relative;padding-left:20px}.confianca li+li::before{content:"";position:absolute;left:-8px;inset-block:2px;width:4px;background:var(--laranja);transform:skewX(calc(var(--corte)*-1))}}
-@media (max-width:999px){.confianca:has(.fato-horario) li:last-child{display:none}}
 .loja-foto{margin:26px 0 0}.loja-foto img{width:100%;aspect-ratio:3/2;object-fit:cover}
 details{border-top:1px solid var(--line)}
 summary{display:flex;justify-content:space-between;gap:20px;padding-block:18px;font-weight:700;font-size:19px;line-height:1.35;color:var(--title);cursor:pointer;list-style:none}
