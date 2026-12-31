@@ -78,21 +78,28 @@ A loja acompanha a obra **da fundação ao acabamento**. Quatro regras mantêm t
 | Botão | `.btn` | 52 px. Encolhe 3% ao toque |
 | Contorno | `.btn .btn-line` | Ação secundária ao lado de um `.btn` |
 | Link com seta | `.seta` | Leva a uma lista maior. A seta anda 5 px quando apontada |
-| Atalho | `.ficha` | Preenche algo. Com `data-category`, escolhe a categoria do orçamento |
+| Atalho | `.ficha` | Preenche algo. Com `data-category`, escolhe a categoria do orçamento. Com `data-item`, põe ou tira o item da lista |
 | Busca | `.search` | Borda de 2 px; contorno laranja quando em uso |
 | Departamentos | `.deps` | Sempre à vista. No celular correm de lado |
 | Menu geral | `.nav` | O que não é departamento. No celular fica no botão de menu |
 | Botão alternado | `.swap` | Telefone enquanto a ação principal está na tela; botão de orçamento quando ela sai |
 | Faixa com campanha | `.faixa` com `.placa` | Preço e prazo vêm de `content/campanhas/` |
 | Faixa permanente | `.faixa-obra`, `.faixa-lista`, `.faixa-loja` | Entra sozinha quando a campanha termina. Nunca leva preço, prazo ou frete |
-| Confiança | `.facts .confianca` | Logo abaixo da abertura da home. As divisas usam o corte do N |
-| Foto da loja | `<!--loja:foto-fachada-->`, `<!--loja:foto-interior-->` | Só aparece quando existe foto real em `content/loja.json` |
+| Fatos da loja | `.loja .facts` | Endereço, horário (quando confirmado), entrega e avaliações, dentro de "A loja" |
+| Mostruário | `.mostruario > .pecas` | Só foto feita na loja, sem preço legível. Cada coluna tem a largura da proporção da foto, para as três ficarem da mesma altura |
+| Foto da loja | `<!--loja:foto-fachada-->`, `<!--loja:foto-interior-->` | Só com foto real em `content/loja.json`. A da fachada entra no lugar do letreiro, na visita; a do interior, embaixo do mostruário |
 | Horário | `<!--loja:horario-->`, `<!--loja:horario-fato-->` | Só aparece com `horario_confirmado` ligado; o mesmo dado vai para o JSON-LD |
 | Tabela de números | `table.numeros` | Continua tabela no celular. Unidade nunca em caixa alta |
-| Categoria | `.cats > .cat` | Foto 4:3, nome, uma linha de texto. Área inteira clicável |
+| Categoria | `.cats > .cat` | Foto 4:3, nome, uma linha de texto. Área inteira clicável. Na home, em dois grupos: obra e acabamento |
 | Formulário | `.sheet`, `.field`, `.picks` | Campo de 54 px, rótulo sempre visível, erro e ajuda em texto |
 | Lista de leitura | `.lista` | Tipo e título, com linha acima |
 | Dúvidas | `details` | Elemento nativo |
+
+## A home, na ordem
+
+Abertura, a loja, campanha, categorias, mostruário, orçamento, planejamento (etapas, calculadoras e guias), dúvidas e visita. Primeiro quem é a Narciso, depois o que ela tem, depois o pedido. O planejamento fica para quem ainda não está pronto para pedir.
+
+A âncora `#orcamento` fica na ficha (`.sheet`), e não na faixa laranja: quem toca em "Pedir orçamento" cai direto no formulário, com a lista à vista.
 
 ## Rótulo das ações
 
@@ -106,7 +113,8 @@ Com vários "Chamar no WhatsApp" na mesma página, o `aria-label` diz o assunto 
 
 ## Fotografia
 
-- Categoria sempre em 4:3. A primeira ocupa a largura toda no celular, em 2:1.
+- Categoria sempre em 4:3. A primeira do acabamento ocupa a largura toda no celular, em 2:1.
+- Fotos da loja em `assets/loja/`: recortadas para não mostrar pessoas, telefone nem etiqueta de preço.
 - Abertura: cinco fatias na ordem da obra. Uma foto real do pátio, com variedade de materiais, pode substituir as cinco em `.frente` sem mexer no resto. Mínimo de 1600 px de largura.
 - Sem foto gerada, sem embalagem com texto ilegível e sem legenda que sugira estoque.
 - As imagens passam pelo Image CDN da Netlify com `srcset`, `width` e `height`.
@@ -131,10 +139,10 @@ Nenhum conteúdo começa escondido nem entra animado com a rolagem. Só dois con
 | Largura | O que muda |
 |---|---|
 | até 559 px | Preço da oferta em cima das condições |
-| até 759 px | Barra fixa de ação embaixo e topo solto. Na abertura: título, botão, fotos, atalhos e só então o parágrafo |
+| até 759 px | Barra fixa de ação embaixo e topo solto. Na abertura: título, entrega, botões, fotos e só então o parágrafo |
 | 760 px | Abertura em duas metades, topo fixo |
-| 900 px | Categorias em três grandes e quatro menores |
-| 1000 px | Marca, busca e ações na mesma linha; orçamento em duas colunas |
+| 900 px | Categorias em quatro (obra) e três (acabamento); mostruário numa linha só |
+| 1000 px | Marca, busca e ações na mesma linha; orçamento em duas colunas; etapas lado a lado (antes disso correm de lado) |
 | 1240 px | Departamentos e menu geral na mesma linha, sem botão de menu |
 
 ## Páginas internas

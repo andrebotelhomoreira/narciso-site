@@ -255,3 +255,22 @@
     else img.addEventListener('error', () => voltar(img), { once: true });
   });
 })();
+
+// Vídeo da história, ao lado da foto da loja. No celular ele é pequeno: tocar na capa começa e abre em tela cheia, para
+// dar para ler as legendas; ao fechar, pausa. No iPhone isso já é o comportamento do próprio aparelho.
+(() => {
+  'use strict';
+  const video = document.querySelector('.loja-video video');
+  if (!video || !video.requestFullscreen) return;
+  const pequeno = () => video.clientWidth < 240;
+  // No Android o toque na capa só mostra os controles e não vira "click", por isso pointerup (rolar a página vira
+  // pointercancel). A barra de controles, embaixo, fica com o navegador; a espera deixa ele agir primeiro.
+  video.addEventListener('pointerup', event => {
+    if (!pequeno() || !video.paused || event.offsetY > video.clientHeight - 80) return;
+    setTimeout(() => { if (video.paused) video.play().catch(() => {}); }, 300);
+  });
+  video.addEventListener('play', () => {
+    if (pequeno() && !document.fullscreenElement) video.requestFullscreen().catch(() => {});
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && pequeno()) video.pause(); });
+})();

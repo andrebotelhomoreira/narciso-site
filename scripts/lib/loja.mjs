@@ -34,10 +34,10 @@ export function lerLoja(raiz){
 
 function porRotulo(linhas){const m=new Map();for(const l of linhas)m.set(l.rotulo,[...(m.get(l.rotulo)||[]),hora(l.abre)+" às "+hora(l.fecha)]);return [...m]}
 
-function figura(f){
+function figura(f,sizes="(max-width: 999px) 92vw, 46vw"){
  const url=w=>"/.netlify/images?url="+encodeURIComponent(f.src)+"&amp;w="+w+"&amp;fm=webp&amp;q=75";
  const larguras=[480,800,1200].filter(w=>w<f.width).concat(Math.min(f.width,1600));
- return `<figure class="loja-foto"><img src="${url(Math.min(f.width,800))}" srcset="${[...new Set(larguras)].map(w=>url(w)+" "+w+"w").join(", ")}" sizes="(max-width: 999px) 92vw, 46vw" alt="${esc(f.alt)}" width="${f.width}" height="${f.height}" loading="lazy" decoding="async"/></figure>`;
+ return `<figure class="loja-foto"><img src="${url(Math.min(f.width,800))}" srcset="${[...new Set(larguras)].map(w=>url(w)+" "+w+"w").join(", ")}" sizes="${sizes}" alt="${esc(f.alt)}" width="${f.width}" height="${f.height}" loading="lazy" decoding="async"/></figure>`;
 }
 
 export function aplicarLoja(html,loja,faixas){
@@ -47,7 +47,7 @@ export function aplicarLoja(html,loja,faixas){
   .replaceAll("<!--loja:horario-->",()=>grupos.length?`<div><dt>Horário</dt><dd>${grupos.map(([r,h])=>esc(r)+", "+h.join(" e ")).join("<br/>")}</dd></div>`:"")
   .replaceAll("<!--loja:horario-fato-->",()=>grupos.length?`<li class="fato-horario"><strong>${esc(grupos[0][0])}</strong> ${grupos[0][1].join(" e ")}</li>`:"")
   .replaceAll("<!--loja:foto-fachada-->",()=>loja.fotos.fachada?figura(loja.fotos.fachada):"")
-  .replaceAll("<!--loja:foto-interior-->",()=>loja.fotos.interior?figura(loja.fotos.interior):"");
+  .replaceAll("<!--loja:foto-interior-->",()=>loja.fotos.interior?figura(loja.fotos.interior,"92vw"):"");
 }
 
 export function lerFaixas(raiz){return Object.fromEntries(FAIXAS.map(n=>[n,fs.readFileSync(path.join(raiz,"partes/faixas",n+".html"),"utf8").replace(/\r\n/g,"\n").trim()]))}
